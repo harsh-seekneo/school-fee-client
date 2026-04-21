@@ -1,0 +1,57 @@
+export type StudentDetails = {
+  _id: string
+  studentId: string
+  fullName: string
+  className: string
+  section: string
+  feeStatus: 'PAID' | 'PARTIAL' | 'PENDING' | 'OVERDUE'
+  dateOfBirth: string
+  admissionDate: string
+  transportRouteCode: string
+  parentName: string
+  motherName: string
+  parentContact: string
+  motherContact: string
+  addressLine: string
+  city: string
+  state: string
+  postalCode: string
+}
+
+export type StudentFeeSummary = {
+  lastYearBalance: number
+  totalFee: number
+  discountAmount: number
+  paidAmount: number
+  pendingAmount: number
+  paymentProgressPercent: number
+}
+
+export type StudentPaymentHistoryItem = {
+  date: string
+  amount: number
+  mode: string
+  receiptNumber: string
+}
+
+export type StudentDiscountItem = {
+  appliedTo: string
+  appliedDate: string
+  discountType: string
+  discountValue: number
+  appliedBy: string
+}
+
+export type StudentComponentItem = {
+  name: string
+  amount: number
+  notes?: string
+}
+
+export type StudentDetailsResponseData = {
+  student: StudentDetails
+  feeSummary: StudentFeeSummary
+  paymentHistory: StudentPaymentHistoryItem[]
+  discounts: StudentDiscountItem[]
+  components: StudentComponentItem[]
+}
