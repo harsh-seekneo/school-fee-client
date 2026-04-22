@@ -1,5 +1,4 @@
-import { useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useMemo, useState } from 'react'
 import {
   deleteFeeComponent,
   getFeeComponentById,
@@ -12,17 +11,6 @@ import type {
   FeeComponentTableQuery,
 } from './feeComponent.types'
 
-export const feeComponentQueryKeys = {
-  all: ['fee-components'] as const,
-  lists: () => [...feeComponentQueryKeys.all, 'list'] as const,
-  list: (query: FeeComponentTableQuery) =>
-    [...feeComponentQueryKeys.lists(), query] as const,
-  details: () => [...feeComponentQueryKeys.all, 'detail'] as const,
-  detail: (componentId: string) =>
-    [...feeComponentQueryKeys.details(), componentId] as const,
-  options: () => [...feeComponentQueryKeys.all, 'options'] as const,
-}
-
 const defaultQuery: FeeComponentTableQuery = {
   search: '',
   category: 'ALL',
@@ -33,156 +21,143 @@ const defaultQuery: FeeComponentTableQuery = {
   sortOrder: 'desc',
 }
 
-type UseFeeComponentsReturn = {
-  query: FeeComponentTableQuery
-  setSearch: (value: string) => void
-  setCategory: (value: FeeComponentTableQuery['category']) => void
-  setStatus: (value: FeeComponentStatus | 'ALL') => void
-  setPage: (value: number) => void
-  setLimit: (value: number) => void
-  setSort: (sortBy: FeeComponentTableQuery['sortBy']) => void
-  resetFilters: () => void
-  items: FeeComponentDetails[]
-  meta: {
-    page: number
-    limit: number
-    totalItems: number
-    totalPages: number
-  }
-  isLoading: boolean
-  isFetching: boolean
-  error: Error | null
-  refetch: () => void
-  deleteComponent: (componentId: string) => Promise<void>
-  isDeleting: boolean
-}
-
-export function useFeeComponents(): UseFeeComponentsReturn {
+export function useFeeComponents() {
   const [query, setQuery] = useState<FeeComponentTableQuery>(defaultQuery)
-  const queryClient = useQueryClient()
-
-  const feeComponentsQuery = useQuery({
-    queryKey: feeComponentQueryKeys.list(query),
-    queryFn: () => getFeeComponents(query),
+  const [items, setItems] = useState<FeeComponentDetails[]>([])
+  const [meta, setMeta] = useState({
+    page: 1,
+    limit: 10,
+    totalItems: 0,
+    totalPages: 1,
   })
 
-  const deleteMutation = useMutation({
-    mutationFn: (componentId: string) => deleteFeeComponent(componentId),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: feeComponentQueryKeys.all,
-      })
-    },
-  })
+  const [isLoading, setIsLoading] = useState(false)
+  const [isFetching, setIsFetching] = useState(false)
+  const [error, setError] = useState<Error | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
 
-  const items = useMemo(
-    () => feeComponentsQuery.data?.items ?? [],
-    [feeComponentsQuery.data]
-  )
+  const fetchData = async () => {
+    try {
+      setIsFetching(true)
+      setError(null)
 
-  const meta = useMemo(
-    () =>
-      feeComponentsQuery.data?.meta ?? {
-        page: 1,
-        limit: 10,
-        totalItems: 0,
-        totalPages: 1,
-      },
-    [feeComponentsQuery.data]
-  )
+      const res = await getFeeComponents(query)
 
-  const setSearch = (value: string) => {
-    setQuery((prev) => ({
-      ...prev,
-      search: value,
-      page: 1,
-    }))
+      setItems(res?.items ?? [])
+      setMeta(
+        res?.meta ?? {
+          page: 1,
+          limit: 10,
+          totalItems: 0,
+          totalPages: 1,
+        }
+      )
+    } catch (err: any) {
+      setError(err)
+    } finally {
+      setIsFetching(false)
+    }
   }
 
-  const setCategory = (value: FeeComponentTableQuery['category']) => {
-    setQuery((prev) => ({
-      ...prev,
-      category: value,
-      page: 1,
-    }))
-  }
+  useEffect(() => {
+    setIsLoading(true)
+    fetchData().finally(() => setIsLoading(false))
+  }, [query])
 
-  const setStatus = (value: FeeComponentStatus | 'ALL') => {
-    setQuery((prev) => ({
-      ...prev,
-      status: value,
-      page: 1,
-    }))
-  }
-
-  const setPage = (value: number) => {
-    setQuery((prev) => ({
-      ...prev,
-      page: value,
-    }))
-  }
-
-  const setLimit = (value: number) => {
-    setQuery((prev) => ({
-      ...prev,
-      limit: value,
-      page: 1,
-    }))
-  }
-
-  const setSort = (sortBy: FeeComponentTableQuery['sortBy']) => {
-    setQuery((prev) => ({
-      ...prev,
-      sortBy,
-      sortOrder:
-        prev.sortBy === sortBy
-          ? prev.sortOrder === 'asc'
-            ? 'desc'
-            : 'asc'
-          : 'asc',
-      page: 1,
-    }))
-  }
-
-  const resetFilters = () => {
-    setQuery(defaultQuery)
+  const deleteComponent = async (componentId: string) => {
+    try {
+      setIsDeleting(true)
+      await deleteFeeComponent(componentId)
+      await fetchData()
+    } finally {
+      setIsDeleting(false)
+    }
   }
 
   return {
     query,
-    setSearch,
-    setCategory,
-    setStatus,
-    setPage,
-    setLimit,
-    setSort,
-    resetFilters,
     items,
     meta,
-    isLoading: feeComponentsQuery.isLoading,
-    isFetching: feeComponentsQuery.isFetching,
-    error: (feeComponentsQuery.error as Error | null) ?? null,
-    refetch: () => {
-      void feeComponentsQuery.refetch()
-    },
-    deleteComponent: async (componentId: string) => {
-      await deleteMutation.mutateAsync(componentId)
-    },
-    isDeleting: deleteMutation.isPending,
+    isLoading,
+    isFetching,
+    error,
+    refetch: fetchData,
+    deleteComponent,
+    isDeleting,
+
+    setSearch: (value: string) =>
+      setQuery((prev) => ({ ...prev, search: value, page: 1 })),
+
+    setCategory: (value: FeeComponentTableQuery['category']) =>
+      setQuery((prev) => ({ ...prev, category: value, page: 1 })),
+
+    setStatus: (value: FeeComponentStatus | 'ALL') =>
+      setQuery((prev) => ({ ...prev, status: value, page: 1 })),
+
+    setPage: (value: number) =>
+      setQuery((prev) => ({ ...prev, page: value })),
+
+    setLimit: (value: number) =>
+      setQuery((prev) => ({ ...prev, limit: value, page: 1 })),
+
+    setSort: (sortBy: FeeComponentTableQuery['sortBy']) =>
+      setQuery((prev) => ({
+        ...prev,
+        sortBy,
+        sortOrder:
+          prev.sortBy === sortBy
+            ? prev.sortOrder === 'asc'
+              ? 'desc'
+              : 'asc'
+            : 'asc',
+        page: 1,
+      })),
+
+    resetFilters: () => setQuery(defaultQuery),
   }
 }
 
+
 export function useFeeComponentDetail(componentId?: string) {
-  return useQuery({
-    queryKey: feeComponentQueryKeys.detail(componentId ?? ''),
-    queryFn: () => getFeeComponentById(componentId ?? ''),
-    enabled: Boolean(componentId),
-  })
+  const [data, setData] = useState<FeeComponentDetails | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!componentId) return
+
+    const fetch = async () => {
+      try {
+        setLoading(true)
+        const res = await getFeeComponentById(componentId)
+        setData(res)
+      } catch (err: any) {
+        setError(err?.message)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetch()
+  }, [componentId])
+
+  return { data, loading, error }
 }
 
 export function useFeeComponentOptions() {
-  return useQuery({
-    queryKey: feeComponentQueryKeys.options(),
-    queryFn: getFeeComponentOptions,
-  })
+  const [data, setData] = useState<any[]>([])
+  const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    const fetch = async () => {
+      setLoading(true)
+      const res = await getFeeComponentOptions()
+      setData(res ?? [])
+      setLoading(false)
+    }
+
+    fetch()
+  }, [])
+
+  return { data, loading }
 }

@@ -1,5 +1,4 @@
-import { Download, Plus } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import DashboardLayout from '../components/layout/DashboardLayout'
 import StudentFilters from '../components/student/StudentFilters'
 import StudentsPageSkeleton from '../components/student/StudentsPageSkeleton'

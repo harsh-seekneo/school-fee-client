@@ -1,12 +1,10 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import {
   createFeeComponent,
   updateFeeComponent,
 } from './feeComponent.api'
-import { feeComponentQueryKeys } from './useFeeComponents'
 import {
   defaultFeeComponentFormValues,
   feeComponentFormSchema,
@@ -29,7 +27,8 @@ export function useFeeComponentForm({
   componentId,
   onSuccess,
 }: UseFeeComponentFormParams) {
-  const queryClient = useQueryClient()
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const defaultValues = useMemo<FeeComponentFormSchemaInput>(() => {
     if (mode === 'edit' && initialData) {
@@ -44,7 +43,6 @@ export function useFeeComponentForm({
         isActive: initialData.isActive,
       }
     }
-
     return defaultFeeComponentFormValues
   }, [initialData, mode])
 
@@ -62,46 +60,44 @@ export function useFeeComponentForm({
     form.reset(defaultValues)
   }, [defaultValues, form])
 
-  const createMutation = useMutation({
-    mutationFn: createFeeComponent,
-    onSuccess: async (data) => {
-      await queryClient.invalidateQueries({ queryKey: feeComponentQueryKeys.all })
-      onSuccess?.(data)
-    },
-  })
-
-  const updateMutation = useMutation({
-    mutationFn: (payload: FeeComponentFormSchemaOutput) => {
-      if (!componentId) throw new Error('Component id is required')
-      return updateFeeComponent(componentId, mapFeeComponentFormToPayload(payload))
-    },
-    onSuccess: async (data) => {
-      await queryClient.invalidateQueries({ queryKey: feeComponentQueryKeys.all })
-      onSuccess?.(data)
-    },
-  })
-
   const submit = async () => {
+    setError(null)
+
     const valid = await form.trigger()
     if (!valid) return
 
     const values = form.getValues()
 
-    if (mode === 'create') {
-      await createMutation.mutateAsync(mapFeeComponentFormToPayload(values))
-      return
+    try {
+      setIsSubmitting(true)
+
+      if (mode === 'create') {
+        const res = await createFeeComponent(
+          mapFeeComponentFormToPayload(values)
+        )
+        onSuccess?.(res)
+      } else {
+        if (!componentId) throw new Error('Component id is required')
+
+        const res = await updateFeeComponent(
+          componentId,
+          mapFeeComponentFormToPayload(values)
+        )
+        onSuccess?.(res)
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Something went wrong')
+    } finally {
+      setIsSubmitting(false)
     }
-
-    await updateMutation.mutateAsync(values)
   }
-
-  const resetForm = () => form.reset(defaultValues)
 
   return {
     form,
     submit,
-    resetForm,
-    isSubmitting: createMutation.isPending || updateMutation.isPending,
+    resetForm: () => form.reset(defaultValues),
+    isSubmitting,
     isEditMode: mode === 'edit',
+    error,
   }
 }

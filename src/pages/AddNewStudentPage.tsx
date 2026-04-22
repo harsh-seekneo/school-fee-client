@@ -1,4 +1,3 @@
-import { ArrowLeft } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import StudentForm from '../components/student/StudentForm'
 import { useStudentForm } from '../features/students/useStudentForm'

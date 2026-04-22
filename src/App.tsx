@@ -3,7 +3,6 @@ import ProtectedRoute from './components/ProtectedRoute'
 import LoginPage from './pages/LoginPage'
 
 // import Students from './pages/StudentsConnected'
-import FeeStructure from './pages/FeeStructureConnected'
 import FeeCollection from './pages/FeeCollectionConnected'
 import Reports from './pages/Reports'
 import Settings from './pages/SettingsConnected'
@@ -14,6 +13,11 @@ import DashboardPage from './pages/Dashboard'
 import StudentsListPage from './pages/StudentsListPage'
 import AddNewStudentPage from './pages/AddNewStudentPage'
 import EditStudentPage from './pages/EditStudentPage'
+import  FeeComponentsPage  from './pages/FeeComponentsPage'
+import  FeeComponentStudentsPage  from './pages/FeeComponentStudentsPage'
+import  FeeStructuresPage  from './pages/FeeStructuresPage'
+import CreateFeeStructurePage  from './pages/CreateFeeStructurePage'
+import  EditFeeStructurePage  from './pages/EditFeeStructurePage'
 
 export default function App() {
   return (
@@ -33,7 +37,11 @@ export default function App() {
       <Route path="/students/new" element={<AddNewStudentPage />} />
       <Route path="/students/:studentId" element={<ViewStudentPage />} />
       <Route path="/students/:studentId/edit" element={<EditStudentPage />} />
-      <Route path="/fee-structure" element={<FeeStructure />} />
+      <Route path="/fee-components" element={<FeeComponentsPage />} />
+      <Route path="/fee-components/:componentId/students" element={<FeeComponentStudentsPage />} />
+      <Route path="/fee-structure" element={<FeeStructuresPage />} />
+      <Route path="/fee-structures/new" element={<CreateFeeStructurePage />} />
+      <Route path="/fee-structures/:feeStructureId/edit" element={<EditFeeStructurePage />} />
       <Route path="/fee-collection" element={<FeeCollection />} />
       <Route path="/reports" element={<Reports/>} />
       <Route path="/settings" element={<Settings/>} />

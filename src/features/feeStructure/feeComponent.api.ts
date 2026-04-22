@@ -62,7 +62,7 @@ export async function getFeeComponents(
   query: FeeComponentTableQuery
 ): Promise<FeeComponentListResponse> {
   const response = await axiosInstance.get<ApiListResponse<FeeComponentListApiData>>(
-    '/api/v1/fee-components',
+    '/fee-components',
     {
       params: buildFeeComponentListQueryParams(query),
     }
@@ -78,7 +78,7 @@ export async function getFeeComponentById(
   componentId: string
 ): Promise<FeeComponentDetails> {
   const response = await axiosInstance.get<ApiListResponse<FeeComponentDetails>>(
-    `/api/v1/fee-components/${componentId}`
+    `/fee-components/${componentId}`
   )
 
   return response.data.data
@@ -88,7 +88,7 @@ export async function createFeeComponent(
   payload: CreateFeeComponentPayload
 ): Promise<FeeComponentDetails> {
   const response = await axiosInstance.post<ApiListResponse<FeeComponentDetails>>(
-    '/api/v1/fee-components',
+    '/fee-components',
     payload
   )
 
@@ -100,7 +100,7 @@ export async function updateFeeComponent(
   payload: UpdateFeeComponentPayload
 ): Promise<FeeComponentDetails> {
   const response = await axiosInstance.patch<ApiListResponse<FeeComponentDetails>>(
-    `/api/v1/fee-components/${componentId}`,
+    `/fee-components/${componentId}`,
     payload
   )
 
@@ -110,14 +110,14 @@ export async function updateFeeComponent(
 export async function deleteFeeComponent(
   componentId: string
 ): Promise<{ success: true }> {
-  await axiosInstance.delete(`/api/v1/fee-components/${componentId}`)
+  await axiosInstance.delete(`/fee-components/${componentId}`)
 
   return { success: true }
 }
 
 export async function getFeeComponentOptions(): Promise<FeeComponentOption[]> {
   const response = await axiosInstance.get<ApiListResponse<FeeComponentOptionsApiData>>(
-    '/api/v1/fee-components/options'
+    '/fee-components'
   )
 
   return response.data.data.items
@@ -129,7 +129,7 @@ export async function getFeeComponentStudents(
 ): Promise<FeeComponentStudentListResponse> {
   const response = await axiosInstance.get<
     ApiListResponse<FeeComponentStudentListResponse>
-  >(`/api/v1/fee-components/${componentId}/students`, {
+  >(`/fee-components/${componentId}/students`, {
     params: buildFeeComponentStudentsQueryParams(query),
   })
 
