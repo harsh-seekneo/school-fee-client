@@ -18,6 +18,7 @@ import  FeeComponentStudentsPage  from './pages/FeeComponentStudentsPage'
 import  FeeStructuresPage  from './pages/FeeStructuresPage'
 import CreateFeeStructurePage  from './pages/CreateFeeStructurePage'
 import  EditFeeStructurePage  from './pages/EditFeeStructurePage'
+import { EditFeeComponentPage } from './pages/EditFeeComponentPage'
 
 export default function App() {
   return (
@@ -39,7 +40,8 @@ export default function App() {
       <Route path="/students/:studentId/edit" element={<EditStudentPage />} />
       <Route path="/fee-components" element={<FeeComponentsPage />} />
       <Route path="/fee-components/:componentId/students" element={<FeeComponentStudentsPage />} />
-      <Route path="/fee-structure" element={<FeeStructuresPage />} />
+      <Route path="/fee-components/:componentId/edit" element={<EditFeeComponentPage />} />
+      <Route path="/fee-structures" element={<FeeStructuresPage />} />
       <Route path="/fee-structures/new" element={<CreateFeeStructurePage />} />
       <Route path="/fee-structures/:feeStructureId/edit" element={<EditFeeStructurePage />} />
       <Route path="/fee-collection" element={<FeeCollection />} />

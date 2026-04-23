@@ -1,92 +1,68 @@
+// src/pages/CreateFeeStructurePage.tsx
+
 import { useNavigate } from 'react-router-dom'
+import DashboardLayout from '../components/layout/DashboardLayout'
 import { FeeStructureBuilder } from '../components/feeStructures/FeeStructureBuilder'
 import { useFeeComponentOptions } from '../features/feeStructure/useFeeComponents'
 import { useFeeStructureForm } from '../features/feeStructure/useFeeStructureForm'
-import { useFeeStructureOptions } from '../features/feeStructure/useFeeStructures'
-import DashboardLayout from '../components/layout/DashboardLayout'
+import { useClassOptions } from '../features/feeStructure/useClassOptions'
+import { useAcademicSessionOptions } from '../features/feeStructure/useAcademicSessionOptions'
+import { useStudentOptions } from '../features/feeStructure/useStudentOptions'
 
-export  default function CreateFeeStructurePage() {
+// ✅ async NAHI — normal function
+export default function CreateFeeStructurePage() {
   const navigate = useNavigate()
 
-  const {
-    data: feeComponentOptions = [],
-  } = useFeeComponentOptions()
-
-  const {
-    data: feeStructureOptions,
-  } = useFeeStructureOptions()
+  const { data: feeComponentOptions = [] } = useFeeComponentOptions()
+  const { data: classOptions = [] }           = useClassOptions()
+  const { data: academicSessionOptions = [] } = useAcademicSessionOptions()
 
   const {
     form,
     toggleComponent,
     removeComponent,
+    addSection,
+    removeSection,
+    updateSectionName,
     submit,
     totalFee,
     isSubmitting,
   } = useFeeStructureForm({
     mode: 'create',
-    onSuccess: () => {
-      navigate('/fee-structures')
-    },
+    onSuccess: () => navigate('/fee-structures'),
   })
 
-  const selectedIds = form
-    .watch('selectedComponents')
-    .map((item) => item.feeComponentId)
+  const applicabilityType = form.watch('applicabilityType')
 
+  const {
+    data: studentResult,
+  } = useStudentOptions({
+    enabled: applicabilityType === 'SELECTED_STUDENTS',
+  })
 
-    console.log(feeStructureOptions);
-    
-
+  const studentOptions = studentResult?.students ?? []
 
   return (
-<DashboardLayout title="Create Fee Structure" subtitle="Set up a new fee structure for your school">
-    <div className="space-y-6">
-      <div className="flex items-center gap-2 text-sm text-slate-500">
-        <button
-          type="button"
-          onClick={() => navigate('/fee-structure')}
-          className="font-medium text-slate-700 transition hover:text-blue-600"
-        >
-          ← Back to Fee Structures
-        </button>
-      </div>
-
+    <DashboardLayout
+      title="Fee Structure Builder"
+      subtitle="Create fee structures by selecting components"
+    >
       <FeeStructureBuilder
         feeComponentOptions={feeComponentOptions}
-        academicSessionOptions={feeStructureOptions?.academicSessions ?? []}
-        classOptions={feeStructureOptions?.classes ?? []}
-        studentOptions={feeStructureOptions?.students ?? []}
-        currentSelectedIds={selectedIds}
+        academicSessionOptions={academicSessionOptions}
+        classOptions={classOptions}
+        studentOptions={studentOptions}
+      isStudentsLoading={applicabilityType === 'SELECTED_STUDENTS' && !studentResult}
+        form={form}
         onToggleComponent={toggleComponent}
         onRemoveComponent={removeComponent}
+        onAddSection={addSection}
+        onRemoveSection={removeSection}
+        onUpdateSectionName={updateSectionName}
         totalFee={totalFee}
-        assignMode={form.watch('assignMode')}
-        onAssignModeChange={(mode) =>
-          form.setValue('assignMode', mode, { shouldDirty: true })
-        }
-        academicSessionId={form.watch('academicSessionId')}
-        onAcademicSessionChange={(value) =>
-          form.setValue('academicSessionId', value, { shouldDirty: true })
-        }
-        classId={form.watch('classId')}
-        onClassChange={(value) =>
-          form.setValue('classId', value, { shouldDirty: true })
-        }
-        studentIds={form.watch('studentIds')}
-        onStudentIdsChange={(value) =>
-          form.setValue('studentIds', value, { shouldDirty: true })
-        }
-        status={form.watch('status')}
-        onStatusChange={(value) =>
-          form.setValue('status', value, { shouldDirty: true })
-        }
-        onSave={() => {
-          void submit()
-        }}
+        onSave={() => void submit()}
         isSaving={isSubmitting}
       />
-    </div>
     </DashboardLayout>
   )
 }

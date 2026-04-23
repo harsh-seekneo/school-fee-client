@@ -1,6 +1,5 @@
-import { Eye, Pencil, Plus, Search, Trash2 } from 'lucide-react'
-import type { FeeStructureListItem, FeeStructureListQuery, FeeStructureStatus } from '../../features/feeStructure/feeStructure.types'
-import { feeStructurePageSizeOptions, feeStructureStatusOptions } from '../../features/feeStructure/feeStructure.constants'
+import { Eye, Pencil, Trash2 } from 'lucide-react'
+import type { FeeStructureListItem, FeeStructureListQuery } from '../../features/feeStructure/feeStructure.types'
 
 
 type Props = {
@@ -8,13 +7,8 @@ type Props = {
   query: FeeStructureListQuery
   totalItems: number
   totalPages: number
-  onSearch: (value: string) => void
-  onAcademicSessionChange: (value: string | 'ALL') => void
-  onStatusChange: (value: FeeStructureStatus | 'ALL') => void
   onPageChange: (page: number) => void
-  onLimitChange: (limit: number) => void
   onSort: (sortBy: FeeStructureListQuery['sortBy']) => void
-  onReset: () => void
   onView: (id: string) => void
   onEdit: (id: string) => void
   onDelete: (id: string) => void
@@ -36,13 +30,8 @@ export function FeeStructuresTable({
   query,
   totalItems,
   totalPages,
-  onSearch,
-  onAcademicSessionChange,
-  onStatusChange,
   onPageChange,
-  onLimitChange,
   onSort,
-  onReset,
   onView,
   onEdit,
   onDelete,
@@ -55,72 +44,6 @@ export function FeeStructuresTable({
 
   return (
     <section className="rounded-2xl border border-black/10 bg-white shadow-sm">
-      <div className="flex flex-col gap-4 border-b border-black/10 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-1 items-center gap-3">
-          <div className="relative w-full max-w-xl">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              value={query.search}
-              onChange={(e) => onSearch(e.target.value)}
-              placeholder="Search by class, session, or structure..."
-              className="h-11 w-full rounded-xl border border-black/10 bg-white pl-10 pr-4 text-sm outline-none transition focus:border-blue-500"
-            />
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={onCreate}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-medium text-white transition hover:bg-blue-700 active:bg-blue-800"
-        >
-          <Plus className="h-4 w-4" />
-          Create Fee Structure
-        </button>
-      </div>
-
-      <div className="grid gap-3 border-b border-black/10 p-4 md:grid-cols-4">
-        <select
-          value={query.academicSessionId}
-          onChange={(e) => onAcademicSessionChange(e.target.value as string | 'ALL')}
-          className="h-11 rounded-xl border border-black/10 bg-white px-3 text-sm outline-none"
-        >
-          <option value="ALL">All Sessions</option>
-          <option value="2025-26">2025-26</option>
-          <option value="2026-27">2026-27</option>
-        </select>
-
-        <select
-          value={query.status}
-          onChange={(e) => onStatusChange(e.target.value as FeeStructureStatus | 'ALL')}
-          className="h-11 rounded-xl border border-black/10 bg-white px-3 text-sm outline-none"
-        >
-          {feeStructureStatusOptions.map((item) => (
-            <option key={item.value} value={item.value}>
-              {item.label}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={String(query.limit)}
-          onChange={(e) => onLimitChange(Number(e.target.value))}
-          className="h-11 rounded-xl px-3 text-sm outline-none"
-        >
-          {feeStructurePageSizeOptions.map((limit) => (
-            <option key={limit} value={limit}>
-              {limit} per page
-            </option>
-          ))}
-        </select>
-
-        <button
-          type="button"
-          onClick={onReset}
-          className="h-11 rounded-xl border border-black/10 bg-white px-4 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-        >
-          Reset
-        </button>
-      </div>
 
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-black/10">
@@ -129,7 +52,7 @@ export function FeeStructuresTable({
               <th className="px-4 py-3">
                 <button
                   type="button"
-                  onClick={() => onSort('className')}
+                  onClick={() => onSort('name')}
                   className="inline-flex items-center gap-1"
                 >
                   Class
@@ -159,75 +82,82 @@ export function FeeStructuresTable({
                 </tr>
               ))
             ) : items.length > 0 ? (
-              items.map((item) => (
-                <tr key={item._id} className="hover:bg-slate-50/70 ">
-                  <td className="px-4 py-4">
-                    <div className="space-y-1">
-                      <p className="font-medium text-slate-900 ">
-                        {item.className}
-                      </p>
-                      <p className="text-sm text-slate-500 ">
-                        {item.academicSessionName}
-                      </p>
-                    </div>
-                  </td>
+              items.map((item) => {
+                
+                 const allComponents = item.components || []   // ✅ direct use
+  const displayComponents = allComponents.slice(0, 3)
+  const remainingCount = Math.max(0, allComponents.length - 3)
 
-                  <td className="px-4 py-4">
-                    <div className="flex flex-wrap gap-2">
-                      {item.componentsPreview?.slice(0, 3).map((component) => (
-                        <span
-                          key={component.feeComponentId}
-                          className="inline-flex items-center rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 ring-1 ring-blue-200"
+                return (
+                  <tr key={item._id} className="hover:bg-slate-50/70 ">
+                    <td className="px-4 py-4">
+                      <div className="space-y-1">
+                        <p className="font-medium text-slate-900 ">
+                          {item.classId.name || 'N/A'}
+                        </p>
+                        <p className="text-sm text-slate-500 ">
+                          {item.academicSessionId.name}
+                        </p>
+                      </div>
+                    </td>
+
+                    <td className="px-4 py-4">
+                      <div className="flex flex-wrap gap-2">
+                        {displayComponents.map((component) => (
+                          <span
+                            key={component._id || component.feeComponentId}
+                            className="inline-flex items-center rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 ring-1 ring-blue-200"
+                          >
+                            {component.componentName}
+                          </span>
+                        ))}
+
+                        {remainingCount > 0 ? (
+                          <span className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200">
+                            +{remainingCount} more
+                          </span>
+                        ) : null}
+                      </div>
+                    </td>
+
+                    <td className="px-4 py-4 text-lg font-semibold text-slate-900 ">
+                      {formatCurrency(item.totalAmount)}
+                    </td>
+
+                    <td className="px-4 py-4">
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onView(item._id)}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-black/10 text-slate-600 transition hover:bg-slate-50"
+                          aria-label="View fee structure"
                         >
-                          {component.componentName}
-                        </span>
-                      ))}
+                          <Eye className="h-4 w-4" />
+                        </button>
 
-                      {item.componentsCount > 3 ? (
-                        <span className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200">
-                          +{item.componentsCount - 3} more
-                        </span>
-                      ) : null}
-                    </div>
-                  </td>
+                        <button
+                          type="button"
+                          onClick={() => onEdit(item._id)}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-black/10 text-blue-600 transition hover:bg-blue-50"
+                          aria-label="Edit fee structure"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
 
-                  <td className="px-4 py-4 text-lg font-semibold text-slate-900 ">
-                    {formatCurrency(item.totalAmount)}
-                  </td>
-
-                  <td className="px-4 py-4">
-                    <div className="flex justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => onView(item._id)}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-black/10 text-slate-600 transition hover:bg-slate-50"
-                        aria-label="View fee structure"
-                      >
-                        <Eye className="h-4 w-4" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => onEdit(item._id)}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-black/10 text-blue-600 transition hover:bg-blue-50"
-                        aria-label="Edit fee structure"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => onDelete(item._id)}
-                        disabled={isDeleting}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-black/10 text-red-600 transition hover:bg-red-50 disabled:opacity-50"
-                        aria-label="Delete fee structure"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
+                        <button
+                          type="button"
+                          onClick={() => onDelete(item._id)}
+                          disabled={isDeleting}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-black/10 text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                          aria-label="Delete fee structure"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })
             ) : (
               <tr>
                 <td className="px-4 py-12 text-center" colSpan={4}>

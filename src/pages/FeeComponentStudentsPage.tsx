@@ -106,10 +106,10 @@ export default function FeeComponentStudentsPage() {
           <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
             <div>
               <h1 className="text-2xl font-semibold text-slate-900">
-                {componentData.component.name}
+                {componentData.name}
               </h1>
               <p className="mt-1 text-sm text-slate-500">
-                {componentData.component.description}
+                {componentData.description}
               </p>
             </div>
 
@@ -118,7 +118,7 @@ export default function FeeComponentStudentsPage() {
                 Default Amount
               </p>
               <p className="text-2xl font-semibold text-slate-900">
-                {formatCurrency(componentData.component.defaultAmount)}
+                {formatCurrency(componentData.defaultAmount)}
               </p>
             </div>
           </div>

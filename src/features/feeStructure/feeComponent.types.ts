@@ -19,7 +19,7 @@ export type FeeComponentCategory = (typeof feeComponentCategoryValues)[number]
 export type FeeComponentRecurrenceType =
   (typeof feeComponentRecurrenceTypeValues)[number]
 
-export type FeeComponentStatus = 'ACTIVE' | 'INACTIVE'
+export type FeeComponentStatus = 'ACTIVE' | 'INACTIVE' |'DRAFT' | 'ALL'
 
 export type FeeComponentListItem = {
   _id: string
@@ -59,8 +59,9 @@ export type FeeComponentListResponse = {
 }
 
 export type FeeComponentOption = {
-  label: string
-  value: string
+  name: string
+  _id: string
+  frequency: FeeComponentRecurrenceType
   description: string
   defaultAmount: number
   recurrenceType: FeeComponentRecurrenceType

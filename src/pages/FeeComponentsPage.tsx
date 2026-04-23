@@ -32,19 +32,34 @@ export default function FeeComponentsPage() {
     await deleteComponent(componentId)
   }
 
+
+
+
+const ExtraButtons = () => {
   return (
-     <DashboardLayout title="Students" subtitle="Manage your school's student records">
+    <div className="flex items-center gap-3">
+     
+      <button
+        onClick={()=>navigate(`/fee-structures`)}
+        className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg shadow-sm hover:bg-gray-50 hover:border-gray-400 transition duration-200"
+      >
+        View  Fee Structures
+      </button>
+
+      {/* Add Component Button */}
+      <button
+        onClick={()=>navigate('/fee-components/new')}
+        className="flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg shadow-md hover:bg-blue-700 active:scale-95 transition duration-200"
+      >
+        + Add Component
+      </button>
+    </div>
+  );
+};
+
+  return (
+     <DashboardLayout title="Fee Components" subtitle="Manage fee components used to build fee structures." ExtraButtons={<ExtraButtons/>}>
     <div className="space-y-6">
-      <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">
-            Fee Components
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Manage fee components used to build fee structures.
-          </p>
-        </div>
-      </header>
 
       <FeeComponentsTable
         items={items}

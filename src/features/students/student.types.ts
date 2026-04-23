@@ -32,6 +32,7 @@ export type StudentsListFilters = {
   limit: number
   sortBy: string
   sortOrder: SortOrder
+  searchValue?: string
 }
 
 export type StudentsPagination = {

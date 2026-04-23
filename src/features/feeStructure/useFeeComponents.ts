@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   deleteFeeComponent,
   getFeeComponentById,
@@ -10,6 +10,7 @@ import type {
   FeeComponentStatus,
   FeeComponentTableQuery,
 } from './feeComponent.types'
+
 
 const defaultQuery: FeeComponentTableQuery = {
   search: '',
@@ -149,15 +150,27 @@ export function useFeeComponentOptions() {
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    const fetch = async () => {
+    console.log('→ useEffect chala')
+    let cancelled = false
+
+    const fetchData = async () => {
       setLoading(true)
-      const res = await getFeeComponentOptions()
-      setData(res ?? [])
-      setLoading(false)
+      try {
+        const res = await getFeeComponentOptions()
+        if (!cancelled) setData(res ?? [])
+      } catch (err) {
+        console.error('useFeeComponentOptions error:', err)
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     }
 
-    fetch()
+    fetchData()
+
+    return () => {
+      cancelled = true
+    }
   }, [])
 
-  return { data, loading }
+  return { data, isLoading: loading }
 }

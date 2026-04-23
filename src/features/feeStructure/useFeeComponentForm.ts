@@ -16,7 +16,7 @@ import type { FeeComponentDetails } from './feeComponent.types'
 
 type UseFeeComponentFormParams = {
   mode: 'create' | 'edit'
-  initialData?: FeeComponentDetails
+  initialData: FeeComponentDetails | null
   componentId?: string
   onSuccess?: (component: FeeComponentDetails) => void
 }

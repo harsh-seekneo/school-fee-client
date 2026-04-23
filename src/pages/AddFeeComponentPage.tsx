@@ -9,6 +9,7 @@ export function AddFeeComponentPage() {
   const { form, submit, resetForm, isSubmitting, isEditMode } =
     useFeeComponentForm({
       mode: 'create',
+      initialData: null,
       onSuccess: () => {
         navigate('/fee-components')
       },

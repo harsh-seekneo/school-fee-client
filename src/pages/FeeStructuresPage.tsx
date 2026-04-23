@@ -12,13 +12,8 @@ export default function FeeStructuresPage() {
     meta,
     isLoading,
     isDeleting,
-    setSearch,
-    setAcademicSessionId,
-    setStatus,
     setPage,
-    setLimit,
     setSort,
-    resetFilters,
     deleteFeeStructure,
   } = useFeeStructures()
 
@@ -32,8 +27,31 @@ export default function FeeStructuresPage() {
     await deleteFeeStructure(feeStructureId)
   }
 
+
+  const ExtraButtons = () => {
   return (
-    <DashboardLayout title="Fee Structures" subtitle="Manage complete fee structures for different classes">
+    <div className="flex items-center gap-3">
+     
+      {/* <button
+        onClick={()=>navigate(`/fee-structures`)}
+        className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg shadow-sm hover:bg-gray-50 hover:border-gray-400 transition duration-200"
+      >
+        View  Fee Structures
+      </button> */}
+
+      {/* Add Component Button */}
+      <button
+        onClick={()=>navigate('/fee-structures/new')}
+        className="flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg shadow-md hover:bg-blue-700 active:scale-95 transition duration-200"
+      >
+        + Create Fee Structure
+      </button>
+    </div>
+  );
+};
+
+  return (
+    <DashboardLayout title="Fee Structures" subtitle="Manage complete fee structures for different classes" ExtraButtons={<ExtraButtons/>}>
     <div className="space-y-6">
 
       <FeeStructuresTable
@@ -41,13 +59,8 @@ export default function FeeStructuresPage() {
         query={query}
         totalItems={meta.totalItems}
         totalPages={meta.totalPages}
-        onSearch={setSearch}
-        onAcademicSessionChange={setAcademicSessionId}
-        onStatusChange={setStatus}
         onPageChange={setPage}
-        onLimitChange={setLimit}
         onSort={setSort}
-        onReset={resetFilters}
         onView={(id) => navigate(`/fee-structures/${id}`)}
         onEdit={(id) => navigate(`/fee-structures/${id}/edit`)}
         onDelete={handleDelete}

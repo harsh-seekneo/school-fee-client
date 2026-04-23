@@ -8,6 +8,7 @@ import type {
   FeeStructureBuilderFormValues,
   FeeStructureDetails,
   FeeStructureFormComponentSelection,
+  FeeStructureSectionFormData,
 } from './feeStructure.types'
 
 type Params = {
@@ -18,22 +19,39 @@ type Params = {
 }
 
 const defaultValues: FeeStructureBuilderFormValues = {
-  assignMode: 'CLASS',
+  name: '',
+  code: '',
+  applicabilityType: 'CLASS',
   academicSessionId: '',
   classId: '',
-  studentIds: [],
-  selectedComponents: [],
+  frequency: 'ANNUAL',
+  installmentAllowed: false,
+  installmentCount: 1,
   status: 'DRAFT',
+  sections: [
+    {
+      name: 'General Fees',
+      components: [],
+    },
+  ],
+  notes: '',
 }
 
 function mapDetails(data: FeeStructureDetails): FeeStructureBuilderFormValues {
   return {
-    assignMode: data.assignMode,
+    name: data.name,
+    code: data.code,
+    applicabilityType: data.applicabilityType,
     academicSessionId: data.academicSessionId,
     classId: data.classId,
-    studentIds: data.studentIds ?? [],
-    selectedComponents: data.components,
+    studentId: data.applicabilityType === 'STUDENT' ? data.studentId : undefined,
+    frequency: data.frequency,
+    installmentAllowed: data.installmentAllowed ?? false,
+    installmentCount: data.installmentCount ?? 1,
+    dueDate: data.dueDate,
     status: data.status,
+    sections: data.sections ?? [],
+    notes: data.notes,
   }
 }
 
@@ -57,31 +75,47 @@ export function useFeeStructureForm({
     mode: 'onChange',
   })
 
-  const selectedComponentsArray = useFieldArray({
+  const sectionsArray = useFieldArray({
     control: form.control,
-    name: 'selectedComponents',
+    name: 'sections',
   })
 
   useEffect(() => {
     form.reset(formDefaults)
-  }, [formDefaults])
+  }, [formDefaults, form])
 
   const submit = async () => {
     const values = form.getValues()
 
-    if (!values.academicSessionId || !values.classId) return
-    if (values.selectedComponents.length === 0) return
+    if (!values.name || !values.code || !values.academicSessionId || !values.classId) return
+    if (values.sections.length === 0 || values.sections.every(s => s.components.length === 0)) return
 
     try {
       setIsSubmitting(true)
 
+      const payload = {
+        name: values.name,
+        code: values.code,
+        applicabilityType: values.applicabilityType,
+        academicSessionId: values.academicSessionId,
+        classId: values.classId,
+        studentId: values.applicabilityType === 'STUDENT' ? values.studentId : undefined,
+        frequency: values.frequency,
+        installmentAllowed: values.installmentAllowed,
+        installmentCount: values.installmentCount,
+        dueDate: values.dueDate,
+        status: values.status,
+        sections: values.sections,
+        notes: values.notes,
+      }
+
       if (mode === 'create') {
-        const res = await createFeeStructure(values)
+        const res = await createFeeStructure(payload)
         onSuccess?.(res)
       } else {
         if (!feeStructureId) throw new Error('ID required')
 
-        const res = await updateFeeStructure(feeStructureId, values)
+        const res = await updateFeeStructure(feeStructureId, payload)
         onSuccess?.(res)
       }
     } finally {
@@ -89,48 +123,95 @@ export function useFeeStructureForm({
     }
   }
 
-  const toggleComponent = (component: FeeStructureFormComponentSelection) => {
-    const current = form.getValues('selectedComponents')
+  const toggleComponent = (
+    sectionIndex: number,
+    component: FeeStructureFormComponentSelection
+  ) => {
+    const sections = form.getValues('sections')
+    const currentSection = sections[sectionIndex]
+
+    if (!currentSection) return
+
+    const current = currentSection.components
 
     const exists = current.find(
       (item) => item.feeComponentId === component.feeComponentId
     )
 
     if (exists) {
+      const updated = current.filter(
+        (item) => item.feeComponentId !== component.feeComponentId
+      )
       form.setValue(
-        'selectedComponents',
-        current.filter(
-          (item) => item.feeComponentId !== component.feeComponentId
-        ),
+        `sections.${sectionIndex}.components`,
+        updated,
         { shouldDirty: true }
       )
     } else {
-      form.setValue('selectedComponents', [...current, component], {
-        shouldDirty: true,
-      })
+      form.setValue(
+        `sections.${sectionIndex}.components`,
+        [...current, component],
+        { shouldDirty: true }
+      )
     }
   }
 
-  const removeComponent = (id: string) => {
-    const current = form.getValues('selectedComponents')
+  const removeComponent = (sectionIndex: number, componentId: string) => {
+    const sections = form.getValues('sections')
+    const currentSection = sections[sectionIndex]
+
+    if (!currentSection) return
+
+    const updated = currentSection.components.filter(
+      (item) => item.feeComponentId !== componentId
+    )
     form.setValue(
-      'selectedComponents',
-      current.filter((item) => item.feeComponentId !== id),
+      `sections.${sectionIndex}.components`,
+      updated,
       { shouldDirty: true }
     )
   }
 
+  const addSection = (sectionName: string = 'New Section') => {
+    const sections = form.getValues('sections')
+    const newSection: FeeStructureSectionFormData = {
+      name: sectionName,
+      components: [],
+    }
+    form.setValue('sections', [...sections, newSection], { shouldDirty: true })
+  }
+
+  const removeSection = (index: number) => {
+    const sections = form.getValues('sections')
+    const updated = sections.filter((_, i) => i !== index)
+    form.setValue('sections', updated, { shouldDirty: true })
+  }
+
+  const updateSectionName = (index: number, name: string) => {
+    form.setValue(`sections.${index}.name`, name, { shouldDirty: true })
+  }
+
   const totalFee = useMemo(() => {
-    return form
-      .watch('selectedComponents')
-      .reduce((sum, item) => sum + item.amount, 0)
-  }, [form.watch('selectedComponents')])
+    const sections = form.watch('sections')
+    return sections.reduce((total, section) => {
+
+      console.log(total,section);
+      
+      return (
+        total +
+        section.components.reduce((sum, item) => sum + item.amount, 0)
+      )
+    }, 0)
+  }, [form.watch('sections')])
 
   return {
     form,
-    selectedComponentsArray,
+    sectionsArray,
     toggleComponent,
     removeComponent,
+    addSection,
+    removeSection,
+    updateSectionName,
     submit,
     totalFee,
     isSubmitting,

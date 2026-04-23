@@ -1,6 +1,5 @@
 import type {
   FeeStructureAssignMode,
-  FeeStructureStatus,
 } from './feeStructure.types'
 
 export const feeStructureAssignModeOptions: Array<{
@@ -13,7 +12,7 @@ export const feeStructureAssignModeOptions: Array<{
 
 export const feeStructureStatusOptions: Array<{
   label: string
-  value: FeeStructureStatus | 'ALL'
+  value: string
 }> = [
   { label: 'All Status', value: 'ALL' },
   { label: 'Active', value: 'ACTIVE' },

@@ -555,7 +555,9 @@ export const listClasses = async () => {
 }
 
 export const listAcademicSessions = async () => {
-  const { data } = await axiosInstance.get('/academic-sessions')
+  const { data } = await axiosInstance.get('/academic-sessions', {
+    params: { status: 'ACTIVE' }
+  })
   return extractCollection(data).map(normalizeAcademicSession)
 }
 

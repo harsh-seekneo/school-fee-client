@@ -12,10 +12,6 @@ type ApiResponse<T> = {
   data: T
 }
 
-type FeeStructureListApiData = {
-  data: FeeStructureListResponse['items']
-  meta: FeeStructureListResponse['meta']
-}
 
 export type FeeStructureOption = {
   label: string
@@ -44,7 +40,7 @@ function buildFeeStructureListParams(query: FeeStructureListQuery) {
 export async function getFeeStructures(
   query: FeeStructureListQuery
 ): Promise<FeeStructureListResponse> {
-  const response = await axiosInstance.get<ApiResponse<FeeStructureListApiData>>(
+  const response = await axiosInstance.get(
     '/fee-structures',
     {
       params: buildFeeStructureListParams(query),
@@ -98,7 +94,7 @@ export async function deleteFeeStructure(feeStructureId: string) {
 
 export async function getFeeStructureOptions(): Promise<FeeStructureOptionsResponse> {
   const response = await axiosInstance.get<ApiResponse<FeeStructureOptionsResponse>>(
-    '/fee-structures/options'
+    '/fee-structures'
   )
 
   return response.data.data

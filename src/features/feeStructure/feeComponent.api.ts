@@ -16,15 +16,6 @@ type ApiListResponse<T> = {
   data: T
 }
 
-type FeeComponentListApiData = {
-  items: FeeComponentListResponse['items']
-  meta: FeeComponentListResponse['meta']
-}
-
-type FeeComponentOptionsApiData = {
-  items: FeeComponentOption[]
-}
-
 type FeeComponentStudentsQuery = {
   search?: string
   classId?: string
@@ -61,16 +52,18 @@ function buildFeeComponentStudentsQueryParams(
 export async function getFeeComponents(
   query: FeeComponentTableQuery
 ): Promise<FeeComponentListResponse> {
-  const response = await axiosInstance.get<ApiListResponse<FeeComponentListApiData>>(
+  const response = await axiosInstance.get(
     '/fee-components',
     {
       params: buildFeeComponentListQueryParams(query),
     }
   )
 
+  console.log(response);
+
   return {
-    items: response.data.data.items,
-    meta: response.data.data.meta,
+    items: response.data.data,
+    meta: response.data.meta,
   }
 }
 
@@ -116,11 +109,15 @@ export async function deleteFeeComponent(
 }
 
 export async function getFeeComponentOptions(): Promise<FeeComponentOption[]> {
-  const response = await axiosInstance.get<ApiListResponse<FeeComponentOptionsApiData>>(
+console.log('→ getFeeComponentOptions called')
+  
+  const response = await axiosInstance.get(
     '/fee-components'
   )
 
-  return response.data.data.items
+  console.log('→ getFeeComponentOptions response:', response)
+
+  return response.data.data
 }
 
 export async function getFeeComponentStudents(

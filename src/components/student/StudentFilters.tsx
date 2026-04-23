@@ -25,7 +25,7 @@ export default function StudentFilters({
     const timer = setTimeout(() => {
       if (searchValue !== filters.search) {
         onFilterChange({
-          searchValue: undefined,
+          searchValue: searchValue,
           search: searchValue,
           page: 1,
         })

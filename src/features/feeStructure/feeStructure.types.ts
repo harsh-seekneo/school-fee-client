@@ -1,29 +1,38 @@
-export type FeeStructureAssignMode = 'CLASS' | 'STUDENT'
+export type FeeStructureAssignMode = 'CLASS' | 'STUDENT' | 'SELECTED_STUDENTS'
 
-export type FeeStructureStatus = 'ACTIVE' | 'INACTIVE' | 'DRAFT'
+
 
 export type FeeStructureComponentItem = {
+  _id?: string
   feeComponentId: string
   componentName: string
-  description?: string
   amount: number
-  recurrenceType: 'ONE_TIME' | 'MONTHLY' | 'QUARTERLY' | 'YEARLY'
+  displayOrder?: number
   isOptional: boolean
+}
+
+export type FeeStructureSection = {
+  _id?: string
+  name: string
+  displayOrder?: number
+  components: FeeStructureComponentItem[]
 }
 
 export type FeeStructureListItem = {
   _id: string
-  classId: string
+  name: string
+  code: string
+  classId: { _id: string; name: string }
   className: string
-  section?: string
-  academicSessionId: string
-  academicSessionName: string
+  academicSessionId: {name: string}
+  academicSessionName: {name: string}
   totalAmount: number
-  status: FeeStructureStatus
-  componentsCount: number
-  componentsPreview: FeeStructureComponentItem[]
+  status: string
+  sections: FeeStructureSection[]
   createdAt: string
-  updatedAt: string
+  updatedAt: string;
+  components: FeeStructureComponentItem[]
+    // Added for easier access in table listing
 }
 
 export type FeeStructureListResponse = {
@@ -38,52 +47,76 @@ export type FeeStructureListResponse = {
 
 export type FeeStructureDetails = {
   _id: string
+  name: string
+  code: string
   classId: string
   className: string
-  section?: string
   academicSessionId: string
   academicSessionName: string
-  assignMode: FeeStructureAssignMode
-  studentIds: string[]
+  applicabilityType: FeeStructureAssignMode
+  frequency: string
+  installmentAllowed: boolean
+  installmentCount: number
+  dueDate?: string
   totalAmount: number
-  status: FeeStructureStatus
-  components: FeeStructureComponentItem[]
+  status: string
+  sections: FeeStructureSection[]
+  notes?: string
   createdAt: string
   updatedAt: string
+  studentId?: string
 }
 
 export type FeeStructureListQuery = {
   search: string
   academicSessionId: string | 'ALL'
-  status: FeeStructureStatus | 'ALL'
+  status: string 
   page: number
   limit: number
-  sortBy: 'createdAt' | 'updatedAt' | 'totalAmount' | 'className'
-  sortOrder: 'asc' | 'desc'
+  sortBy: string
+  sortOrder: string
 }
 
 export type FeeStructureFormComponentSelection = {
   feeComponentId: string
   componentName: string
   amount: number
-  recurrenceType: 'ONE_TIME' | 'MONTHLY' | 'QUARTERLY' | 'YEARLY'
   isOptional: boolean
 }
 
+export type FeeStructureSectionFormData = {
+  name: string
+  components: FeeStructureFormComponentSelection[]
+}
+
 export type FeeStructureBuilderFormValues = {
-  assignMode: FeeStructureAssignMode
+  name: string
+  code: string
+  applicabilityType: FeeStructureAssignMode
   academicSessionId: string
   classId: string
-  studentIds: string[]
-  selectedComponents: FeeStructureFormComponentSelection[]
-  status: FeeStructureStatus
+  studentId?: string
+  frequency: string
+  installmentAllowed: boolean
+  installmentCount: number
+  dueDate?: string
+  status: string
+  sections: FeeStructureSectionFormData[]
+  notes?: string
 }
 
 export type FeeStructureBuilderPayload = {
-  assignMode: FeeStructureAssignMode
+  name: string
+  code: string
+  applicabilityType: FeeStructureAssignMode
   academicSessionId: string
   classId: string
-  studentIds: string[]
-  components: FeeStructureFormComponentSelection[]
-  status: FeeStructureStatus
+  studentId?: string
+  frequency: string
+  installmentAllowed: boolean
+  installmentCount: number
+  dueDate?: string
+  status: string
+  sections: FeeStructureSectionFormData[]
+  notes?: string
 }

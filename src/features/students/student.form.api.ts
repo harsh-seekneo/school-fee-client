@@ -29,9 +29,7 @@ export async function fetchStudentClassOptions(academicSessionId?: string): Prom
 
 export async function fetchAcademicSessionOptions(): Promise<AcademicSessionOption[]> {
   const response = await axiosInstance.get('/academic-sessions', {
-    params: {
-      isActive: true,
-    },
+    params: { status: 'ACTIVE' }
   })
 
   const items = Array.isArray(response.data?.data) ? response.data.data : []

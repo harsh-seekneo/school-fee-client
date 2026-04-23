@@ -1,6 +1,5 @@
-import { ArrowDownAZ, ArrowUpAZ, Pencil, Plus, Search, Trash2, Eye } from 'lucide-react'
+import { ArrowDownAZ, ArrowUpAZ, Pencil, Trash2, Eye } from 'lucide-react'
 import type { FeeComponentDetails, FeeComponentStatus, FeeComponentTableQuery } from '../../features/feeStructure/feeComponent.types'
-import { feeComponentCategoryFilterOptions, feeComponentStatusOptions } from '../../features/feeStructure/feeComponent.constants'
 
 
 
@@ -32,9 +31,7 @@ function formatCurrency(amount: number) {
   }).format(amount)
 }
 
-function StatusBadge({ status }: { status: FeeComponentStatus }) {
-  const isActive = status === 'ACTIVE'
-
+function StatusBadge({ isActive }: { isActive: boolean }) {
   return (
     <span
       className={[
@@ -54,13 +51,8 @@ export function FeeComponentsTable({
   query,
   totalItems,
   totalPages,
-  onSearch,
-  onCategoryChange,
-  onStatusChange,
   onPageChange,
-  onLimitChange,
   onSort,
-  onReset,
   onView,
   onEdit,
   onDelete,
@@ -72,77 +64,8 @@ export function FeeComponentsTable({
   const canNext = query.page < totalPages
 
   return (
-    <section className="rounded-2xl border border-black/10 bg-white shadow-sm">
-      <div className="flex flex-col gap-4 border-b border-black/10 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-1 items-center gap-3">
-          <div className="relative w-full max-w-xl">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              value={query.search}
-              onChange={(e) => onSearch(e.target.value)}
-              placeholder="Search by component name or code..."
-              className="h-11 w-full rounded-xl border border-black/10 bg-white pl-10 pr-4 text-sm outline-none transition focus:border-blue-500"
-            />
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={onCreate}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-medium text-white transition hover:bg-blue-700 active:bg-blue-800"
-        >
-          <Plus className="h-4 w-4" />
-          Add Component
-        </button>
-      </div>
-
-      <div className="grid gap-3 border-b border-black/10 p-4 md:grid-cols-4">
-        <select
-          value={query.category}
-          onChange={(e) =>
-            onCategoryChange(e.target.value as FeeComponentTableQuery['category'])
-          }
-          className="h-11 rounded-xl border border-black/10 bg-white px-3 text-sm outline-none"
-        >
-          {feeComponentCategoryFilterOptions.map((item) => (
-            <option key={item.value} value={item.value}>
-              {item.label}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={query.status}
-          onChange={(e) => onStatusChange(e.target.value as FeeComponentStatus | 'ALL')}
-          className="h-11 rounded-xl border border-black/10 bg-white px-3 text-sm outline-none"
-        >
-          {feeComponentStatusOptions.map((item) => (
-            <option key={item.value} value={item.value}>
-              {item.label}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={String(query.limit)}
-          onChange={(e) => onLimitChange(Number(e.target.value))}
-          className="h-11 rounded-xl border border-black/10 bg-white px-3 text-sm outline-none"
-        >
-          {[10, 20, 50].map((limit) => (
-            <option key={limit} value={limit}>
-              {limit} per page
-            </option>
-          ))}
-        </select>
-
-        <button
-          type="button"
-          onClick={onReset}
-          className="h-11 rounded-xl border border-black/10 px-4 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-        >
-          Reset
-        </button>
-      </div>
+    <section className="rounded-2xl border border-black/10 bg-white shadow-sm" >
+      
 
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-black/10">
@@ -213,7 +136,7 @@ export function FeeComponentsTable({
                   </td>
 
                   <td className="px-4 py-4">
-                    <StatusBadge status={item.status} />
+                    <StatusBadge isActive={item.isActive} />
                   </td>
 
                   <td className="px-4 py-4">

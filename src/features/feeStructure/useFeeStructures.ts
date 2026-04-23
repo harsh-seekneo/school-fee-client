@@ -6,7 +6,7 @@ import {
   getFeeStructures,
   type FeeStructureOptionsResponse,
 } from './feeStructure.api'
-import type { FeeStructureDetails } from './feeStructure.types'
+import type { FeeStructureDetails, FeeStructureListQuery } from './feeStructure.types'
 
 const defaultQuery = {
   search: '',
@@ -19,19 +19,19 @@ const defaultQuery = {
 }
 
 export function useFeeStructures() {
-  const [query, setQuery] = useState(defaultQuery)
+  const [query, setQuery] = useState<FeeStructureListQuery>(defaultQuery)
   const [items, setItems] = useState<any[]>([])
   const [meta, setMeta] = useState<any>({})
   const [loading, setLoading] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
 
-  const fetchData = async () => {
-    setLoading(true)
-    const res = await getFeeStructures(query)
-    setItems(res?.items ?? [])
-    setMeta(res?.meta ?? {})
-    setLoading(false)
-  }
+ const fetchData = useCallback(async () => {
+  setLoading(true)
+  const res = await getFeeStructures(query)
+  setItems(res?.items ?? [])
+  setMeta(res?.meta ?? {})
+  setLoading(false)
+}, [query])
 
   useEffect(() => {
     fetchData()
@@ -96,7 +96,7 @@ export function useFeeStructureOptions() {
       setError(null)
 
       const res = await getFeeStructureOptions()
-      setData(res ?? [])
+      setData(res ?? undefined)
     } catch (err: any) {
       setError(err?.message || 'Failed to fetch options')
     } finally {

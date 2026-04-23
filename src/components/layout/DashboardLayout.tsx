@@ -8,7 +8,7 @@ import { getAvatarInitials } from '../../services/schoolApi'
 const navItems = [
   { label: 'Dashboard', path: '/dashboard', icon: '◫' },
   { label: 'Students', path: '/students', icon: '◌' },
-  { label: 'Fee Structure', path: '/fee-structure', icon: '₹' },
+  { label: 'Fee Structure', path: '/fee-components', icon: '₹' },
   { label: 'Fee Collection', path: '/fee-collection', icon: '◔' },
   { label: 'Reports', path: '/reports', icon: '◈' },
   { label: 'Settings', path: '/settings', icon: '⚙' },
