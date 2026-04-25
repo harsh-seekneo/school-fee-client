@@ -74,6 +74,7 @@ export type UserRecord = {
   email: string
   role: string
   status: string
+  lastLogin?: string   // ✅ ADD THIS
 }
 
 export type ClassRecord = {

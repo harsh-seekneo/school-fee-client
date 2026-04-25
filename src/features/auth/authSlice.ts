@@ -17,22 +17,21 @@ export const loginUser = createAsyncThunk<
 >('auth/login', async (credentials, { rejectWithValue }) => {
   try {
     const payload = await loginRequest(credentials)
-
-    if (!payload.accessToken || !payload.refreshToken) {
-      return rejectWithValue('Login response is missing token data.')
-    }
-
-    
     return payload
-  } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : 'Login failed. Please try again.'
-    return rejectWithValue(message)
+  } catch (error: any) {
+    console.log("FULL ERROR:", error)
+    console.log("RESPONSE DATA:", error?.response?.data)
+    console.log("RESPONSE STATUS:", error?.response?.status)
+
+    return rejectWithValue(
+      error?.response?.data?.message || 'Login failed'
+    )
   }
 })
 
 export const logoutUser = createAsyncThunk('auth/logout', async () => {
-  await logoutRequest() 
+  await logoutRequest()
+  return undefined
 })
 
 export const refreshAccessToken = createAsyncThunk<
@@ -41,8 +40,7 @@ export const refreshAccessToken = createAsyncThunk<
   { rejectValue: string }
 >('auth/refresh', async (_, { rejectWithValue }) => {
   try {
-    const payload = await refreshTokenRequest()
-
+const payload = await refreshTokenRequest()
     if (!payload.accessToken) {
       return rejectWithValue('Session expired')
     }
@@ -64,13 +62,13 @@ export const fetchCurrentUser = createAsyncThunk<
     const user = await getCurrentUser()
 
     if (!user) {
-      return rejectWithValue('Unable to load current user.')
+      return rejectWithValue('Invalid email or password')
     }
 
     return user
   } catch (error: unknown) {
     const message =
-      error instanceof Error ? error.message : 'Unable to load current user.'
+      error instanceof Error ? error.message : 'Invalid email or password.'
     return rejectWithValue(message)
   }
 })
@@ -132,12 +130,15 @@ const authSlice = createSlice({
         state.user = action.payload.user
         state.accessToken = action.payload.accessToken
         state.isAuthenticated = Boolean(
-          action.payload.user && action.payload.accessToken,
+        action.payload.user && action.payload.accessToken,
         )
       })
       .addCase(loginUser.rejected, (state, action) => {
+        console.log("ERROR PAYLOAD:", action.payload)
+        console.log("ERROR FULL:", action)
+        
         state.isLoading = false
-        state.error = action.payload ?? 'Login failed'
+        state.error = action.payload as string
       })
       .addCase(refreshAccessToken.fulfilled, (state, action) => {
         state.accessToken = action.payload
@@ -186,5 +187,4 @@ const authSlice = createSlice({
   },
 })
 
-export const { clearError, setAccessToken } = authSlice.actions
 export default authSlice.reducer

@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { GraduationCap, Eye, EyeOff } from 'lucide-react'
 import { useAppDispatch, useAppSelector } from '../app/hooks'
-import { clearError, loginUser } from '../features/auth/authSlice'
+import { loginUser } from '../features/auth/authSlice'
 
 type LoginRole = 'admin' | 'staff'
 
@@ -15,12 +15,6 @@ const LoginPage = () => {
     email: '',
     password: '',
   })
-
-  useEffect(() => {
-    return () => {
-      dispatch(clearError())
-    }
-  }, [dispatch])
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
