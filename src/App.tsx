@@ -3,7 +3,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import LoginPage from './pages/LoginPage'
 
 // import Students from './pages/StudentsConnected'
-import FeeCollection from './pages/FeeCollectionConnected'
+import FeeCollection from './pages/FeeCollectionPage'
 import Reports from './pages/Reports'
 import Settings from './pages/SettingsConnected'
 import PublicRoute from './components/PublicRoute'
