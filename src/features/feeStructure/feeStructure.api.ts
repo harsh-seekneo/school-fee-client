@@ -47,7 +47,7 @@ export async function getFeeStructures(
     }
   )
 
-  console.log(response);
+
   
 
   return {

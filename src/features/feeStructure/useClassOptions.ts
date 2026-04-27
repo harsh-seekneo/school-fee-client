@@ -14,24 +14,37 @@ export function useClassOptions() {
   const [error, setError]     = useState<string | null>(null)
 
   useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setError(null)
+  let cancelled = false
 
-    axiosInstance
-      .get<{ data: ClassOption[] }>('/classes')
-      .then((res) => {
-        if (!cancelled) setData(res.data.data)
-      })
-      .catch(() => {
-        if (!cancelled) setError('Failed to load classes')
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
+  const load = async () => {
+    try {
+      if (!cancelled) {
+        setLoading(true)
+        setError(null)
+      }
 
-    return () => { cancelled = true }
-  }, [])
+      const res = await axiosInstance.get<{ data: ClassOption[] }>('/classes')
+
+      if (!cancelled) {
+        setData(res.data.data)
+      }
+    } catch {
+      if (!cancelled) {
+        setError('Failed to load classes')
+      }
+    } finally {
+      if (!cancelled) {
+        setLoading(false)
+      }
+    }
+  }
+
+  load()
+
+  return () => {
+    cancelled = true
+  }
+}, [])
 
   return { data, isLoading, error }
 }

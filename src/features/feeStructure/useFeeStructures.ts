@@ -6,7 +6,7 @@ import {
   getFeeStructures,
   type FeeStructureOptionsResponse,
 } from './feeStructure.api'
-import type { FeeStructureDetails, FeeStructureListQuery } from './feeStructure.types'
+import type { FeeStructureDetails, FeeStructureListItem, FeeStructureListQuery, metaType } from './feeStructure.types'
 
 const defaultQuery = {
   search: '',
@@ -20,8 +20,13 @@ const defaultQuery = {
 
 export function useFeeStructures() {
   const [query, setQuery] = useState<FeeStructureListQuery>(defaultQuery)
-  const [items, setItems] = useState<any[]>([])
-  const [meta, setMeta] = useState<any>({})
+  const [items, setItems] = useState<FeeStructureListItem[]>([])
+  const [meta, setMeta] = useState<metaType>({
+    page: 1,
+    limit: 10,
+    totalItems: 0,
+    totalPages: 0,
+  })
   const [loading, setLoading] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
 
@@ -33,9 +38,17 @@ export function useFeeStructures() {
   setLoading(false)
 }, [query])
 
-  useEffect(() => {
-    fetchData()
-  }, [query])
+ useEffect(() => {
+  const load = async () => {
+    setLoading(true)
+    const res = await getFeeStructures(query)
+    setItems(res?.items ?? [])
+    setMeta(res?.meta ?? {})
+    setLoading(false)
+  }
+
+  load()
+}, [query])
 
   const deleteItem = async (id: string) => {
     setIsDeleting(true)
@@ -59,7 +72,7 @@ export function useFeeStructures() {
     setAcademicSessionId: (v: string | 'ALL') =>
       setQuery((p) => ({ ...p, academicSessionId: v, page: 1 })),
 
-    setStatus: (v: any) =>
+    setStatus: (v: string) =>
       setQuery((p) => ({ ...p, status: v, page: 1 })),
 
     setPage: (v: number) =>
@@ -68,7 +81,7 @@ export function useFeeStructures() {
     setLimit: (v: number) =>
       setQuery((p) => ({ ...p, limit: v, page: 1 })),
 
-    setSort: (sortBy: any) =>
+    setSort: (sortBy: string) =>
       setQuery((p) => ({
         ...p,
         sortBy,
@@ -97,16 +110,38 @@ export function useFeeStructureOptions() {
 
       const res = await getFeeStructureOptions()
       setData(res ?? undefined)
-    } catch (err: any) {
-      setError(err?.message || 'Failed to fetch options')
-    } finally {
+    } catch (err: unknown) {
+  if (err instanceof Error) {
+    setError(err.message)
+  } else {
+    setError('Failed to fetch options')
+  }
+} finally {
       setLoading(false)
     }
   }
 
   useEffect(() => {
-    fetchOptions()
-  }, [])
+  const load = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+
+      const res = await getFeeStructureOptions()
+      setData(res ?? undefined)
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        setError(err.message)
+      } else {
+        setError('Failed to fetch options')
+      }
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  load()
+}, [])
 
   return {
     data,
@@ -141,10 +176,17 @@ export function useFeeStructureDetail(
       setError(null)
 
       const res = await getFeeStructureById(feeStructureId)
-      setData(res)
-    } catch (err: any) {
-      setError(err)
-    } finally {
+      
+      setData({...res,
+        selectedStudentIds: res.studentIds ? Array.isArray(res.studentIds) ? res.studentIds.map(s => typeof s === 'string' ? s : s._id) : [] : [] })
+      
+      } catch (err: unknown) {
+  if (err instanceof Error) {
+    setError(err)
+  } else {
+    setError(new Error('Something went wrong'))
+  }
+} finally {
       setIsFetching(false)
     }
   }, [feeStructureId])

@@ -1,28 +1,30 @@
-import { Eye, Pencil, Trash2 } from 'lucide-react'
-import type { FeeStructureListItem, FeeStructureListQuery } from '../../features/feeStructure/feeStructure.types'
-
+import { Eye, Pencil, Trash2 } from "lucide-react";
+import type {
+  FeeStructureListItem,
+  FeeStructureListQuery,
+} from "../../features/feeStructure/feeStructure.types";
 
 type Props = {
-  items: FeeStructureListItem[]
-  query: FeeStructureListQuery
-  totalItems: number
-  totalPages: number
-  onPageChange: (page: number) => void
-  onSort: (sortBy: FeeStructureListQuery['sortBy']) => void
-  onView: (id: string) => void
-  onEdit: (id: string) => void
-  onDelete: (id: string) => void
-  onCreate: () => void
-  isLoading?: boolean
-  isDeleting?: boolean
-}
+  items: FeeStructureListItem[];
+  query: FeeStructureListQuery;
+  totalItems: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
+  onSort: (sortBy: FeeStructureListQuery["sortBy"]) => void;
+  onView: (id: string) => void;
+  onEdit: (id: string) => void;
+  onDelete: (id: string) => void;
+  onCreate: () => void;
+  isLoading?: boolean;
+  isDeleting?: boolean;
+};
 
 function formatCurrency(amount: number) {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
     maximumFractionDigits: 0,
-  }).format(amount)
+  }).format(amount);
 }
 
 export function FeeStructuresTable({
@@ -39,12 +41,11 @@ export function FeeStructuresTable({
   isLoading = false,
   isDeleting = false,
 }: Props) {
-  const canPrevious = query.page > 1
-  const canNext = query.page < totalPages
+  const canPrevious = query.page > 1;
+  const canNext = query.page < totalPages;
 
   return (
     <section className="rounded-2xl border border-black/10 bg-white shadow-sm">
-
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-black/10">
           <thead className="bg-slate-50/70">
@@ -52,7 +53,7 @@ export function FeeStructuresTable({
               <th className="px-4 py-3">
                 <button
                   type="button"
-                  onClick={() => onSort('name')}
+                  onClick={() => onSort("name")}
                   className="inline-flex items-center gap-1"
                 >
                   Class
@@ -62,7 +63,7 @@ export function FeeStructuresTable({
               <th className="px-4 py-3">
                 <button
                   type="button"
-                  onClick={() => onSort('totalAmount')}
+                  onClick={() => onSort("totalAmount")}
                   className="inline-flex items-center gap-1"
                 >
                   Total Amount
@@ -83,20 +84,19 @@ export function FeeStructuresTable({
               ))
             ) : items.length > 0 ? (
               items.map((item) => {
-                
-                 const allComponents = item.components || []   // ✅ direct use
-  const displayComponents = allComponents.slice(0, 3)
-  const remainingCount = Math.max(0, allComponents.length - 3)
+                const allComponents = item.components || []; // ✅ direct use
+                const displayComponents = allComponents.slice(0, 3);
+                const remainingCount = Math.max(0, allComponents.length - 3);
 
                 return (
                   <tr key={item._id} className="hover:bg-slate-50/70 ">
                     <td className="px-4 py-4">
                       <div className="space-y-1">
                         <p className="font-medium text-slate-900 ">
-                          {item.classId.name || 'N/A'}
+                          {item?.classId?.name || "N/A"}
                         </p>
                         <p className="text-sm text-slate-500 ">
-                          {item.academicSessionId.name}
+                          {item?.academicSessionId?.name}
                         </p>
                       </div>
                     </td>
@@ -156,7 +156,7 @@ export function FeeStructuresTable({
                       </div>
                     </td>
                   </tr>
-                )
+                );
               })
             ) : (
               <tr>
@@ -185,7 +185,7 @@ export function FeeStructuresTable({
 
       <div className="flex flex-col gap-3 border-t border-black/10 p-4 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between ">
         <p>
-          Showing <span className="font-medium">{items.length}</span> of{' '}
+          Showing <span className="font-medium">{items.length}</span> of{" "}
           <span className="font-medium">{totalItems}</span> results
         </p>
 
@@ -214,5 +214,5 @@ export function FeeStructuresTable({
         </div>
       </div>
     </section>
-  )
+  );
 }

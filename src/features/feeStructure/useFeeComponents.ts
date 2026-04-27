@@ -150,7 +150,6 @@ export function useFeeComponentOptions() {
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    console.log('→ useEffect chala')
     let cancelled = false
 
     const fetchData = async () => {

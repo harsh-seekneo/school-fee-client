@@ -509,7 +509,7 @@ const handleClearCustomRange = () => {
       toDate: nextPeriod === 'custom' ? nextToDate : undefined,
     })
 
-    console.log('dashboard normalized data =>', data)
+
     setDashboardData(data)
   } catch (err) {
     console.error('Dashboard fetch failed:', err)
@@ -521,7 +521,29 @@ const handleClearCustomRange = () => {
 }
 
  useEffect(() => {
-  void loadDashboard()
+  const load = async () => {
+    try {
+      setLoading(true)
+      setError('')
+
+      const data = await fetchDashboardSummary({
+        period,
+        chartView,
+        fromDate: period === 'custom' ? appliedFromDate : undefined,
+        toDate: period === 'custom' ? appliedToDate : undefined,
+      })
+
+      setDashboardData(data)
+    } catch (err) {
+      console.error('Dashboard fetch failed:', err)
+      setDashboardData(emptyDashboardData)
+      setError('Failed to fetch dashboard data.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  load()
 }, [period, chartView, appliedFromDate, appliedToDate])
 
   const statCards = useMemo(() => {

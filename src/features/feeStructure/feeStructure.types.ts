@@ -1,6 +1,6 @@
-export type FeeStructureAssignMode = 'CLASS' | 'STUDENT' | 'SELECTED_STUDENTS'
+// src/features/feeStructure/feeStructure.types.ts
 
-
+export type FeeStructureAssignMode = 'CLASS' | 'STUDENT'
 
 export type FeeStructureComponentItem = {
   _id?: string
@@ -24,53 +24,51 @@ export type FeeStructureListItem = {
   code: string
   classId: { _id: string; name: string }
   className: string
-  academicSessionId: {name: string}
-  academicSessionName: {name: string}
+  academicSessionId: { name: string }
+  academicSessionName: { name: string }
   totalAmount: number
   status: string
   sections: FeeStructureSection[]
   createdAt: string
-  updatedAt: string;
+  updatedAt: string
   components: FeeStructureComponentItem[]
-    // Added for easier access in table listing
 }
 
-export type FeeStructureListResponse = {
-  items: FeeStructureListItem[]
-  meta: {
+export type metaType = {
     page: number
     limit: number
     totalItems: number
     totalPages: number
   }
+
+export type FeeStructureListResponse = {
+  items: FeeStructureListItem[]
+  meta: metaType
 }
 
 export type FeeStructureDetails = {
   _id: string
   name: string
   code: string
-  classId: string
-  className: string
-  academicSessionId: string
-  academicSessionName: string
+  academicSessionId: string | { _id: string }
   applicabilityType: FeeStructureAssignMode
+  classId: string | { _id: string; name: string }
+  studentIds?: (string | { _id: string })[]
   frequency: string
   installmentAllowed: boolean
   installmentCount: number
   dueDate?: string
-  totalAmount: number
   status: string
-  sections: FeeStructureSection[]
+  totalAmount: number
   notes?: string
-  createdAt: string
-  updatedAt: string
-  studentId?: string
+  components: FeeStructureComponentDetail[]
+  selectedStudentIds?: string[]
 }
 
 export type FeeStructureListQuery = {
   search: string
   academicSessionId: string | 'ALL'
-  status: string 
+  status: string
   page: number
   limit: number
   sortBy: string
@@ -89,13 +87,10 @@ export type FeeStructureSectionFormData = {
   components: FeeStructureFormComponentSelection[]
 }
 
+// Form values — jo React Hook Form use karta hai
 export type FeeStructureBuilderFormValues = {
-  name: string
-  code: string
   applicabilityType: FeeStructureAssignMode
-  academicSessionId: string
   classId: string
-  studentId?: string
   frequency: string
   installmentAllowed: boolean
   installmentCount: number
@@ -103,20 +98,35 @@ export type FeeStructureBuilderFormValues = {
   status: string
   sections: FeeStructureSectionFormData[]
   notes?: string
+  studentIds?: string[]
 }
 
+export type FeeStructureComponentDetail = {
+  _id: string
+  feeComponentId: string
+  componentName: string
+  amount: number
+  isOptional: boolean
+  displayOrder: number
+}
+
+export type FeeStructureComponentPayload = {
+  feeComponentId: string
+  amount: number
+  isOptional?: boolean
+  displayOrder?: number
+}
+
+// Jo backend ko bhejte hain
 export type FeeStructureBuilderPayload = {
-  name: string
-  code: string
   applicabilityType: FeeStructureAssignMode
-  academicSessionId: string
-  classId: string
-  studentId?: string
+  classId?: string
+  selectedStudentIds?: string[]
   frequency: string
   installmentAllowed: boolean
   installmentCount: number
   dueDate?: string
   status: string
-  sections: FeeStructureSectionFormData[]
+  components: FeeStructureComponentPayload[]
   notes?: string
 }
