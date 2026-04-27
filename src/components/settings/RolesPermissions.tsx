@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getPermissions, updatePermissions } from '../../api/settings';
+import PermissionToggle from './PermissionToggle';
 
 type AccessKey =
   | 'feeStructure'
@@ -20,46 +21,78 @@ const modules: { key: AccessKey; label: string }[] = [
 ];
 
 function RolesPermissions() {
+  console.log('ROLES COMPONENT LOADED');
 
-  console.log("ROLES COMPONENT LOADED"); // ✅ ADD HERE
-
-const [data, setData] = useState<Permission[]>([]);
-const [loading, setLoading] = useState(false);
+  const [data, setData] = useState<Permission[]>([]);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     fetchPermissions();
   }, []);
 
+  // ==========================
+  // 🔐 FETCH PERMISSIONS (DEBUG ADDED)
+  // ==========================
   const fetchPermissions = async () => {
-    const res = await getPermissions();
-    setData(res);
+    try {
+      const res = await getPermissions();
+
+      // 🔥 DEBUG LINE (THIS IS WHAT YOU ASKED FOR)
+      console.log("PERMISSIONS RESPONSE:", res);
+
+      // FIX: handle different response shapes safely
+      const permissions =
+        res?.data?.data ||
+        res?.data ||
+        res;
+
+      setData(permissions);
+    } catch (error) {
+      console.error("ERROR FETCHING PERMISSIONS:", error);
+    }
   };
 
+  // ==========================
+  // 🔁 TOGGLE LOGIC
+  // ==========================
   const togglePermission = (role: string, key: AccessKey) => {
     const updated = data.map((r) => {
-      if (r.role === role) {
-        const current = r.access[key];
+      if (r.role !== role) return r;
 
-        if (key === 'reports') {
-          r.access[key] =
-            current === 'none'
-              ? 'view'
-              : current === 'view'
-              ? 'full'
-              : 'none';
-        } else {
-          r.access[key] = current === 'full' ? 'none' : 'full';
-        }
+      const current = r.access[key];
+
+      let newValue: string;
+
+      if (key === 'reports') {
+        if (current === 'none') newValue = 'view';
+        else if (current === 'view') newValue = 'full';
+        else newValue = 'none';
+      } else {
+        newValue = current === 'full' ? 'none' : 'full';
       }
-      return r;
+
+      return {
+        ...r,
+        access: {
+          ...r.access,
+          [key]: newValue
+        }
+      };
     });
 
-    setData([...updated]);
+    setData(updated);
   };
 
+  // ==========================
+  // 💾 SAVE
+  // ==========================
   const handleSave = async () => {
     setLoading(true);
-    await updatePermissions({ permissions: data });
+    try {
+      await updatePermissions(data);
+    } catch (err) {
+      console.error("ERROR SAVING PERMISSIONS:", err);
+    }
     setLoading(false);
   };
 
@@ -69,51 +102,56 @@ const [loading, setLoading] = useState(false);
         Roles & Permissions
       </h2>
 
-      <table className="w-full border-collapse text-left">
-        <thead>
-          <tr className="border-b text-gray-500 text-sm">
-            <th className="py-2">Module</th>
-            <th>Admin</th>
-            <th>Accounts Staff</th>
-          </tr>
-        </thead>
+      {/* HEADER */}
+      <div className="grid grid-cols-3 font-medium mb-2 text-gray-600">
+        <div>Module</div>
+        <div className="text-center">Admin</div>
+        <div className="text-center">Accounts Staff</div>
+      </div>
 
-        <tbody>
-          {modules.map((mod) => (
-            <tr key={mod.key} className="border-b">
-              <td className="py-3">{mod.label}</td>
+      {/* ROWS */}
+      {modules.map((mod) => (
+        <div
+          key={mod.key}
+          className="grid grid-cols-3 py-3 border-t items-center gap-2"
+        >
+          <div>{mod.label}</div>
 
-              {['ADMIN', 'ACCOUNTS'].map((role) => {
-                const roleData = data.find((r) => r.role === role);
-                const value = roleData?.access?.[mod.key] || 'none';
+          {['ADMIN', 'ACCOUNTS'].map((role) => {
+            const roleData = data.find(
+              (r) => r.role?.toUpperCase() === role
+            );
 
-                return (
-                  <td key={role} className="py-3">
-                    <button
-                      onClick={() =>
-                        togglePermission(role, mod.key)
-                      }
-                      className={`px-3 py-1 rounded ${
-                        value === 'full'
-                          ? 'bg-green-500 text-white'
-                          : 'bg-gray-300'
-                      }`}
-                    >
-                      {value === 'view' ? 'View Only' : value}
-                    </button>
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+            const value = roleData?.access?.[mod.key] || 'none';
 
+            return (
+              <div
+                key={role}
+                className="flex justify-center"
+                style={{ pointerEvents: 'auto' }}
+              >
+                <PermissionToggle
+                  value={value}
+                  onToggle={() => togglePermission(role, mod.key)}
+                  onViewToggle={
+                    mod.key === 'reports'
+                      ? () => togglePermission(role, mod.key)
+                      : undefined
+                  }
+                />
+              </div>
+            );
+          })}
+        </div>
+      ))}
+
+      {/* SAVE BUTTON */}
       <button
         onClick={handleSave}
-        className="mt-5 bg-blue-600 text-white px-4 py-2 rounded"
+        disabled={loading}
+        className="mt-5 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
       >
-        Save Changes
+        {loading ? 'Saving...' : 'Save Changes'}
       </button>
     </div>
   );

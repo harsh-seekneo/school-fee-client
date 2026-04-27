@@ -1,62 +1,100 @@
-import { createContext, useContext, useEffect, useState } from 'react';
-import { getPermissions } from '../api/settings';
+import { createContext, useContext, useState, useEffect } from 'react';
+import type { ReactNode } from 'react';
 
-type Access = {
-  feeStructure: string;
-  studentManagement: string;
-  feeCollection: string;
-  reports: string;
-};
+export type PermissionType = 'none' | 'view' | 'full';
 
-type Permission = {
-  role: string;
-  access: Access;
-};
+export type Role = 'admin' | 'accounts';
 
-type ContextType = {
-  role: string;
-  permissions: Permission[];
-  canView: (module: keyof Access) => boolean;
-  canEdit: (module: keyof Access) => boolean;
-};
+export type AccessKey =
+  | 'feeStructure'
+  | 'studentManagement'
+  | 'feeCollection'
+  | 'reports';
 
-const PermissionContext = createContext<ContextType | null>(null);
+export interface ModulePermission {
+  admin: PermissionType;
+  accounts: PermissionType;
+}
 
-export const PermissionProvider = ({ children }: any) => {
-  const [permissions, setPermissions] = useState<Permission[]>([]);
+export interface Permissions {
+  feeStructure: ModulePermission;
+  studentManagement: ModulePermission;
+  feeCollection: ModulePermission;
+  reports: ModulePermission;
+}
 
-  // 🔥 TEMP (replace later with logged-in user)
-  const role = 'ACCOUNTS';
+interface PermissionContextType {
+  permissions: Permissions | null;
+  updatePermission: (
+    module: AccessKey,
+    role: Role,
+    value: PermissionType
+  ) => void;
+  fetchPermissions: () => Promise<void>;
+  savePermissions: () => Promise<void>;
+}
+
+const PermissionContext = createContext<PermissionContextType | null>(null);
+
+export const PermissionProvider = ({ children }: { children: ReactNode }) => {
+  const [permissions, setPermissions] = useState<Permissions | null>(null);
+
+  // 🔹 FETCH FROM BACKEND
+  const fetchPermissions = async () => {
+    const res = await fetch('/api/v1/permissions');
+    const data = await res.json();
+    setPermissions(data);
+  };
+
+  // 🔹 UPDATE STATE (FIXED TYPES)
+  const updatePermission = (
+    module: AccessKey,
+    role: Role,
+    value: PermissionType
+  ) => {
+    setPermissions((prev) => {
+      if (!prev) return prev; // safety
+
+      return {
+        ...prev,
+        [module]: {
+          ...prev[module],
+          [role]: value
+        }
+      };
+    });
+  };
+
+  // 🔹 SAVE TO BACKEND
+  const savePermissions = async () => {
+    await fetch('/api/v1/permissions', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(permissions)
+    });
+  };
 
   useEffect(() => {
-    getPermissions().then(setPermissions);
+    fetchPermissions();
   }, []);
-
-  const getAccess = (module: keyof Access) => {
-    const roleData = permissions.find((p) => p.role === role);
-    return roleData?.access?.[module] || 'none';
-  };
-
-  const canView = (module: keyof Access) => {
-    const access = getAccess(module);
-    return access === 'view' || access === 'full';
-  };
-
-  const canEdit = (module: keyof Access) => {
-    return getAccess(module) === 'full';
-  };
 
   return (
     <PermissionContext.Provider
-      value={{ role, permissions, canView, canEdit }}
+      value={{
+        permissions,
+        updatePermission,
+        fetchPermissions,
+        savePermissions
+      }}
     >
       {children}
     </PermissionContext.Provider>
   );
 };
 
-export const usePermission = () => {
+// 🔹 CUSTOM HOOK
+export const usePermissions = () => {
   const ctx = useContext(PermissionContext);
-  if (!ctx) throw new Error('PermissionProvider missing');
+  if (!ctx) throw new Error('usePermissions must be used inside provider');
   return ctx;
 };
