@@ -19,6 +19,12 @@ import  FeeStructuresPage  from './pages/FeeStructuresPage'
 import CreateFeeStructurePage  from './pages/CreateFeeStructurePage'
 import  EditFeeStructurePage  from './pages/EditFeeStructurePage'
 import { EditFeeComponentPage } from './pages/EditFeeComponentPage'
+import { PermissionProvider } from './context/PermissionContext';
+
+<PermissionProvider>
+  <App />
+</PermissionProvider>
+
 
 export default function App() {
   return (

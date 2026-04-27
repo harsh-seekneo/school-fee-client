@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useState } from 'react'
 import DashboardLayout from '../components/layout/DashboardLayout'
 import SystemSettings from '../components/settings/SystemSettings'
+import RolesPermissions from '../components/settings/RolesPermissions'
 
 import {
   getHealth,
@@ -73,14 +74,12 @@ export default function SettingsConnected() {
         {/* ================= USERS TAB ================= */}
         {activeTab === 'users' && (
           <>
-            {/* ERROR */}
             {error && (
               <div className="rounded-lg border border-[#fed7aa] bg-[#fff7ed] px-4 py-3 text-[12px] text-[#c2410c]">
                 {error}
               </div>
             )}
 
-            {/* USERS TABLE ONLY */}
             <section className="rounded-xl border bg-white">
               <div className="border-b px-4 py-3 flex justify-between items-center">
                 <h2 className="text-sm font-semibold">Users</h2>
@@ -154,13 +153,8 @@ export default function SettingsConnected() {
           </>
         )}
 
-        {/* ================= ROLES TAB ================= */}
-        {activeTab === 'roles' && (
-          <div className="p-4 bg-white rounded-xl border">
-            <h2 className="text-lg font-semibold">Roles & Permissions</h2>
-            <p className="text-sm text-gray-500">Coming next...</p>
-          </div>
-        )}
+        {/* ================= ROLES TAB (FIXED) ================= */}
+        {activeTab === 'roles' && <RolesPermissions />}
 
         {/* ================= SYSTEM TAB ================= */}
         {activeTab === 'system' && <SystemSettings />}
