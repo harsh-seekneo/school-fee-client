@@ -20,15 +20,13 @@ function UserManagement() {
   const [showModal, setShowModal] = useState(false);
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
 
-  const emptyForm = {
+  const [form, setForm] = useState({
     fullName: "",
     email: "",
     role: "",
     password: "",
     isActive: true,
-  };
-
-  const [form, setForm] = useState(emptyForm);
+  });
 
   /* ================= LOAD USERS ================= */
   useEffect(() => {
@@ -36,7 +34,7 @@ function UserManagement() {
   }, []);
 
   const loadUsers = async () => {
-    const data = await getUsers();
+    const data = await getUsers(); // ✅ already returns array
     setUsers(data);
   };
 
@@ -72,7 +70,7 @@ function UserManagement() {
 
     try {
       await deleteUser(id);
-      await loadUsers();
+      await loadUsers(); // ✅ refresh
     } catch (err) {
       console.error(err);
       alert("Delete failed");
@@ -80,36 +78,36 @@ function UserManagement() {
   };
 
   /* ================= CREATE / UPDATE ================= */
-  const handleAddUser = async () => {
-    if (!form.fullName || !form.email || !form.role) {
-      alert("Please fill all required fields");
-      return;
+const handleAddUser = async () => {
+  if (!form.fullName || !form.email || !form.role) {
+    alert("Please fill all required fields");
+    return;
+  }
+
+  try {
+    // 🔥 FIX: send roleId instead of role
+    const payload = {
+      fullName: form.fullName,
+      email: form.email,
+      password: form.password,
+      roleId: form.role, // temporary (will improve in next step)
+      isActive: form.isActive,
+    };
+
+    if (editingUserId) {
+      await updateUser(editingUserId, payload);
+    } else {
+      await createUser(payload);
     }
 
-    try {
-      const payload = {
-        fullName: form.fullName,
-        email: form.email,
-        password: form.password,
-        roleId: form.role,
-        isActive: form.isActive,
-      };
+    await loadUsers();
+  } catch (err) {
+    console.error(err);
+    alert("Something went wrong");
+  }
 
-      if (editingUserId) {
-        await updateUser(editingUserId, payload);
-      } else {
-        await createUser(payload);
-      }
-
-      await loadUsers();
-      setShowModal(false);
-      setForm(emptyForm);
-      setEditingUserId(null);
-    } catch (err) {
-      console.error(err);
-      alert("Something went wrong");
-    }
-  };
+  setShowModal(false);
+};
 
   /* ================= UI ================= */
   return (
@@ -146,20 +144,18 @@ function UserManagement() {
             onChange={(e) => setSearch(e.target.value)}
           />
 
-          {/* ✅ FIXED BUTTON */}
           <button
             onClick={() => {
               setEditingUserId(null);
-              setForm(emptyForm); // 🔥 IMPORTANT FIX
               setShowModal(true);
             }}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700"
+            className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm"
           >
             + Add User
           </button>
         </div>
 
-        {/* TABLE */}
+        {/* Table */}
         <table className="w-full text-sm">
           <thead className="text-gray-500 text-left border-b">
             <tr>
@@ -178,24 +174,23 @@ function UserManagement() {
                 <td className="p-3">{user.fullName || user.name}</td>
                 <td>{user.email}</td>
 
-                {/* ROLE COLOR */}
-                <td>
-                  <span
-                    className={`px-2 py-1 rounded text-xs font-medium ${
-                      user.role === "Admin"
-                        ? "bg-purple-100 text-purple-600"
-                        : user.role === "Accounts Staff"
-                        ? "bg-blue-100 text-blue-600"
-                        : user.role === "Teacher"
-                        ? "bg-green-100 text-green-600"
-                        : user.role === "Super Admin"
-                        ? "bg-red-100 text-red-600"
-                        : "bg-gray-100 text-gray-600"
-                    }`}
-                  >
-                    {user.role}
-                  </span>
-                </td>
+<td>
+  <span
+    className={`px-2 py-1 rounded text-xs font-medium ${
+      user.role === "Admin"
+        ? "bg-purple-100 text-purple-600"
+        : user.role === "Accounts Staff"
+        ? "bg-blue-100 text-blue-600"
+        : user.role === "Teacher"
+        ? "bg-green-100 text-green-600"
+        : user.role === "Super Admin"
+        ? "bg-red-100 text-red-600"
+        : "bg-gray-100 text-gray-600"
+    }`}
+  >
+    {user.role}
+  </span>
+</td>
 
                 <td>
                   <span
@@ -229,13 +224,19 @@ function UserManagement() {
             ))}
           </tbody>
         </table>
+
+        {/* Save button (optional for future bulk edit) */}
+        <div className="flex justify-end mt-4">
+          <button className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm">
+            Save Changes
+          </button>
+        </div>
       </div>
 
-      {/* ✅ FIXED MODAL */}
+      {/* MODAL */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-[9999]">
-          <div className="bg-white p-6 rounded-xl w-[400px] shadow-lg">
-
+        <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-50">
+          <div className="bg-white p-6 rounded-xl w-[400px]">
             <h2 className="text-lg font-semibold mb-4">
               {editingUserId ? "Edit User" : "Add User"}
             </h2>
@@ -259,7 +260,7 @@ function UserManagement() {
             />
 
             <input
-              placeholder="Role (roleId)"
+              placeholder="Role"
               className="w-full border p-2 mb-3 rounded"
               value={form.role}
               onChange={(e) =>
@@ -299,7 +300,6 @@ function UserManagement() {
                 {editingUserId ? "Update" : "Add User"}
               </button>
             </div>
-
           </div>
         </div>
       )}

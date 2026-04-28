@@ -85,6 +85,14 @@ export type ClassRecord = {
   academicSessionName: string
   status: string
 }
+export type SettingsRecord = {
+  schoolName: string
+  schoolCode: string
+  contactEmail: string
+  sessionTimeout: number
+  autoLogout: boolean
+  logo?: string
+}
 
 export type AcademicSessionRecord = {
   id: string
@@ -478,6 +486,27 @@ const normalizeAcademicSession = (value: unknown): AcademicSessionRecord => {
     startDate: toDisplayDate(pickString(record, ['startDate'])),
     endDate: toDisplayDate(pickString(record, ['endDate'])),
   }
+}
+
+const normalizeSettings = (value: unknown): SettingsRecord => {
+  const record = extractResource(value) || {}
+
+  return {
+    schoolName: pickString(record, ['schoolName', 'name']),
+    schoolCode: pickString(record, ['schoolCode', 'code']),
+    contactEmail: pickString(record, ['contactEmail', 'email']),
+    sessionTimeout: pickNumber(record, ['sessionTimeout'], 30),
+    autoLogout:
+      record.autoLogout === true ||
+      record.autoLogout === 'true' ||
+      false,
+    logo: pickString(record, ['logo']),
+  }
+}
+
+export const getSettings = async () => {
+  const { data } = await axiosInstance.get('/settings')
+  return normalizeSettings(data)
 }
 
 export const getHealth = async (): Promise<HealthStatus> => {

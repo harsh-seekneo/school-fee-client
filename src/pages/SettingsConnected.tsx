@@ -1,182 +1,233 @@
-import { type ReactNode, useEffect, useState } from 'react'
-import DashboardLayout from '../components/layout/DashboardLayout'
-import SystemSettings from '../components/settings/SystemSettings'
-import RolesPermissions from '../components/settings/RolesPermissions'
-
+import { type ReactNode, useEffect, useState } from "react";
+import DashboardLayout from "../components/layout/DashboardLayout";
+import SystemSettings from "../components/settings/SystemSettings";
+import RolesPermissions from "../components/settings/RolesPermissions";
+import AddUserModal from "../components/settings/AddUserModal";
 import {
   getHealth,
   listUsers,
   type HealthStatus,
   type UserRecord,
-} from '../services/schoolApi'
+} from "../services/schoolApi";
+
+import { Users, ShieldCheck, Settings as SettingsIcon } from "lucide-react";
 
 export default function SettingsConnected() {
-  const [health, setHealth] = useState<HealthStatus | null>(null)
-  const [users, setUsers] = useState<UserRecord[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [health, setHealth] = useState<HealthStatus | null>(null);
+  const [users, setUsers] = useState<UserRecord[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<'users' | 'roles' | 'system'>('users')
+  const [activeTab, setActiveTab] = useState<
+    "users" | "roles" | "system"
+  >("users");
+
+  // ✅ MODAL STATE
+  const [showModal, setShowModal] = useState(false);
 
   useEffect(() => {
     const loadData = async () => {
       try {
-        setIsLoading(true)
-        setError(null)
+        setIsLoading(true);
+        setError(null);
 
         const [healthStatus, userList] = await Promise.all([
           getHealth(),
           listUsers(),
-        ])
+        ]);
 
-        setHealth(healthStatus)
-        setUsers(userList)
+        setHealth(healthStatus);
+        setUsers(userList);
       } catch (err: unknown) {
         setError(
           err instanceof Error
             ? err.message
-            : 'Unable to load backend settings data.'
-        )
+            : "Unable to load backend settings data."
+        );
       } finally {
-        setIsLoading(false)
+        setIsLoading(false);
       }
-    }
+    };
 
-    void loadData()
-  }, [])
+    void loadData();
+  }, []);
 
   return (
     <DashboardLayout
       title="Settings"
       subtitle="Manage users and system configuration"
     >
-      <div className="space-y-5">
+      <div className="space-y-6">
+        {/* ================= TABS ================= */}
+        <div className="flex gap-6 border-b">
+          <TabButton
+            active={activeTab === "users"}
+            onClick={() => setActiveTab("users")}
+            icon={<Users size={16} />}
+            label="User Management"
+          />
 
-        {/* 🔥 TABS */}
-        <div className="flex gap-4 border-b border-[#e5e7eb]">
-          {['users', 'roles', 'system'].map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab as 'users' | 'roles' | 'system')}
-              className={`px-4 py-2 text-sm capitalize ${
-                activeTab === tab
-                  ? 'border-b-2 border-blue-600 text-blue-600'
-                  : 'text-gray-500'
-              }`}
-            >
-              {tab === 'users' && 'User Management'}
-              {tab === 'roles' && 'Roles & Permissions'}
-              {tab === 'system' && 'System Settings'}
-            </button>
-          ))}
+          <TabButton
+            active={activeTab === "roles"}
+            onClick={() => setActiveTab("roles")}
+            icon={<ShieldCheck size={16} />}
+            label="Roles & Permissions"
+          />
+
+          <TabButton
+            active={activeTab === "system"}
+            onClick={() => setActiveTab("system")}
+            icon={<SettingsIcon size={16} />}
+            label="System Settings"
+          />
         </div>
 
-        {/* ================= USERS TAB ================= */}
-        {activeTab === 'users' && (
-          <>
-            {error && (
-              <div className="rounded-lg border border-[#fed7aa] bg-[#fff7ed] px-4 py-3 text-[12px] text-[#c2410c]">
-                {error}
-              </div>
-            )}
+        {/* ================= USERS ================= */}
+        {activeTab === "users" && (
+          <section className="bg-white border rounded-2xl shadow-sm">
+            <div className="flex justify-between items-center px-5 py-4 border-b">
+              <h2 className="font-semibold text-gray-800">Users</h2>
 
-            <section className="rounded-xl border bg-white">
-              <div className="border-b px-4 py-3 flex justify-between items-center">
-                <h2 className="text-sm font-semibold">Users</h2>
+              {/* ✅ OPEN MODAL */}
+              <button
+                onClick={() => setShowModal(true)}
+                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm"
+              >
+                + Add User
+              </button>
+            </div>
 
-                <button className="bg-blue-600 text-white px-3 py-1 rounded text-sm">
-                  + Add User
-                </button>
-              </div>
-
-              <div className="p-3">
-                <input
-                  placeholder="Search users..."
-                  className="border p-2 rounded w-full mb-3"
-                />
-
-                <div className="overflow-x-auto">
-                  <table className="min-w-full text-left">
-                    <thead>
-                      <tr className="text-xs text-gray-500">
-                        <th className="px-4 py-2">Name</th>
-                        <th className="px-4 py-2">Email</th>
-                        <th className="px-4 py-2">Role</th>
-                        <th className="px-4 py-2">Status</th>
-                        <th className="px-4 py-2">Last Login</th>
-                        <th className="px-4 py-2">Actions</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {isLoading ? (
-                        <TableMessage message="Loading users..." colSpan={6} />
-                      ) : users.length > 0 ? (
-                        users.map((user) => (
-                          <tr key={user.id || user.email}>
-                            <td className="px-4 py-2">{user.name}</td>
-                            <td className="px-4 py-2">{user.email}</td>
-                            <td className="px-4 py-2">{user.role}</td>
-
-                            <td className="px-4 py-2">
-                              <span
-                                className={`px-2 py-1 rounded text-xs ${
-                                  user.status.toLowerCase() === 'active'
-                                    ? 'bg-green-100 text-green-600'
-                                    : 'bg-gray-100 text-gray-500'
-                                }`}
-                              >
-                                {user.status}
-                              </span>
-                            </td>
-
-                            <td className="px-4 py-2">
-                              {user.lastLogin || '—'}
-                            </td>
-
-                            <td className="px-4 py-2 whitespace-nowrap">
-                              <div className="flex gap-3">
-                                <button>✎</button>
-                                <button>🗑️</button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))
-                      ) : (
-                        <TableMessage message="No users found." colSpan={6} />
-                      )}
-                    </tbody>
-                  </table>
+            <div className="p-5">
+              {error && (
+                <div className="mb-4 text-sm text-red-600">
+                  {error}
                 </div>
+              )}
+
+              <input
+                placeholder="Search users..."
+                className="w-full mb-4 px-3 py-2 border rounded-lg text-sm"
+              />
+
+              <div className="overflow-x-auto">
+                <table className="min-w-full text-sm">
+                  <thead className="text-gray-500 text-xs border-b">
+                    <tr>
+                      <th className="py-3 text-left">Name</th>
+                      <th>Email</th>
+                      <th>Role</th>
+                      <th>Status</th>
+                      <th>Last Login</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {isLoading ? (
+                      <TableMessage message="Loading users..." colSpan={6} />
+                    ) : users.length > 0 ? (
+                      users.map((user) => (
+                        <tr
+  key={user.id}
+  className="border-b hover:bg-gray-50"
+>
+  <td className="py-3">{user.name}</td>
+  <td>{user.email}</td>
+  <td>{user.role}</td>
+
+  <td>
+    <span
+      className={`px-2 py-1 text-xs rounded ${
+        user.status.toLowerCase() === "active"
+          ? "bg-green-100 text-green-600"
+          : "bg-gray-100 text-gray-500"
+      }`}
+    >
+      {user.status}
+    </span>
+  </td>
+
+  <td>{user.lastLogin || "—"}</td>
+  {/* ✅ FIXED ACTION COLUMN */}
+  <td className="text-right pr-4">
+
+    <div className="flex justify-end gap-3">
+      <button className="text-gray-500 hover:text-blue-600">
+        ✎
+      </button>
+      <button className="text-gray-500 hover:text-red-600">
+        🗑️
+      </button>
+    </div>
+  </td>
+</tr>                   ))
+                    ) : (
+                      <TableMessage message="No users found." colSpan={6} />
+                    )}
+                  </tbody>
+                </table>
               </div>
-            </section>
-          </>
+            </div>
+          </section>
         )}
 
-        {/* ================= ROLES TAB (FIXED) ================= */}
-        {activeTab === 'roles' && <RolesPermissions />}
+        {/* ================= ROLES ================= */}
+        {activeTab === "roles" && <RolesPermissions />}
 
-        {/* ================= SYSTEM TAB ================= */}
-        {activeTab === 'system' && <SystemSettings />}
+        {/* ================= SYSTEM ================= */}
+        {activeTab === "system" && <SystemSettings />}
+
+        {/* ================= MODAL ================= */}
+        {showModal && (
+          <AddUserModal onClose={() => setShowModal(false)} />
+        )}
       </div>
     </DashboardLayout>
-  )
+  );
 }
 
-/* ================= COMPONENTS ================= */
+/* ================= TAB BUTTON ================= */
+
+function TabButton({
+  active,
+  onClick,
+  icon,
+  label,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: ReactNode;
+  label: string;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`flex items-center gap-2 pb-3 text-sm transition ${
+        active
+          ? "border-b-2 border-blue-600 text-blue-600"
+          : "text-gray-500 hover:text-gray-700"
+      }`}
+    >
+      {icon}
+      {label}
+    </button>
+  );
+}
+
+/* ================= TABLE MESSAGE ================= */
 
 function TableMessage({
   message,
   colSpan,
 }: {
-  message: string
-  colSpan: number
+  message: string;
+  colSpan: number;
 }) {
   return (
     <tr>
-      <td colSpan={colSpan} className="p-4 text-center text-sm text-gray-400">
+      <td colSpan={colSpan} className="py-6 text-center text-gray-400">
         {message}
       </td>
     </tr>
-  )
+  );
 }

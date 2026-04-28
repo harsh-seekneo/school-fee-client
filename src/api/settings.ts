@@ -1,37 +1,53 @@
-import axios from 'axios';
+import axios from "axios";
 
 const API = import.meta.env.VITE_API_URL;
 
 // ==========================
-// 🏫 SCHOOL SETTINGS
+// 🏫 SETTINGS
 // ==========================
-export const getSettings = () =>
-  axios.get(`${API}/api/v1/settings`, {
+
+// ✅ GET SETTINGS
+export const getSettings = async () => {
+  const res = await axios.get(`${API}/api/v1/settings`, {
     withCredentials: true,
   });
 
-export const updateSettings = (data: any) =>
-  axios.put(`${API}/api/v1/settings`, data, {
+  return res.data.data;
+};
+
+// ✅ UPDATE SETTINGS (FULL)
+export const updateSettings = async (data: any) => {
+  const res = await axios.put(`${API}/api/v1/settings`, data, {
     withCredentials: true,
   });
 
-export const patchSettings = (data: any) =>
-  axios.patch(`${API}/api/v1/settings`, data, {
+  return res.data.data;
+};
+
+// ✅ PATCH SETTINGS (PARTIAL)
+export const patchSettings = async (data: any) => {
+  const res = await axios.patch(`${API}/api/v1/settings`, data, {
     withCredentials: true,
   });
+
+  return res.data.data;
+};
+
+// 🔥 OPTIONAL ALIAS (SAFE)
+export const getSystemSettings = getSettings;
+export const updateSystemSettings = updateSettings;
 
 
 // ==========================
 // 🔐 ROLES & PERMISSIONS
 // ==========================
+
 export const getPermissions = async () => {
   const res = await axios.get(`${API}/api/v1/settings/permissions`, {
     withCredentials: true,
   });
 
-  console.log("PERMISSIONS RESPONSE:", res);
-
-  return res.data.data; // sendSuccess format
+  return res.data.data;
 };
 
 export const updatePermissions = async (data: any) => {
@@ -57,8 +73,10 @@ export const getUsers = async () => {
     withCredentials: true,
   });
 
-  return res.data.data; // IMPORTANT
+  return res.data.data;
 };
+
+// ✅ GET ROLES
 export const getRoles = async () => {
   const res = await axios.get(`${API}/api/v1/roles`, {
     withCredentials: true,

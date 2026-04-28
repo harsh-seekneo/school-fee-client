@@ -1,5 +1,3 @@
-import React from 'react';
-
 type Props = {
   value: string;
   onToggle: () => void;
@@ -48,6 +46,7 @@ const PermissionToggle = ({ value, onToggle, onViewToggle }: Props) => {
         >
           View
         </button>
+        
       )}
     </div>
   );

@@ -1,7 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import ProtectedRoute from './components/ProtectedRoute'
 import LoginPage from './pages/LoginPage'
-
 // import Students from './pages/StudentsConnected'
 import FeeCollection from './pages/FeeCollectionConnected'
 import Reports from './pages/Reports'
