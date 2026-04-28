@@ -419,16 +419,25 @@ const normalizeUser = (value: unknown): UserRecord => {
 
   return {
     id: pickString(record, ['id', '_id', 'userId']),
+
     name:
       pickString(record, ['name', 'fullName', 'username']) ||
       `${pickString(record, ['firstName'])} ${pickString(record, ['lastName'])}`.trim() ||
       pickString(record, ['email']),
+
     email: pickString(record, ['email']),
+
     role:
       pickString(record, ['roleName', 'role']) ||
       pickString(roleRecord, ['name', 'roleName']) ||
       'User',
-    status: pickString(record, ['status'], 'Active'),
+
+    status:
+      pickString(record, ['status']) ||
+      (record.isActive === false ? 'Inactive' : 'Active'),
+
+    // ✅ ADD THIS
+    lastLogin: pickString(record, ['lastLogin', 'lastLoginAt']),
   }
 }
 

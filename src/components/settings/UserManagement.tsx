@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
-import { getUsers } from "../../api/settings";
+import {
+  getUsers,
+  createUser,
+  updateUser,
+  deleteUser,
+} from "../../api/settings";
+
 import {
   Pencil,
   Trash2,
-  Search,
-  Save,
   User,
   ShieldCheck,
   Settings,
@@ -13,18 +17,18 @@ import {
 function UserManagement() {
   const [users, setUsers] = useState<any[]>([]);
   const [search, setSearch] = useState("");
-  const [isDeleting, setIsDeleting] = useState(false);
-
   const [showModal, setShowModal] = useState(false);
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
 
-  const [form, setForm] = useState({
+  const emptyForm = {
     fullName: "",
     email: "",
     role: "",
     password: "",
     isActive: true,
-  });
+  };
+
+  const [form, setForm] = useState(emptyForm);
 
   /* ================= LOAD USERS ================= */
   useEffect(() => {
@@ -32,15 +36,18 @@ function UserManagement() {
   }, []);
 
   const loadUsers = async () => {
-    const res: any = await getUsers();
-    setUsers(res?.data || res);
+    const data = await getUsers();
+    setUsers(data);
   };
 
   /* ================= FILTER ================= */
   const filteredUsers = users.filter((u) => {
-    const name = u.fullName?.toLowerCase() || u.name?.toLowerCase() || "";
-    const email = u.email?.toLowerCase() || "";
-    return name.includes(search.toLowerCase()) || email.includes(search.toLowerCase());
+    const name = (u.fullName || u.name || "").toLowerCase();
+    const email = (u.email || "").toLowerCase();
+    return (
+      name.includes(search.toLowerCase()) ||
+      email.includes(search.toLowerCase())
+    );
   });
 
   /* ================= ACTIONS ================= */
@@ -61,54 +68,58 @@ function UserManagement() {
   };
 
   const onDelete = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this user?")) return;
+
     try {
-      setIsDeleting(true);
-      console.log("Delete user:", id);
-    } finally {
-      setIsDeleting(false);
+      await deleteUser(id);
+      await loadUsers();
+    } catch (err) {
+      console.error(err);
+      alert("Delete failed");
     }
   };
 
-  const handleAddUser = () => {
+  /* ================= CREATE / UPDATE ================= */
+  const handleAddUser = async () => {
     if (!form.fullName || !form.email || !form.role) {
       alert("Please fill all required fields");
       return;
     }
 
-    if (editingUserId) {
-      console.log("Updated:", form);
-    } else {
-      console.log("Added:", form);
+    try {
+      const payload = {
+        fullName: form.fullName,
+        email: form.email,
+        password: form.password,
+        roleId: form.role,
+        isActive: form.isActive,
+      };
 
-      // 🔥 TEMP: add to UI instantly
-      setUsers((prev) => [
-        ...prev,
-        {
-          ...form,
-          id: Date.now(),
-          lastLoginAt: null,
-        },
-      ]);
+      if (editingUserId) {
+        await updateUser(editingUserId, payload);
+      } else {
+        await createUser(payload);
+      }
+
+      await loadUsers();
+      setShowModal(false);
+      setForm(emptyForm);
+      setEditingUserId(null);
+    } catch (err) {
+      console.error(err);
+      alert("Something went wrong");
     }
-
-    // reset
-    setForm({
-      fullName: "",
-      email: "",
-      role: "",
-      password: "",
-      isActive: true,
-    });
-
-    setEditingUserId(null);
-    setShowModal(false);
   };
 
   /* ================= UI ================= */
   return (
-    <div className="p-4">
-      {/* Header */}
-      <h1 className="text-xl font-semibold mb-4">Settings</h1>
+    <div className="p-6">
+
+      {/* HEADER */}
+      <h1 className="text-2xl font-semibold">Settings</h1>
+      <p className="text-gray-500 text-sm mb-6">
+        Manage system configuration and user access
+      </p>
 
       {/* Tabs */}
       <div className="flex gap-6 border-b mb-6">
@@ -123,79 +134,108 @@ function UserManagement() {
         </span>
       </div>
 
-      {/* Search + Add */}
-      <div className="flex justify-between mb-5">
-        <div className="relative">
-          <Search className="absolute top-2 left-3 text-gray-400" size={16} />
+      {/* CARD */}
+      <div className="bg-white border rounded-xl p-4 shadow-sm mt-4">
+
+        {/* Search + Add */}
+        <div className="flex justify-between items-center mb-4">
           <input
             type="text"
-            placeholder="Search..."
-            className="pl-9 pr-3 py-2 border rounded-lg"
+            placeholder="Search by name or email"
+            className="border rounded-lg px-3 py-2 w-64 text-sm"
             onChange={(e) => setSearch(e.target.value)}
           />
+
+          {/* ✅ FIXED BUTTON */}
+          <button
+            onClick={() => {
+              setEditingUserId(null);
+              setForm(emptyForm); // 🔥 IMPORTANT FIX
+              setShowModal(true);
+            }}
+            className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700"
+          >
+            + Add User
+          </button>
         </div>
 
-        <button
-          onClick={() => {
-            setEditingUserId(null);
-            setForm({
-              fullName: "",
-              email: "",
-              role: "",
-              password: "",
-              isActive: true,
-            });
-            setShowModal(true);
-          }}
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg"
-        >
-          + Add User
-        </button>
+        {/* TABLE */}
+        <table className="w-full text-sm">
+          <thead className="text-gray-500 text-left border-b">
+            <tr>
+              <th className="p-3">Name</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Last Login</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {filteredUsers.map((user) => (
+              <tr key={user._id || user.id} className="border-t">
+                <td className="p-3">{user.fullName || user.name}</td>
+                <td>{user.email}</td>
+
+                {/* ROLE COLOR */}
+                <td>
+                  <span
+                    className={`px-2 py-1 rounded text-xs font-medium ${
+                      user.role === "Admin"
+                        ? "bg-purple-100 text-purple-600"
+                        : user.role === "Accounts Staff"
+                        ? "bg-blue-100 text-blue-600"
+                        : user.role === "Teacher"
+                        ? "bg-green-100 text-green-600"
+                        : user.role === "Super Admin"
+                        ? "bg-red-100 text-red-600"
+                        : "bg-gray-100 text-gray-600"
+                    }`}
+                  >
+                    {user.role}
+                  </span>
+                </td>
+
+                <td>
+                  <span
+                    className={`px-2 py-1 rounded text-xs ${
+                      user.isActive
+                        ? "bg-green-100 text-green-600"
+                        : "bg-gray-100 text-gray-500"
+                    }`}
+                  >
+                    {user.isActive ? "Active" : "Inactive"}
+                  </span>
+                </td>
+
+                <td>
+                  {user.lastLogin || user.lastLoginAt
+                    ? new Date(
+                        user.lastLogin || user.lastLoginAt
+                      ).toLocaleString()
+                    : "—"}
+                </td>
+
+                <td className="flex gap-2 p-3">
+                  <button onClick={() => onEdit(user._id || user.id)}>
+                    <Pencil size={16} />
+                  </button>
+                  <button onClick={() => onDelete(user._id || user.id)}>
+                    <Trash2 size={16} />
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
 
-      {/* Table */}
-      <table className="w-full border rounded-lg overflow-hidden">
-        <thead className="bg-gray-50 text-sm text-gray-600">
-          <tr>
-            <th className="p-3 text-left">Name</th>
-            <th>Email</th>
-            <th>Role</th>
-            <th>Status</th>
-            <th>Last Login</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          {filteredUsers.map((user) => (
-            <tr key={user._id || user.id} className="border-t">
-              <td className="p-3">{user.fullName || user.name}</td>
-              <td>{user.email}</td>
-              <td>{user.role}</td>
-              <td>{user.isActive ? "Active" : "Inactive"}</td>
-              <td>
-                {user.lastLoginAt
-                  ? new Date(user.lastLoginAt).toLocaleString()
-                  : "-"}
-              </td>
-
-              <td className="flex gap-2 p-3">
-                <button onClick={() => onEdit(user._id || user.id)}>
-                  <Pencil size={16} />
-                </button>
-                <button onClick={() => onDelete(user._id || user.id)}>
-                  <Trash2 size={16} />
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      {/* ================= MODAL ================= */}
+      {/* ✅ FIXED MODAL */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-50">
-          <div className="bg-white p-6 rounded-xl w-[400px]">
+        <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-[9999]">
+          <div className="bg-white p-6 rounded-xl w-[400px] shadow-lg">
+
             <h2 className="text-lg font-semibold mb-4">
               {editingUserId ? "Edit User" : "Add User"}
             </h2>
@@ -219,7 +259,7 @@ function UserManagement() {
             />
 
             <input
-              placeholder="Role"
+              placeholder="Role (roleId)"
               className="w-full border p-2 mb-3 rounded"
               value={form.role}
               onChange={(e) =>
@@ -237,7 +277,6 @@ function UserManagement() {
               }
             />
 
-            {/* Toggle */}
             <div className="flex justify-between items-center mb-4">
               <span>Status</span>
               <button
@@ -260,6 +299,7 @@ function UserManagement() {
                 {editingUserId ? "Update" : "Add User"}
               </button>
             </div>
+
           </div>
         </div>
       )}
