@@ -1,0 +1,496 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// PaymentEntryModal.tsx
+// ─────────────────────────────────────────────────────────────────────────────
+import { useEffect, useRef, useState } from 'react'
+import { X, CreditCard, CheckCircle2 } from 'lucide-react'
+import {
+  PAYMENT_MODES,
+  createPayment,
+  type PaymentMode,
+  type CreatePaymentPayload,
+  type PaymentTransactionRecord,
+} from '../../services/schoolApi.payment'
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+interface Props {
+  studentName: string
+  studentDisplayId: string  // e.g. STU002
+  studentMongoId: string    // MongoDB _id for API call
+  className: string         // e.g. "9-B"
+  pendingAmount: number     // assignment.amountDue — live value
+  onSuccess: (transaction: PaymentTransactionRecord) => void
+  onClose: () => void
+}
+
+type DiscountType = 'fixed' | 'percentage'
+
+const MODE_LABELS: Record<PaymentMode, string> = {
+  CASH: 'Cash',
+  UPI: 'UPI',
+  CARD: 'Card',
+  BANK_TRANSFER: 'Bank Transfer',
+  CHEQUE: 'Cheque',
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function toINR(value: number): string {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(value)
+}
+
+function todayISO(): string {
+  return new Date().toISOString().split('T')[0] ?? ''
+}
+
+// ── Component ─────────────────────────────────────────────────────────────────
+
+export default function PaymentEntryModal({
+  studentName,
+  studentDisplayId,
+  studentMongoId,
+  className,
+  pendingAmount,
+  onSuccess,
+  onClose,
+}: Props) {
+  const [amountStr, setAmountStr] = useState(String(pendingAmount))
+  const [paymentMode, setPaymentMode] = useState<PaymentMode>(PAYMENT_MODES.CASH)
+  const [chequeNumber, setChequeNumber] = useState('')
+  const [discountType, setDiscountType] = useState<DiscountType>('fixed')
+  const [discountStr, setDiscountStr] = useState('0')
+  const [remarks, setRemarks] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [fieldError, setFieldError] = useState<string | null>(null)
+
+  const firstInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    firstInputRef.current?.focus()
+  }, [])
+
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [onClose])
+
+  // ── Derived values ────────────────────────────────────────────────────────
+
+  const amountToPay = Math.max(0, parseFloat(amountStr) || 0)
+  const discountRaw = Math.max(0, parseFloat(discountStr) || 0)
+
+  const discountAmount =
+    discountType === 'percentage'
+      ? Math.min(amountToPay, (amountToPay * discountRaw) / 100)
+      : Math.min(amountToPay, discountRaw)
+
+  const netReceived = Math.max(0, amountToPay - discountAmount)
+  const remainingBalance = Math.max(0, pendingAmount - netReceived)
+  const isFullyPaid = remainingBalance === 0 && netReceived > 0
+
+  const isAmountValid = amountToPay > 0 && amountToPay <= pendingAmount
+  const isDiscountValid =
+    discountType === 'percentage'
+      ? discountRaw >= 0 && discountRaw <= 100
+      : discountRaw >= 0 && discountRaw <= amountToPay
+
+  // ── Submit ────────────────────────────────────────────────────────────────
+
+  const handleSubmit = async () => {
+    setFieldError(null)
+
+    if (!isAmountValid) {
+      setFieldError(`Amount must be between ₹1 and ${toINR(pendingAmount)}.`)
+      return
+    }
+    if (!isDiscountValid) {
+      setFieldError('Discount value is invalid.')
+      return
+    }
+    if (paymentMode === PAYMENT_MODES.CHEQUE && chequeNumber.trim() === '') {
+      setFieldError('Please enter the cheque number.')
+      return
+    }
+
+    setIsSubmitting(true)
+    try {
+      const payload: CreatePaymentPayload = {
+        studentId: studentMongoId,
+        paymentDate: todayISO(),
+        paymentMode,
+        amountReceived: netReceived,
+        ...(paymentMode === PAYMENT_MODES.CHEQUE && {
+          referenceNumber: chequeNumber.trim(),
+        }),
+        ...(remarks.trim() && { notes: remarks.trim() }),
+      }
+      const result = await createPayment(payload)
+      onSuccess(result)
+    } catch (err: unknown) {
+      setFieldError(
+        err instanceof Error ? err.message : 'Payment failed. Please try again.',
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  // ── Render ────────────────────────────────────────────────────────────────
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="payment-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-8"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div className="relative w-full max-w-[480px] rounded-2xl bg-white shadow-[0_20px_60px_rgba(0,0,0,0.15)] max-h-[90vh] overflow-y-auto">
+
+        {/* Header */}
+        <div className="flex items-start justify-between px-6 pt-6 pb-5">
+          <div>
+            <h2
+              id="payment-modal-title"
+              className="text-[16px] font-semibold text-[#111827]"
+            >
+              Payment Entry
+            </h2>
+            <p className="mt-0.5 text-[12px] text-[#9ca3af]">
+              Enter payment details for fee collection
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close payment entry"
+            className="ml-4 flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#6b7280] hover:bg-[#f3f4f6] transition-colors"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Student info banner */}
+        <div className="mx-6 mb-5 rounded-xl border border-[#e5e7eb] bg-[#f9fafb] px-4 py-3.5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-[14px] font-semibold text-[#111827]">
+                {studentName}
+              </p>
+              <p className="mt-0.5 text-[12px] text-[#9ca3af]">
+                {studentDisplayId} • Class {className}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-[10px] font-medium text-[#9ca3af]">
+                Pending Amount
+              </p>
+              <p className="text-[20px] font-bold leading-tight text-[#ef4444]">
+                {toINR(pendingAmount)}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Form */}
+        <div className="px-6 pb-6 space-y-4">
+          <p className="text-[13px] font-semibold text-[#111827]">
+            Payment Details
+          </p>
+
+          {/* Amount to Pay */}
+          <div>
+            <label
+              htmlFor="pm-amount"
+              className="mb-1.5 block text-[12px] font-medium text-[#374151]"
+            >
+              Amount to Pay <span className="text-[#ef4444]">*</span>
+            </label>
+            <div
+              className={`flex items-center rounded-lg border bg-white px-3 transition-colors
+                ${
+                  isAmountValid || amountStr === ''
+                    ? 'border-[#e5e7eb] focus-within:border-[#2f66e0]'
+                    : 'border-[#ef4444]'
+                }`}
+            >
+              <span className="mr-2 text-[13px] text-[#9ca3af]">₹</span>
+              <input
+                ref={firstInputRef}
+                id="pm-amount"
+                type="number"
+                min={1}
+                max={pendingAmount}
+                value={amountStr}
+                onChange={(e) => setAmountStr(e.target.value)}
+                className="h-10 w-full bg-transparent text-[13px] text-[#111827] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              />
+            </div>
+            {isAmountValid && (
+              <p className="mt-1 flex items-center gap-1 text-[11px] text-[#22c55e]">
+                <CheckCircle2 className="h-3 w-3" /> Valid amount
+              </p>
+            )}
+          </div>
+
+          {/* Payment Mode */}
+          <div>
+            <label
+              htmlFor="pm-mode"
+              className="mb-1.5 block text-[12px] font-medium text-[#374151]"
+            >
+              Payment Mode <span className="text-[#ef4444]">*</span>
+            </label>
+            <div className="relative flex items-center rounded-lg border border-[#e5e7eb] bg-white px-3 focus-within:border-[#2f66e0] transition-colors">
+              <CreditCard className="mr-2 h-4 w-4 shrink-0 text-[#9ca3af]" />
+              <select
+                id="pm-mode"
+                value={paymentMode}
+                onChange={(e) => {
+                  setPaymentMode(e.target.value as PaymentMode)
+                  setChequeNumber('')
+                }}
+                className="h-10 w-full bg-transparent text-[13px] text-[#111827] outline-none appearance-none cursor-pointer"
+              >
+                {(Object.entries(MODE_LABELS) as [PaymentMode, string][]).map(
+                  ([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ),
+                )}
+              </select>
+              <svg
+                className="pointer-events-none absolute right-3 h-4 w-4 text-[#9ca3af]"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+                  clipRule="evenodd"
+                />
+              </svg>
+            </div>
+          </div>
+
+          {/* Cheque number — only when CHEQUE selected */}
+          {paymentMode === PAYMENT_MODES.CHEQUE && (
+            <div>
+              <label
+                htmlFor="pm-cheque"
+                className="mb-1.5 block text-[12px] font-medium text-[#374151]"
+              >
+                Cheque Number <span className="text-[#ef4444]">*</span>
+              </label>
+              <input
+                id="pm-cheque"
+                type="text"
+                placeholder="Enter cheque number"
+                value={chequeNumber}
+                onChange={(e) => setChequeNumber(e.target.value)}
+                className="h-10 w-full rounded-lg border border-[#e5e7eb] bg-white px-3 text-[13px] text-[#111827] outline-none placeholder:text-[#d1d5db] focus:border-[#2f66e0] transition-colors"
+              />
+            </div>
+          )}
+
+          {/* Discount */}
+          <div>
+            <p className="mb-2 text-[12px] font-medium text-[#374151]">
+              Add Discount{' '}
+              <span className="font-normal text-[#9ca3af]">(Optional)</span>
+            </p>
+            <div className="mb-2.5 flex items-center gap-4">
+              {(['fixed', 'percentage'] as DiscountType[]).map((type) => (
+                <label
+                  key={type}
+                  className="flex cursor-pointer items-center gap-1.5 text-[12px] text-[#374151]"
+                >
+                  <span
+                    role="radio"
+                    aria-checked={discountType === type}
+                    tabIndex={0}
+                    onClick={() => setDiscountType(type)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ')
+                        setDiscountType(type)
+                    }}
+                    className={`flex h-4 w-4 items-center justify-center rounded-full border-2 transition-colors
+                      ${
+                        discountType === type
+                          ? 'border-[#2f66e0]'
+                          : 'border-[#d1d5db]'
+                      }`}
+                  >
+                    {discountType === type && (
+                      <span className="block h-2 w-2 rounded-full bg-[#2f66e0]" />
+                    )}
+                  </span>
+                  {type === 'fixed' ? 'Fixed Amount' : 'Percentage'}
+                </label>
+              ))}
+            </div>
+            <div
+              className={`flex items-center rounded-lg border bg-white px-3 transition-colors
+                ${
+                  isDiscountValid
+                    ? 'border-[#e5e7eb] focus-within:border-[#2f66e0]'
+                    : 'border-[#ef4444]'
+                }`}
+            >
+              <span className="mr-2 text-[13px] text-[#9ca3af]">
+                {discountType === 'percentage' ? '%' : '₹'}
+              </span>
+              <input
+                id="pm-discount"
+                type="number"
+                min={0}
+                max={discountType === 'percentage' ? 100 : amountToPay}
+                value={discountStr}
+                onChange={(e) => setDiscountStr(e.target.value)}
+                className="h-10 w-full bg-transparent text-[13px] text-[#111827] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              />
+            </div>
+            {discountAmount > 0 && isDiscountValid && (
+              <p className="mt-1 flex items-center gap-1 text-[11px] text-[#22c55e]">
+                <CheckCircle2 className="h-3 w-3" /> Discount applied:{' '}
+                {toINR(discountAmount)}
+              </p>
+            )}
+          </div>
+
+          {/* Remarks */}
+          <div>
+            <label
+              htmlFor="pm-remarks"
+              className="mb-1.5 block text-[12px] font-medium text-[#374151]"
+            >
+              Remarks{' '}
+              <span className="font-normal text-[#9ca3af]">(Optional)</span>
+            </label>
+            <textarea
+              id="pm-remarks"
+              rows={3}
+              value={remarks}
+              onChange={(e) => setRemarks(e.target.value)}
+              placeholder="Add any additional notes about this payment..."
+              className="w-full resize-none rounded-lg border border-[#e5e7eb] bg-white px-3 py-2.5 text-[12px] text-[#111827] outline-none placeholder:text-[#d1d5db] focus:border-[#2f66e0] transition-colors"
+            />
+          </div>
+
+          {/* Remaining balance card */}
+          <div
+            className={`rounded-xl border px-4 py-3.5 transition-colors
+              ${
+                isFullyPaid
+                  ? 'border-[#bbf7d0] bg-[#f0fdf4]'
+                  : netReceived > 0
+                  ? 'border-[#fecaca] bg-[#fef2f2]'
+                  : 'border-[#e5e7eb] bg-[#f9fafb]'
+              }`}
+          >
+            <p
+              className={`text-[12px] font-medium ${
+                isFullyPaid
+                  ? 'text-[#15803d]'
+                  : netReceived > 0
+                  ? 'text-[#ef4444]'
+                  : 'text-[#6b7280]'
+              }`}
+            >
+              Remaining Balance After Payment
+            </p>
+            <div className="mt-1 flex items-baseline gap-2">
+              <p
+                className={`text-[24px] font-bold leading-none ${
+                  isFullyPaid
+                    ? 'text-[#15803d]'
+                    : netReceived > 0
+                    ? 'text-[#ef4444]'
+                    : 'text-[#111827]'
+                }`}
+              >
+                {toINR(remainingBalance)}
+              </p>
+              {netReceived > 0 && (
+                <span
+                  className={`text-[11px] font-medium ${
+                    isFullyPaid ? 'text-[#15803d]' : 'text-[#ef4444]'
+                  }`}
+                >
+                  • {isFullyPaid ? 'Fully Paid' : 'Partial Paid'}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Inline error */}
+          {fieldError !== null && (
+            <p className="rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3 py-2.5 text-[12px] text-[#dc2626]">
+              {fieldError}
+            </p>
+          )}
+
+          {/* Actions */}
+          <div className="flex gap-3 pt-1">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isSubmitting}
+              className="flex-1 h-11 rounded-xl border border-[#e5e7eb] bg-white text-[13px] font-medium text-[#374151] hover:bg-[#f9fafb] disabled:opacity-50 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleSubmit()}
+              disabled={isSubmitting || !isAmountValid}
+              className="flex-1 h-11 rounded-xl bg-[#2f66e0] text-[13px] font-medium text-white hover:bg-[#2558c8] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+            >
+              {isSubmitting ? (
+                <>
+                  <svg
+                    className="h-4 w-4 animate-spin"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    />
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8v8H4z"
+                    />
+                  </svg>
+                  Processing…
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="h-4 w-4" />
+                  Proceed to Confirm
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

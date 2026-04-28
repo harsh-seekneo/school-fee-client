@@ -1,4 +1,3 @@
-import axios from 'axios'
 import axiosInstance from './axiosInstance'
 import { API_ROOT_URL } from './apiConfig'
 
@@ -23,7 +22,7 @@ export type AuthPayload = {
 }
 
 export type StudentRecord = {
-  id: string
+  _id: string
   studentId: string
   fullName: string
   dob: string
@@ -350,7 +349,7 @@ const normalizeStudent = (value: unknown): StudentRecord => {
   ])
 
   return {
-    id: pickString(record, ['id', '_id', 'studentId', 'uuid']),
+    _id: pickString(record, ['id', '_id', 'studentId', 'uuid']),
     studentId: pickString(record, ['studentId', 'admissionNo', 'rollNumber', 'id']),
     fullName:
       pickString(record, ['fullName', 'name', 'studentName']) ||
@@ -510,7 +509,7 @@ export const getSettings = async () => {
 }
 
 export const getHealth = async (): Promise<HealthStatus> => {
-  const { data } = await axios.get(`${API_ROOT_URL}/health`)
+  const { data } = await axiosInstance.get(`${API_ROOT_URL}/health`)
   const record = extractResource(data)
 
   return {
@@ -523,8 +522,8 @@ export const loginRequest = async (credentials: {
   email: string
   password: string
 }) => {
-  const { data } = await axios.post(
-    `${API_ROOT_URL}/api/v1/auth/login`,
+  const { data } = await axiosInstance.post(
+    `/auth/login`,
     credentials,
     {
       withCredentials: true, // 🔥 ADD THIS
@@ -534,8 +533,8 @@ export const loginRequest = async (credentials: {
 }
 
 export const refreshTokenRequest = async () => {
-  const { data } = await axios.post(
-    `${API_ROOT_URL}/api/v1/auth/refresh-token`,
+  const { data } = await axiosInstance.post(
+    `/auth/refresh-token`,
     {}, // 🔥 empty body
     {
       withCredentials: true, // 🔥 IMPORTANT
@@ -545,8 +544,8 @@ export const refreshTokenRequest = async () => {
 }
 
 export const logoutRequest = async () => {
-  await axios.post(
-    `${API_ROOT_URL}/api/v1/auth/logout`,
+  await axiosInstance.post(
+    `/auth/logout`,
     {},
     {
       withCredentials: true, // 🔥 IMPORTANT
