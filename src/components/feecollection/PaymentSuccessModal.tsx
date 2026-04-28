@@ -8,6 +8,8 @@ import {
   PAYMENT_STATUSES,
   type PaymentTransactionRecord,
 } from '../../services/schoolApi.payment'
+import type { ReceiptData } from '../receipt/generateReceiptHTML'
+import { printReceipt } from '../receipt/printReceipt'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -74,55 +76,39 @@ export default function PaymentSuccessModal({
 
   // ── Download receipt ──────────────────────────────────────────────────────
 
-  const handleDownload = () => {
-    const win = window.open('', '_blank', 'width=420,height=640')
-    if (!win) return
+  const handlePrint = () => {
+  const data: ReceiptData = {
+    // School Info — abhi hardcode, baad mein Settings se
+    schoolName: 'Akshara Public School',
+    schoolLocation: 'Kavadimatti',
+    schoolPhone: '8970849999',
+    schoolEmail: 'aksharapublicschool@gmail.com',
+    schoolWebsite: 'aksharapublicschool.in',
+    schoolLogoUrl: '/logo.png',          // apna logo path
+    sessionTitle: 'School Fee 25-26',
 
-    win.document.write(`<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8"/>
-  <title>Receipt ${transaction.receiptNumber}</title>
-  <style>
-    body{font-family:sans-serif;padding:32px;font-size:14px;color:#111;max-width:400px;margin:0 auto}
-    h1{font-size:20px;margin-bottom:4px}
-    .sub{color:#6b7280;margin-bottom:24px;font-size:13px}
-    .section-label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#9ca3af;margin-bottom:6px}
-    .student-name{font-size:15px;font-weight:600;margin-bottom:2px}
-    .student-id{font-size:12px;color:#9ca3af;margin-bottom:20px}
-    .row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f3f4f6}
-    .label{color:#6b7280}
-    .value{font-weight:600}
-    .amount{color:#22c55e;font-size:18px;font-weight:700}
-    .balance-box{background:#f0fdf4;border:1px solid #bbf7d0;padding:14px;border-radius:10px;margin-top:20px;display:flex;justify-content:space-between;align-items:center}
-    .balance-label{color:#15803d;font-size:12px;font-weight:500}
-    .balance-sub{color:#15803d;font-size:11px;margin-top:3px}
-    .balance-value{color:#15803d;font-size:20px;font-weight:700}
-  </style>
-</head>
-<body>
-  <h1>Payment Successful!</h1>
-  <p class="sub">Fee payment has been recorded successfully</p>
-  <p class="section-label">Student Details</p>
-  <p class="student-name">${studentName}</p>
-  <p class="student-id">${studentDisplayId}</p>
-  <div class="row"><span class="label">Amount Paid</span><span class="value amount">${toINR(transaction.amountReceived)}</span></div>
-  <div class="row"><span class="label">Payment Mode</span><span class="value">${modeLabel}</span></div>
-  <div class="row"><span class="label">Payment Date</span><span class="value">${formatDate(transaction.paymentDate)}</span></div>
-  <div class="row"><span class="label">Receipt ID</span><span class="value">${transaction.receiptNumber}</span></div>
-  <div class="balance-box">
-    <div>
-      <p class="balance-label">Remaining Balance</p>
-      <p class="balance-sub">${isFullyPaid ? 'All fees have been paid for this student!' : 'Partial payment recorded.'}</p>
-    </div>
-    <span class="balance-value">${toINR(remainingBalance)}</span>
-  </div>
-</body>
-</html>`)
+    // Student
+    receiptNumber: transaction.receiptNumber,
+    paymentMode: transaction.paymentMode,
+    classSection: 'N/A',                 // ← parent se aayega
+    studentName: studentName,
+    fatherName: 'N/A',                   // ← parent se aayega
+    paymentDate: transaction.paymentDate,
 
-    win.document.close()
-    win.print()
+    // Fee Breakdown — abhi placeholder
+    feeBreakdown: [
+      { label: 'Amount Paid', amount: transaction.amountReceived }
+    ],
+    totalFee: transaction.amountReceived + remainingBalance,
+    amountPaid: transaction.amountReceived,
+    remainingBalance: remainingBalance,
+
+    // Transaction ref
+    transactionRef: transaction.transactionId || transaction.referenceNumber || '—',
   }
+
+  printReceipt(data)
+}
 
   // ── Render ────────────────────────────────────────────────────────────────
 
@@ -255,11 +241,11 @@ export default function PaymentSuccessModal({
         <div className="flex gap-3 px-6 pb-6">
           <button
             type="button"
-            onClick={handleDownload}
+            onClick={handlePrint}
             className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[#e5e7eb] bg-white text-[13px] font-medium text-[#374151] hover:bg-[#f9fafb] transition-colors"
           >
             <Download className="h-4 w-4" />
-            Download Receipt
+            Print Receipt
           </button>
           <button
             type="button"

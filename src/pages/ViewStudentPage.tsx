@@ -15,14 +15,17 @@ export default function ViewStudentPage() {
 
   if (loading) {
     return (
+      <DashboardLayout title=''>
       <div className="min-h-screen bg-[#f8fafc] px-4 py-6">
         <div className="mx-auto max-w-7xl">Loading student details...</div>
       </div>
+      </DashboardLayout>
     )
   }
 
   if (error || !data) {
     return (
+      <DashboardLayout title=''>
       <div className="min-h-screen bg-[#f8fafc] px-4 py-6">
         <div className="mx-auto max-w-7xl rounded-[16px] border border-[#e5e7eb] bg-white p-6">
           <p className="text-[14px] text-[#b91c1c]">{error || 'Student details not found.'}</p>
@@ -35,6 +38,7 @@ export default function ViewStudentPage() {
           </button>
         </div>
       </div>
+      </DashboardLayout>
     )
   }
 

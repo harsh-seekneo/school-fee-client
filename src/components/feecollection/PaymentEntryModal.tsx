@@ -15,10 +15,10 @@ import {
 
 interface Props {
   studentName: string
-  studentDisplayId: string  // e.g. STU002
-  studentMongoId: string    // MongoDB _id for API call
-  className: string         // e.g. "9-B"
-  pendingAmount: number     // assignment.amountDue — live value
+  studentDisplayId: string
+  studentMongoId: string
+  className: string
+  pendingAmount: number
   onSuccess: (transaction: PaymentTransactionRecord) => void
   onClose: () => void
 }
@@ -31,6 +31,43 @@ const MODE_LABELS: Record<PaymentMode, string> = {
   CARD: 'Card',
   BANK_TRANSFER: 'Bank Transfer',
   CHEQUE: 'Cheque',
+}
+
+// ── Per-mode extra field config ───────────────────────────────────────────────
+
+interface ModeFieldConfig {
+  fieldKey: 'transactionId' | 'referenceNumber'
+  label: string
+  placeholder: string
+  required: boolean
+}
+
+const MODE_FIELD_CONFIG: Partial<Record<PaymentMode, ModeFieldConfig>> = {
+  [PAYMENT_MODES.CHEQUE]: {
+    fieldKey: 'referenceNumber',
+    label: 'Cheque Number',
+    placeholder: 'Enter cheque number',
+    required: true,
+  },
+  [PAYMENT_MODES.UPI]: {
+    fieldKey: 'transactionId',
+    label: 'UPI Transaction ID / UTR (Optional)',
+    placeholder: 'e.g. 123456789012',
+    required: false,
+  },
+  [PAYMENT_MODES.CARD]: {
+    fieldKey: 'transactionId',
+    label: 'Card Transaction ID (Optional)',
+    placeholder: 'Enter transaction ID',
+    required: false,
+  },
+  [PAYMENT_MODES.BANK_TRANSFER]: {
+    fieldKey: 'transactionId',
+    label: 'UTR Number (Optional)',
+    placeholder: 'Enter UTR number',
+    required: false,
+  },
+  // CASH — no extra field
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -60,7 +97,7 @@ export default function PaymentEntryModal({
 }: Props) {
   const [amountStr, setAmountStr] = useState(String(pendingAmount))
   const [paymentMode, setPaymentMode] = useState<PaymentMode>(PAYMENT_MODES.CASH)
-  const [chequeNumber, setChequeNumber] = useState('')
+  const [modeFieldValue, setModeFieldValue] = useState('')   // chequeNumber / transactionId / UTR
   const [discountType, setDiscountType] = useState<DiscountType>('fixed')
   const [discountStr, setDiscountStr] = useState('0')
   const [remarks, setRemarks] = useState('')
@@ -80,6 +117,8 @@ export default function PaymentEntryModal({
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
   }, [onClose])
+
+
 
   // ── Derived values ────────────────────────────────────────────────────────
 
@@ -101,6 +140,9 @@ export default function PaymentEntryModal({
       ? discountRaw >= 0 && discountRaw <= 100
       : discountRaw >= 0 && discountRaw <= amountToPay
 
+  // Current mode's extra field config
+  const modeFieldConfig = MODE_FIELD_CONFIG[paymentMode] ?? null
+
   // ── Submit ────────────────────────────────────────────────────────────────
 
   const handleSubmit = async () => {
@@ -114,8 +156,10 @@ export default function PaymentEntryModal({
       setFieldError('Discount value is invalid.')
       return
     }
-    if (paymentMode === PAYMENT_MODES.CHEQUE && chequeNumber.trim() === '') {
-      setFieldError('Please enter the cheque number.')
+
+    // Validate required mode fields
+    if (modeFieldConfig?.required && modeFieldValue.trim() === '') {
+      setFieldError(`Please enter the ${modeFieldConfig.label.replace(' (Optional)', '')}.`)
       return
     }
 
@@ -126,11 +170,18 @@ export default function PaymentEntryModal({
         paymentDate: todayISO(),
         paymentMode,
         amountReceived: netReceived,
-        ...(paymentMode === PAYMENT_MODES.CHEQUE && {
-          referenceNumber: chequeNumber.trim(),
-        }),
         ...(remarks.trim() && { notes: remarks.trim() }),
       }
+
+      // Attach correct field based on mode
+      if (modeFieldConfig && modeFieldValue.trim()) {
+        if (modeFieldConfig.fieldKey === 'referenceNumber') {
+          payload.referenceNumber = modeFieldValue.trim()
+        } else {
+          payload.transactionId = modeFieldValue.trim()
+        }
+      }
+
       const result = await createPayment(payload)
       onSuccess(result)
     } catch (err: unknown) {
@@ -183,17 +234,13 @@ export default function PaymentEntryModal({
         <div className="mx-6 mb-5 rounded-xl border border-[#e5e7eb] bg-[#f9fafb] px-4 py-3.5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-[14px] font-semibold text-[#111827]">
-                {studentName}
-              </p>
+              <p className="text-[14px] font-semibold text-[#111827]">{studentName}</p>
               <p className="mt-0.5 text-[12px] text-[#9ca3af]">
                 {studentDisplayId} • Class {className}
               </p>
             </div>
             <div className="text-right">
-              <p className="text-[10px] font-medium text-[#9ca3af]">
-                Pending Amount
-              </p>
+              <p className="text-[10px] font-medium text-[#9ca3af]">Pending Amount</p>
               <p className="text-[20px] font-bold leading-tight text-[#ef4444]">
                 {toINR(pendingAmount)}
               </p>
@@ -203,9 +250,7 @@ export default function PaymentEntryModal({
 
         {/* Form */}
         <div className="px-6 pb-6 space-y-4">
-          <p className="text-[13px] font-semibold text-[#111827]">
-            Payment Details
-          </p>
+          <p className="text-[13px] font-semibold text-[#111827]">Payment Details</p>
 
           {/* Amount to Pay */}
           <div>
@@ -217,11 +262,9 @@ export default function PaymentEntryModal({
             </label>
             <div
               className={`flex items-center rounded-lg border bg-white px-3 transition-colors
-                ${
-                  isAmountValid || amountStr === ''
-                    ? 'border-[#e5e7eb] focus-within:border-[#2f66e0]'
-                    : 'border-[#ef4444]'
-                }`}
+                ${isAmountValid || amountStr === ''
+                  ? 'border-[#e5e7eb] focus-within:border-[#2f66e0]'
+                  : 'border-[#ef4444]'}`}
             >
               <span className="mr-2 text-[13px] text-[#9ca3af]">₹</span>
               <input
@@ -256,16 +299,14 @@ export default function PaymentEntryModal({
                 id="pm-mode"
                 value={paymentMode}
                 onChange={(e) => {
-                  setPaymentMode(e.target.value as PaymentMode)
-                  setChequeNumber('')
-                }}
+  setPaymentMode(e.target.value as PaymentMode)
+  setModeFieldValue('')   // ← ye add karo
+}}
                 className="h-10 w-full bg-transparent text-[13px] text-[#111827] outline-none appearance-none cursor-pointer"
               >
                 {(Object.entries(MODE_LABELS) as [PaymentMode, string][]).map(
                   ([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
+                    <option key={value} value={value}>{label}</option>
                   ),
                 )}
               </select>
@@ -284,23 +325,36 @@ export default function PaymentEntryModal({
             </div>
           </div>
 
-          {/* Cheque number — only when CHEQUE selected */}
-          {paymentMode === PAYMENT_MODES.CHEQUE && (
+          {/* ✅ Dynamic Mode-specific field — CHEQUE / UPI / CARD / BANK_TRANSFER */}
+          {modeFieldConfig !== null && (
             <div>
               <label
-                htmlFor="pm-cheque"
+                htmlFor="pm-mode-field"
                 className="mb-1.5 block text-[12px] font-medium text-[#374151]"
               >
-                Cheque Number <span className="text-[#ef4444]">*</span>
+                {modeFieldConfig.label}
+                {modeFieldConfig.required && (
+                  <span className="text-[#ef4444]"> *</span>
+                )}
               </label>
               <input
-                id="pm-cheque"
+                id="pm-mode-field"
                 type="text"
-                placeholder="Enter cheque number"
-                value={chequeNumber}
-                onChange={(e) => setChequeNumber(e.target.value)}
-                className="h-10 w-full rounded-lg border border-[#e5e7eb] bg-white px-3 text-[13px] text-[#111827] outline-none placeholder:text-[#d1d5db] focus:border-[#2f66e0] transition-colors"
+                placeholder={modeFieldConfig.placeholder}
+                value={modeFieldValue}
+                onChange={(e) => setModeFieldValue(e.target.value)}
+                className={`h-10 w-full rounded-lg border bg-white px-3 text-[13px] text-[#111827] outline-none placeholder:text-[#d1d5db] focus:border-[#2f66e0] transition-colors
+                  ${modeFieldConfig.required && modeFieldValue.trim() === ''
+                    ? 'border-[#fca5a5]'
+                    : 'border-[#e5e7eb]'}`}
               />
+              {/* Helper text per mode */}
+              <p className="mt-1 text-[11px] text-[#9ca3af]">
+                {paymentMode === PAYMENT_MODES.UPI && 'UTR is 12-digit number from your UPI app'}
+                {paymentMode === PAYMENT_MODES.BANK_TRANSFER && 'UTR number from bank transfer confirmation'}
+                {paymentMode === PAYMENT_MODES.CARD && 'Transaction ID from card payment slip'}
+                {paymentMode === PAYMENT_MODES.CHEQUE && '6-digit number printed on top right of cheque'}
+              </p>
             </div>
           )}
 
@@ -322,15 +376,10 @@ export default function PaymentEntryModal({
                     tabIndex={0}
                     onClick={() => setDiscountType(type)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ')
-                        setDiscountType(type)
+                      if (e.key === 'Enter' || e.key === ' ') setDiscountType(type)
                     }}
                     className={`flex h-4 w-4 items-center justify-center rounded-full border-2 transition-colors
-                      ${
-                        discountType === type
-                          ? 'border-[#2f66e0]'
-                          : 'border-[#d1d5db]'
-                      }`}
+                      ${discountType === type ? 'border-[#2f66e0]' : 'border-[#d1d5db]'}`}
                   >
                     {discountType === type && (
                       <span className="block h-2 w-2 rounded-full bg-[#2f66e0]" />
@@ -342,11 +391,9 @@ export default function PaymentEntryModal({
             </div>
             <div
               className={`flex items-center rounded-lg border bg-white px-3 transition-colors
-                ${
-                  isDiscountValid
-                    ? 'border-[#e5e7eb] focus-within:border-[#2f66e0]'
-                    : 'border-[#ef4444]'
-                }`}
+                ${isDiscountValid
+                  ? 'border-[#e5e7eb] focus-within:border-[#2f66e0]'
+                  : 'border-[#ef4444]'}`}
             >
               <span className="mr-2 text-[13px] text-[#9ca3af]">
                 {discountType === 'percentage' ? '%' : '₹'}
@@ -363,8 +410,7 @@ export default function PaymentEntryModal({
             </div>
             {discountAmount > 0 && isDiscountValid && (
               <p className="mt-1 flex items-center gap-1 text-[11px] text-[#22c55e]">
-                <CheckCircle2 className="h-3 w-3" /> Discount applied:{' '}
-                {toINR(discountAmount)}
+                <CheckCircle2 className="h-3 w-3" /> Discount applied: {toINR(discountAmount)}
               </p>
             )}
           </div>
@@ -391,21 +437,15 @@ export default function PaymentEntryModal({
           {/* Remaining balance card */}
           <div
             className={`rounded-xl border px-4 py-3.5 transition-colors
-              ${
-                isFullyPaid
-                  ? 'border-[#bbf7d0] bg-[#f0fdf4]'
-                  : netReceived > 0
-                  ? 'border-[#fecaca] bg-[#fef2f2]'
-                  : 'border-[#e5e7eb] bg-[#f9fafb]'
-              }`}
+              ${isFullyPaid
+                ? 'border-[#bbf7d0] bg-[#f0fdf4]'
+                : netReceived > 0
+                ? 'border-[#fecaca] bg-[#fef2f2]'
+                : 'border-[#e5e7eb] bg-[#f9fafb]'}`}
           >
             <p
               className={`text-[12px] font-medium ${
-                isFullyPaid
-                  ? 'text-[#15803d]'
-                  : netReceived > 0
-                  ? 'text-[#ef4444]'
-                  : 'text-[#6b7280]'
+                isFullyPaid ? 'text-[#15803d]' : netReceived > 0 ? 'text-[#ef4444]' : 'text-[#6b7280]'
               }`}
             >
               Remaining Balance After Payment
@@ -413,11 +453,7 @@ export default function PaymentEntryModal({
             <div className="mt-1 flex items-baseline gap-2">
               <p
                 className={`text-[24px] font-bold leading-none ${
-                  isFullyPaid
-                    ? 'text-[#15803d]'
-                    : netReceived > 0
-                    ? 'text-[#ef4444]'
-                    : 'text-[#111827]'
+                  isFullyPaid ? 'text-[#15803d]' : netReceived > 0 ? 'text-[#ef4444]' : 'text-[#111827]'
                 }`}
               >
                 {toINR(remainingBalance)}
@@ -459,25 +495,9 @@ export default function PaymentEntryModal({
             >
               {isSubmitting ? (
                 <>
-                  <svg
-                    className="h-4 w-4 animate-spin"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                    />
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8v8H4z"
-                    />
+                  <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
                   </svg>
                   Processing…
                 </>

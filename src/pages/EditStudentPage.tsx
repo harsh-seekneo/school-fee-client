@@ -8,6 +8,9 @@ import type { StudentFormValues } from '../features/students/student.form.schema
 import type { StudentDetailsResponseData } from '../features/students/student.details.types'
 
 function mapStudentDetailsToFormValues(data: StudentDetailsResponseData): Partial<StudentFormValues> {
+console.log(data?.student);
+
+
   return {
     fullName: data?.student?.fullName || '',
     studentId: data?.student?.studentId || '',
@@ -24,7 +27,7 @@ function mapStudentDetailsToFormValues(data: StudentDetailsResponseData): Partia
     section: data?.student?.section || '',
     gender: data?.student?.gender || '',
     lastYearBalance: String(data?.student?.lastYearBalance ?? 0),
-    batchYear: String(data?.student?.batchYear || ''),
+    batchYear: data?.student?.batchYear ,
     parentName: data?.student?.parentName || '',
     motherName: data?.student?.motherName || '',
     parentContact: data?.student?.parentContact || '',

@@ -2,12 +2,17 @@ import { useEffect, useState } from 'react'
 import { GraduationCap, Eye, EyeOff } from 'lucide-react'
 import { useAppDispatch, useAppSelector } from '../app/hooks'
 import { clearError, loginUser } from '../features/auth/authSlice'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 type LoginRole = 'admin' | 'staff'
 
 const LoginPage = () => {
   const dispatch = useAppDispatch()
-  const { isLoading, error } = useAppSelector((state) => state.auth)
+   const navigate = useNavigate()   // ← add this
+  const location = useLocation() 
+  const { isLoading, error } = useAppSelector((state) => state.auth);
+
+   const from = (location.state as { from?: { pathname: string } })?.from?.pathname ?? '/dashboard'  // ← add this
 
   const [selectedRole, setSelectedRole] = useState<LoginRole>('admin')
   const [showPassword, setShowPassword] = useState(false)
@@ -30,12 +35,17 @@ const LoginPage = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    await dispatch(
+    const result = await dispatch(
       loginUser({
         email: formData.email,
         password: formData.password,
       }),
     )
+
+    // ← add this block
+    if (loginUser.fulfilled.match(result)) {
+      navigate(from, { replace: true })
+    }
   }
 
   return (

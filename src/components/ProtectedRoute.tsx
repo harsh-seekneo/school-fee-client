@@ -1,4 +1,4 @@
-import { Navigate, Outlet } from 'react-router-dom'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAppSelector } from '../hooks/useAppSelector'
 import {
   selectAuthLoading,
@@ -17,8 +17,12 @@ export default function ProtectedRoute({ requiredRole }: Props) {
     requiredRole ? selectHasRole(requiredRole) : () => true
   )
 
+   const location = useLocation() 
+
   if (isLoading) return null
-  if (!isAuthenticated) return <Navigate to="/login" replace />
+  if (!isAuthenticated) return (
+    <Navigate to="/login" state={{ from: location }} replace />  // ← pass location
+  )
   if (!hasRole) return <Navigate to="/dashboard" replace />
 
   return <Outlet />
