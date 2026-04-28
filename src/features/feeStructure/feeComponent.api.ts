@@ -59,7 +59,6 @@ export async function getFeeComponents(
     }
   )
 
-  console.log(response);
 
   return {
     items: response.data.data,
@@ -109,13 +108,11 @@ export async function deleteFeeComponent(
 }
 
 export async function getFeeComponentOptions(): Promise<FeeComponentOption[]> {
-console.log('→ getFeeComponentOptions called')
+
   
   const response = await axiosInstance.get(
     '/fee-components'
   )
-
-  console.log('→ getFeeComponentOptions response:', response)
 
   return response.data.data
 }

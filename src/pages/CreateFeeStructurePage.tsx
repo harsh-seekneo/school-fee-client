@@ -6,24 +6,17 @@ import { FeeStructureBuilder } from '../components/feeStructures/FeeStructureBui
 import { useFeeComponentOptions } from '../features/feeStructure/useFeeComponents'
 import { useFeeStructureForm } from '../features/feeStructure/useFeeStructureForm'
 import { useClassOptions } from '../features/feeStructure/useClassOptions'
-import { useAcademicSessionOptions } from '../features/feeStructure/useAcademicSessionOptions'
-import { useStudentOptions } from '../features/feeStructure/useStudentOptions'
 
-// ✅ async NAHI — normal function
 export default function CreateFeeStructurePage() {
   const navigate = useNavigate()
 
   const { data: feeComponentOptions = [] } = useFeeComponentOptions()
-  const { data: classOptions = [] }           = useClassOptions()
-  const { data: academicSessionOptions = [] } = useAcademicSessionOptions()
+  const { data: classOptions = [] }         = useClassOptions()
 
   const {
     form,
     toggleComponent,
     removeComponent,
-    addSection,
-    removeSection,
-    updateSectionName,
     submit,
     totalFee,
     isSubmitting,
@@ -32,16 +25,6 @@ export default function CreateFeeStructurePage() {
     onSuccess: () => navigate('/fee-structures'),
   })
 
-  const applicabilityType = form.watch('applicabilityType')
-
-  const {
-    data: studentResult,
-  } = useStudentOptions({
-    enabled: applicabilityType === 'SELECTED_STUDENTS',
-  })
-
-  const studentOptions = studentResult?.students ?? []
-
   return (
     <DashboardLayout
       title="Fee Structure Builder"
@@ -49,18 +32,12 @@ export default function CreateFeeStructurePage() {
     >
       <FeeStructureBuilder
         feeComponentOptions={feeComponentOptions}
-        academicSessionOptions={academicSessionOptions}
         classOptions={classOptions}
-        studentOptions={studentOptions}
-      isStudentsLoading={applicabilityType === 'SELECTED_STUDENTS' && !studentResult}
         form={form}
         onToggleComponent={toggleComponent}
         onRemoveComponent={removeComponent}
-        onAddSection={addSection}
-        onRemoveSection={removeSection}
-        onUpdateSectionName={updateSectionName}
         totalFee={totalFee}
-        onSave={() => void submit()}
+        onSave={(selectedStudentIds) => void submit(selectedStudentIds)}
         isSaving={isSubmitting}
       />
     </DashboardLayout>

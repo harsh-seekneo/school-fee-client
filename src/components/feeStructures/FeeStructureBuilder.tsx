@@ -1,112 +1,170 @@
-import { useMemo, useState } from 'react'
-import { Eye, Save } from 'lucide-react'
-import type { FeeComponentOption } from '../../features/feeStructure/feeComponent.types'
-import type { FeeStructureOption } from '../../features/feeStructure/feeStructure.api'
-import type { ClassOption } from '../../features/feeStructure/useClassOptions'
-import type { AcademicSessionOption } from '../../features/feeStructure/useAcademicSessionOptions'
-import type { StudentOption } from '../../features/feeStructure/useStudentOptions'
+// src/components/feeStructures/FeeStructureBuilder.tsx
+
+import {  useMemo, useState } from "react";
+import { Eye, Save } from "lucide-react";
+import type {
+  UseFormRegister,
+  UseFormWatch,
+  UseFormGetValues,
+  UseFormSetValue,
+} from "react-hook-form";
+import { useStudentOptions } from "../../features/feeStructure/useStudentOptions";
+import type { FeeComponentOption } from "../../features/feeStructure/feeComponent.types";
+import type { ClassOption } from "../../features/feeStructure/useClassOptions";
+import type {
+  FeeStructureBuilderFormValues,
+  FeeStructureFormComponentSelection,
+} from "../../features/feeStructure/feeStructure.types";
+import { useNavigate } from "react-router-dom";
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+// ✅ UseFormReturn import nahi — sirf jo methods chahiye unhe individually import karo
+type FormApi = {
+  register: UseFormRegister<FeeStructureBuilderFormValues>;
+  watch: UseFormWatch<FeeStructureBuilderFormValues>;
+  getValues: UseFormGetValues<FeeStructureBuilderFormValues>;
+  setValue: UseFormSetValue<FeeStructureBuilderFormValues>;
+};
 
 type Props = {
-  feeComponentOptions: FeeComponentOption[]
-  academicSessionOptions: AcademicSessionOption[]
-  classOptions: ClassOption[]
-  studentOptions: StudentOption[]
-  form: any
-  onToggleComponent: (sectionIndex: number, component: any) => void
-  onRemoveComponent: (sectionIndex: number, componentId: string) => void
-  onAddSection: (name: string) => void
-  onRemoveSection: (index: number) => void
-  onUpdateSectionName: (index: number, name: string) => void
-  totalFee: number
-  onSave: () => void
-  isSaving?: boolean
-  isStudentsLoading: boolean
-  onBack?: () => void
-}
+  feeComponentOptions: FeeComponentOption[];
+  classOptions: ClassOption[];
+  form: FormApi;
+  onToggleComponent: (
+    sectionIndex: number,
+    component: FeeStructureFormComponentSelection,
+  ) => void;
+  onRemoveComponent: (sectionIndex: number, componentId: string) => void;
+  totalFee: number;
+  onSave: (selectedStudentIds: string[]) => void;
+  isSaving?: boolean;
+  onBack?: () => void;
+};
 
-type ApplicabilityType = 'ENTIRE_CLASS' | 'SELECTED_STUDENTS'
+type ApplicabilityType = "CLASS" | "STUDENT";
 
-type StudentRow = {
-  id: string
-  name: string
-  studentId: string
-  class: string
-  totalFees: number
-}
+type SectionComponent = {
+  feeComponentId: string;
+  componentName: string;
+  amount: number;
+  isOptional: boolean;
+};
+
+type Section = {
+  name: string;
+  components: SectionComponent[];
+};
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function formatCurrency(amount: number) {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
     maximumFractionDigits: 0,
-  }).format(amount)
+  }).format(amount);
 }
 
-// ─── Selected Students Sub-component ────────────────────────────────────────
+// ─── StudentSelector — Fully Self-Contained ───────────────────────────────────
 
 type StudentSelectorProps = {
-  classOptions: ClassOption[]
-  studentOptions: FeeStructureOption[]
-  selectedStudentIds: string[]
-  onToggleStudent: (studentId: string) => void
-}
+  classOptions: ClassOption[];
+  selectedStudentIds: string[];
+  onToggleStudent: (id: string) => void;
+};
+
+const TRANSPORT_OPTIONS = [
+  { label: "T1", value: "T1" },
+  { label: "T2", value: "T2" },
+  { label: "T3", value: "T3" },
+];
+
+const GENDER_OPTIONS = [
+  { label: "Boys", value: "Male" },
+  { label: "Girls", value: "Female" },
+];
+
+const BATCH_OPTIONS = [
+  { label: "25/26", value: "25/26" },
+  { label: "24/25", value: "24/25" },
+  { label: "23/24", value: "23/24" },
+];
 
 function StudentSelector({
   classOptions,
-  studentOptions,
   selectedStudentIds,
   onToggleStudent,
 }: StudentSelectorProps) {
-  const [search, setSearch] = useState('')
-  const [selectedClass, setSelectedClass] = useState('10')
-  const [transport, setTransport] = useState('T1')
-  const [gender, setGender] = useState('Boys')
-  const [batch, setBatch] = useState('25/26')
-  const [page, setPage] = useState(1)
+  const navigator = useNavigate();
+  // ── Filter State — sab yahan ─────────────────────────────────────────────
+  const [search, setSearch] = useState("");
+  const [classId, setClassId] = useState("");
+  const [transport, setTransport] = useState("");
+  const [gender, setGender] = useState("");
+  const [batch, setBatch] = useState("");
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
-  const PAGE_SIZE = 10
+  // Reset page when any filter changes
+  const handleFilterChange = (setter: (v: string) => void) => (v: string) => {
+    setter(v);
+    setPage(1);
+  };
 
-  // Mock student rows derived from studentOptions (adapt to your actual data shape)
-  const allStudents: StudentRow[] = useMemo(
-    () =>
-      studentOptions.map((s) => ({
-        id: s.value,
-        name: s.label,
-        studentId: s.value,
-        class: '10-A',
-        totalFees: 15000,
-      })),
-    [studentOptions]
-  )
+ 
 
-  const filtered = useMemo(() => {
-    return allStudents.filter((s) =>
-      s.name.toLowerCase().includes(search.toLowerCase()) ||
-      s.studentId.toLowerCase().includes(search.toLowerCase())
-    )
-  }, [allStudents, search])
+// update ref manually (but NOT causing re-render)
+ const prioritizedIds = useMemo(() => {
+  return selectedStudentIds.join(",");
+}, [selectedStudentIds]);
 
-  const totalResults = filtered.length
-  const totalPages = Math.ceil(totalResults / PAGE_SIZE)
-  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+
+  const { data, isLoading } = useStudentOptions({
+    enabled: true,
+    search,
+    classId,
+    transport,
+    gender,
+    batch,
+    page,
+    limit: pageSize,
+    prioritizedIds,
+  });
+
+ 
+  const students = data?.students ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = data?.totalPages ?? 1;
 
   const allOnPageSelected =
-    paginated.length > 0 && paginated.every((s) => selectedStudentIds.includes(s.id))
+    students.length > 0 &&
+    students.every((s) => selectedStudentIds.includes(s.value));
 
-  const handleToggleAll = () => {
-    paginated.forEach((s) => onToggleStudent(s.id))
-  }
+  const handleToggleAll = () =>
+    students.forEach((s) => onToggleStudent(s.value));
 
-  
+  // Active filter count — badge ke liye
+  const activeFilterCount = [transport, gender, batch].filter(Boolean).length;
 
   return (
     <div className="space-y-4">
-      {/* Search + Class filter row */}
-      <div className="flex gap-4">
+      {/* ── Header ──────────────────────────────────────────────────────────── */}
+      <div className="flex items-center justify-between">
+        <h2 className="text-base font-semibold text-slate-800">
+          Select Students
+        </h2>
+        {selectedStudentIds.length > 0 && (
+          <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">
+            {selectedStudentIds.length} selected
+          </span>
+        )}
+      </div>
+
+      {/* ── Search + Class Filter (Top Bar) ─────────────────────────────────── */}
+      <div className="flex gap-3">
+        {/* Search */}
         <div className="flex-1">
-          <label className="mb-1.5 block text-sm font-medium text-slate-700">
-            Search Student
-          </label>
           <div className="relative">
             <svg
               className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -115,24 +173,32 @@ function StudentSelector({
               viewBox="0 0 24 24"
             >
               <circle cx="11" cy="11" r="8" strokeWidth="2" />
-              <path d="M21 21l-4.35-4.35" strokeWidth="2" strokeLinecap="round" />
+              <path
+                d="M21 21l-4.35-4.35"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
             </svg>
             <input
               type="text"
               value={search}
-              onChange={(e) => { setSearch(e.target.value); setPage(1) }}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
               placeholder="Student Name or ID..."
-              className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-4 text-sm outline-none focus:border-blue-500"
+              className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-4 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10"
             />
           </div>
         </div>
-        <div className="w-48">
-          <label className="mb-1.5 block text-sm font-medium text-slate-700">Class</label>
+
+        {/* Class Filter */}
+        <div className="w-40">
           <div className="relative">
             <select
-              value={selectedClass}
-              onChange={(e) => { setSelectedClass(e.target.value); setPage(1) }}
-              className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-8 text-sm outline-none focus:border-blue-500"
+              value={classId}
+              onChange={(e) => handleFilterChange(setClassId)(e.target.value)}
+              className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-8 text-sm text-slate-700 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10"
             >
               <option value="">All Classes</option>
               {classOptions.map((c) => (
@@ -141,276 +207,468 @@ function StudentSelector({
                 </option>
               ))}
             </select>
-            <svg className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <svg
+              className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                d="M6 9l6 6 6-6"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </div>
         </div>
       </div>
 
-      {/* Table + Filters row */}
+      {/* ── Main Layout: Filters (Left) + Table (Right) ──────────────────────── */}
       <div className="flex gap-4">
-        {/* Filters panel */}
-        <div className="w-52 shrink-0 rounded-xl border border-slate-200 bg-white p-4">
-          <p className="mb-4 text-center text-sm font-semibold text-slate-700">Filters</p>
-
-          <div className="space-y-4">
-            {/* Transport */}
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-600">Transport</label>
-              <div className="relative">
-                <select
-                  value={transport}
-                  onChange={(e) => setTransport(e.target.value)}
-                  className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-7 text-sm outline-none"
+        {/* ── Filters Panel ──────────────────────────────────────────────────── */}
+        <div className="w-44 shrink-0">
+          <div className="rounded-xl border border-slate-200 bg-white p-4">
+            {/* Panel Header */}
+            <div className="mb-4 flex items-center justify-between">
+              <p className="text-sm font-semibold text-slate-700">Filters</p>
+              {activeFilterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTransport("");
+                    setGender("");
+                    setBatch("");
+                    setPage(1);
+                  }}
+                  className="text-xs text-blue-600 hover:underline"
                 >
-                  <option>T1</option>
-                  <option>T2</option>
-                  <option>T3</option>
-                </select>
-                <svg className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              </div>
+                  Clear all
+                </button>
+              )}
             </div>
 
-            {/* Gender */}
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-600">Gender</label>
-              <div className="relative">
-                <select
-                  value={gender}
-                  onChange={(e) => setGender(e.target.value)}
-                  className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-7 text-sm outline-none"
-                >
-                  <option>Boys</option>
-                  <option>Girls</option>
-                  <option>All</option>
-                </select>
-                <svg className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <div className="space-y-4">
+              {/* Transport */}
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-slate-500 uppercase tracking-wide">
+                  Transport
+                </label>
+                <div className="relative">
+                  <select
+                    value={transport}
+                    onChange={(e) =>
+                      handleFilterChange(setTransport)(e.target.value)
+                    }
+                    className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-7 text-sm text-slate-700 outline-none focus:border-blue-500"
+                  >
+                    <option value="">All</option>
+                    {TRANSPORT_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                  <svg
+                    className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      d="M6 9l6 6 6-6"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </div>
               </div>
-            </div>
 
-            {/* Batch */}
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-600">Batch</label>
-              <div className="relative">
-                <select
-                  value={batch}
-                  onChange={(e) => setBatch(e.target.value)}
-                  className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-7 text-sm outline-none"
-                >
-                  <option>25/26</option>
-                  <option>24/25</option>
-                  <option>23/24</option>
-                </select>
-                <svg className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              {/* Gender */}
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-slate-500 uppercase tracking-wide">
+                  Gender
+                </label>
+                <div className="relative">
+                  <select
+                    value={gender}
+                    onChange={(e) =>
+                      handleFilterChange(setGender)(e.target.value)
+                    }
+                    className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-7 text-sm text-slate-700 outline-none focus:border-blue-500"
+                  >
+                    <option value="">All</option>
+                    {GENDER_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                  <svg
+                    className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      d="M6 9l6 6 6-6"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </div>
+              </div>
+
+              {/* Batch */}
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-slate-500 uppercase tracking-wide">
+                  Batch
+                </label>
+                <div className="relative">
+                  <select
+                    value={batch}
+                    onChange={(e) =>
+                      handleFilterChange(setBatch)(e.target.value)
+                    }
+                    className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-7 text-sm text-slate-700 outline-none focus:border-blue-500"
+                  >
+                    <option value="">All</option>
+                    {BATCH_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                  <svg
+                    className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      d="M6 9l6 6 6-6"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Student table */}
+        {/* ── Table ──────────────────────────────────────────────────────────── */}
         <div className="flex-1 overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-100 bg-white">
-                <th className="w-10 px-4 py-3">
-                  <input
-                    type="checkbox"
-                    checked={allOnPageSelected}
-                    onChange={handleToggleAll}
-                    className="h-4 w-4 rounded border-slate-300 accent-blue-600"
+          {isLoading ? (
+            <div className="flex items-center justify-center py-16">
+              <div className="flex flex-col items-center gap-2">
+                <svg
+                  className="h-5 w-5 animate-spin text-blue-500"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
                   />
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Student Name
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Class
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Total Fees
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {paginated.map((student) => {
-                const isChecked = selectedStudentIds.includes(student.id)
-                return (
-                  <tr key={student.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3.5">
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={() => onToggleStudent(student.id)}
-                        className="h-4 w-4 rounded border-slate-300 accent-blue-600"
-                      />
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <p className="font-medium text-slate-800">{student.name}</p>
-                      <p className="text-xs text-slate-400">{student.studentId}</p>
-                    </td>
-                    <td className="px-4 py-3.5 text-slate-700">{student.class}</td>
-                    <td className="px-4 py-3.5 font-medium text-slate-800">
-                      {formatCurrency(student.totalFees)}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <button
-                        type="button"
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                        View
-                      </button>
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                  />
+                </svg>
+                <span className="text-xs text-slate-400">
+                  Loading students...
+                </span>
+              </div>
+            </div>
+          ) : (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-100 bg-slate-50">
+                  <th className="w-10 px-4 py-3">
+                    <input
+                      type="checkbox"
+                      checked={allOnPageSelected}
+                      onChange={handleToggleAll}
+                      className="h-4 w-4 rounded border-slate-300 accent-blue-600"
+                    />
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Student Name
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Class
+                  </th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Total Fees
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {students.map((student) => {
+                  const isChecked = selectedStudentIds.includes(student.value);
+                  
+                  return (
+                    <tr
+                      key={student.value}
+                      className={[
+                        "transition",
+                        isChecked ? "bg-blue-50" : "hover:bg-slate-50",
+                      ].join(" ")}
+                    >
+                      <td className="px-4 py-3.5">
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => onToggleStudent(student.value)}
+                          className="h-4 w-4 rounded border-slate-300 accent-blue-600"
+                        />
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <p className="font-medium text-slate-800">
+                          {student.label}
+                        </p>
+                        {student.code && (
+                          <p className="text-xs text-slate-400">
+                            {student.code}
+                          </p>
+                        )}
+                      </td>
+                      <td className="px-4 py-3.5 text-slate-600">
+                        {student.className ?? "—"}
+                      </td>
+                      <td className="px-4 py-3.5 text-right font-medium text-slate-700">
+                        {student.totalFees != null
+                          ? formatCurrency(student.totalFees)
+                          : "—"}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigator(`/students/${student.value}`)
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          View
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+
+                {students.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-14 text-center">
+                      <div className="flex flex-col items-center gap-2">
+                        <svg
+                          className="h-8 w-8 text-slate-300"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="1.5"
+                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"
+                          />
+                        </svg>
+                        <p className="text-sm text-slate-400">
+                          No students found
+                        </p>
+                        {activeFilterCount > 0 && (
+                          <p className="text-xs text-slate-400">
+                            Try clearing some filters
+                          </p>
+                        )}
+                      </div>
                     </td>
                   </tr>
-                )
-              })}
+                )}
+              </tbody>
+            </table>
+          )}
 
-              {paginated.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-sm text-slate-400">
-                    No students found
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-
-          {/* Pagination */}
-          <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3">
-            <p className="text-xs text-slate-500">
-              Showing {totalResults === 0 ? 0 : (page - 1) * PAGE_SIZE + 1} to{' '}
-              {Math.min(page * PAGE_SIZE, totalResults)} of {totalResults} results
-            </p>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1}
-                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 disabled:opacity-40 hover:bg-slate-50"
-              >
-                Previous
-              </button>
-              {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => i + 1).map((p) => (
+          {/* ── Pagination ───────────────────────────────────────────────────── */}
+          {!isLoading && total > 0 && (
+            <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3">
+              <p className="text-xs text-slate-500">
+                Showing{" "}
+                <span className="font-medium text-slate-700">
+                  {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)}
+                </span>{" "}
+                of <span className="font-medium text-slate-700">{total}</span>{" "}
+                students
+              </p>
+              <div className="flex items-center gap-1">
                 <button
-                  key={p}
                   type="button"
-                  onClick={() => setPage(p)}
-                  className={[
-                    'h-7 w-7 rounded-lg text-xs font-medium transition',
-                    page === p
-                      ? 'bg-blue-600 text-white'
-                      : 'border border-slate-200 text-slate-600 hover:bg-slate-50',
-                  ].join(' ')}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={page === 1}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  {p}
+                  Previous
                 </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page >= totalPages}
-                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 disabled:opacity-40 hover:bg-slate-50"
-              >
-                Next
-              </button>
+
+                {/* Page numbers — smart windowing */}
+                {(() => {
+                  const delta = 2;
+                  const range: number[] = [];
+                  for (
+                    let i = Math.max(1, page - delta);
+                    i <= Math.min(totalPages, page + delta);
+                    i++
+                  ) {
+                    range.push(i);
+                  }
+
+                  return range.map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => setPage(p)}
+                      className={[
+                        "h-7 w-7 rounded-lg text-xs font-medium transition",
+                        page === p
+                          ? "bg-blue-600 text-white"
+                          : "border border-slate-200 text-slate-600 hover:bg-slate-50",
+                      ].join(" ")}
+                    >
+                      {p}
+                    </button>
+                  ));
+                })()}
+
+                <button
+                  type="button"
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={page >= totalPages}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>
-  )
+  );
 }
 
-// ─── Main Component ──────────────────────────────────────────────────────────
+// ─── Main FeeStructureBuilder ─────────────────────────────────────────────────
 
 export function FeeStructureBuilder({
   feeComponentOptions,
   classOptions,
-  studentOptions,
   form,
   onToggleComponent,
   onRemoveComponent,
   totalFee,
   onSave,
   isSaving = false,
+  onBack,
 }: Props) {
-  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([])
+  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>(form.watch("studentIds") || []);
 
-  const applicabilityType = form.watch('applicabilityType') as ApplicabilityType
-  const sections = form.watch('sections') as Array<{
-    name: string
-    components: Array<{
-      feeComponentId: string
-      componentName: string
-      amount: number
-      isOptional: boolean
-    }>
-  }>
+
+  console.log("Selected Student IDs:", form.watch("studentIds"));
+
+
+  const applicabilityType = form.watch(
+    "applicabilityType",
+  ) as ApplicabilityType;
+  const sections = form.watch("sections") as Section[];
+
+  const SECTION_INDEX = 0;
+  const currentComponents = sections[SECTION_INDEX]?.components ?? [];
+
+  const displayTotalFee = useMemo(() => {
+  // agar components selected hain → calculate karo
+  if (currentComponents.length > 0) {
+    return currentComponents.reduce((sum, comp) => {
+      return sum + (Number(comp.amount) || 0)
+    }, 0)
+  }
+
+  // warna edit case me backend wala use karo
+  return totalFee || 0
+}, [currentComponents, totalFee])
 
   const handleToggleStudent = (studentId: string) => {
     setSelectedStudentIds((prev) =>
-      prev.includes(studentId) ? prev.filter((id) => id !== studentId) : [...prev, studentId]
-    )
-  }
-
-  
-  // For the component list — use first section only (index 0) as per Figma single-section design
-  const SECTION_INDEX = 0
-  const currentSectionComponents = sections[SECTION_INDEX]?.components ?? []
+      prev.includes(studentId)
+        ? prev.filter((id) => id !== studentId)
+        : [...prev, studentId],
+    );
+  };
 
   const isComponentSelected = (componentId: string) =>
-    currentSectionComponents.some((c) => c.feeComponentId === componentId);
+    currentComponents.some((c) => c.feeComponentId === componentId);
 
-  console.log(classOptions)
+  const canSave = (() => {
+    if (currentComponents.length === 0) return false;
+    if (applicabilityType === "CLASS") return true;
+    if (applicabilityType === "STUDENT") return selectedStudentIds.length > 0;
+    return false;
+  })();
 
   return (
     <div className="min-h-screen bg-slate-50 px-6 py-8">
       <div className="mx-auto max-w-5xl">
-    
-
-        {/* Assign To */}
+        {/* ── Assign To ──────────────────────────────────────────────────────── */}
         <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-base font-semibold text-slate-800">Assign To</h2>
-
+          <h2 className="mb-4 text-base font-semibold text-slate-800">
+            Assign To
+          </h2>
           <div className="space-y-3">
-            {/* Entire Class Option */}
             <label
               className={[
-                'flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 transition',
-                applicabilityType === 'ENTIRE_CLASS'
-                  ? 'border-blue-500 bg-blue-50'
-                  : 'border-slate-200 bg-white hover:bg-slate-50',
-              ].join(' ')}
+                "flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 transition",
+                applicabilityType === "CLASS"
+                  ? "border-blue-500 bg-blue-50"
+                  : "border-slate-200 bg-white hover:bg-slate-50",
+              ].join(" ")}
             >
               <input
                 type="radio"
-                value="ENTIRE_CLASS"
-                {...form.register('applicabilityType')}
+                value="CLASS"
+                {...form.register("applicabilityType")}
                 className="mt-0.5 accent-blue-600"
               />
               <div>
                 <p className="font-medium text-slate-800">Entire Class</p>
                 <p className="text-sm text-slate-500">
-                  Assign this fee structure to all students in Class 5
+                  Assign this fee structure to all students in the class
                 </p>
               </div>
             </label>
 
-            {/* Selected Students Option */}
             <label
               className={[
-                'flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 transition',
-                applicabilityType === 'SELECTED_STUDENTS'
-                  ? 'border-blue-500 bg-blue-50'
-                  : 'border-slate-200 bg-white hover:bg-slate-50',
-              ].join(' ')}
+                "flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 transition",
+                applicabilityType === "STUDENT"
+                  ? "border-blue-500 bg-blue-50"
+                  : "border-slate-200 bg-white hover:bg-slate-50",
+              ].join(" ")}
             >
               <input
                 type="radio"
-                value="SELECTED_STUDENTS"
-                {...form.register('applicabilityType')}
+                value="STUDENT"
+                {...form.register("applicabilityType")}
                 className="mt-0.5 accent-blue-600"
               />
               <div>
@@ -423,170 +681,211 @@ export function FeeStructureBuilder({
           </div>
         </div>
 
-        {/* ── SELECTED STUDENTS FLOW ── */}
-        {applicabilityType === 'SELECTED_STUDENTS' && (
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        {/* ── CLASS: Class Dropdown ───────────────────────────────────────────── */}
+        {applicabilityType === "CLASS" && (
+          <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 className="mb-4 text-base font-semibold text-slate-800">
+              Basic Information
+            </h2>
+            <div className="grid gap-2">
+              <label className="text-sm font-medium text-slate-700">
+                Class <span className="text-red-500">*</span>
+              </label>
+              <div className="relative w-full max-w-sm">
+                <select
+                  {...form.register("classId")}
+                  className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white px-4 pr-9 text-sm outline-none focus:border-blue-500"
+                >
+                  <option value="">Select Class</option>
+                  {classOptions.map((item) => (
+                    <option key={item._id} value={item._id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+                <svg
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="M6 9l6 6 6-6"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── STUDENT: Student Table ───────────────────────────────── */}
+        {applicabilityType === "STUDENT" && (
+          <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <StudentSelector
               classOptions={classOptions}
-              studentOptions={studentOptions}
               selectedStudentIds={selectedStudentIds}
               onToggleStudent={handleToggleStudent}
             />
           </div>
         )}
 
-        {/* ── ENTIRE CLASS FLOW ── */}
-        {applicabilityType === 'ENTIRE_CLASS' && (
-          <>
-            {/* Basic Information */}
-            <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="mb-4 text-base font-semibold text-slate-800">Basic Information</h2>
-              <div className="grid gap-2">
-                <label className="text-sm font-medium text-slate-700">
-                  Class <span className="text-red-500">*</span>
-                </label>
-                <div className="relative w-full max-w-sm">
-                  <select
-                    {...form.register('classId')}
-                    className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white px-4 pr-9 text-sm outline-none focus:border-blue-500"
-                  >
-                    <option value="">Select Class</option>
-                    {classOptions.map((item) => (
-                      <option key={item._id} value={item._id}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </select>
-                  <svg className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                </div>
-              </div>
-            </div>
-
-            {/* Components + Selected Panel */}
-            <div className="flex gap-6">
-              {/* Available Components */}
-              <div className="flex-1 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                <h2 className="mb-4 text-base font-semibold text-slate-800">
-                  Available Components
-                </h2>
-                <div className="space-y-3">
-                  {feeComponentOptions.length > 0 ? (
-                    feeComponentOptions.map((component) => {
-                      const selected = isComponentSelected(component._id)
-                      console.log(component);
-                      
-                      return (
-                        <label
-                          key={component._id}
-                          className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 transition hover:bg-slate-50"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={selected}
-                            onChange={() =>
-                              onToggleComponent(SECTION_INDEX, {
-                                feeComponentId: component?._id,
-                                componentName: component?.name,
-                                amount: component.defaultAmount,
-                                isOptional: component.isOptional,
-                              })
-                            }
-                            className="h-4 w-4 rounded border-slate-300 accent-blue-600"
-                          />
-                          <div className="flex flex-1 items-center justify-between">
-                            <div>
-                              <p className="text-sm font-medium text-slate-800">
-                                {component.name}
-                              </p>
-                              {component.description && (
-                                <p className="text-xs text-slate-400">{component.category}</p>
-                              )}
-                            </div>
-                            <div className="text-right">
-                              <p className="text-sm font-semibold text-slate-800">
-                                {formatCurrency(component.defaultAmount)}
-                              </p>
-                              <p className="text-xs text-slate-400">
-                                {component.frequency ?? 'Yearly'}
-                              </p>
-                            </div>
-                          </div>
-                        </label>
-                      )
-                    })
-                  ) : (
-                    <p className="text-sm text-slate-400">No components available</p>
-                  )}
-                </div>
-              </div>
-
-              {/* Selected Components panel */}
-              <div className="w-72 shrink-0">
-                <div className="sticky top-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                  <h2 className="mb-4 text-base font-semibold text-slate-800">
-                    Selected Components
-                  </h2>
-
-                  {currentSectionComponents.length === 0 ? (
-                    <p className="py-6 text-center text-sm text-slate-400">
-                      No components selected
-                    </p>
-                  ) : (
-                    <div className="mb-4 space-y-2">
-                      {currentSectionComponents.map((item) => (
-                        <div
-                          key={item.feeComponentId}
-                          className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2"
-                        >
-                          <div>
-                            <p className="text-sm font-medium text-slate-700">
-                              {item.componentName}
-                            </p>
-                            <p className="text-xs text-slate-400">
-                              {formatCurrency(item.amount)}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onRemoveComponent(SECTION_INDEX, item.feeComponentId)
-                            }
-                            className="ml-2 text-slate-400 transition hover:text-red-500"
-                            aria-label="Remove"
-                          >
-                            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path d="M6 18L18 6M6 6l12 12" strokeWidth="2" strokeLinecap="round" />
-                            </svg>
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  <div className="border-t border-slate-100 pt-4">
-                    <div className="mb-4 flex items-center justify-between">
-                      <p className="text-sm font-medium text-slate-700">Total Fee</p>
-                      <p className="text-base font-bold text-blue-600">
-                        {formatCurrency(totalFee)}
-                      </p>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={onSave}
-                      disabled={isSaving || currentSectionComponents.length === 0}
-                      className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+        {/* ── Components Panel ───────────────────────────────────────────────── */}
+        <div className="flex gap-6">
+          {/* Available Components */}
+          <div className="flex-1 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 className="mb-4 text-base font-semibold text-slate-800">
+              Available Components
+            </h2>
+            <div className="space-y-3">
+              {feeComponentOptions.length > 0 ? (
+                feeComponentOptions.map((component) => {
+                  const selected = isComponentSelected(component._id);
+                  return (
+                    <label
+                      key={component._id}
+                      className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 transition hover:bg-slate-50"
                     >
-                      <Save className="h-4 w-4" />
-                      {isSaving ? 'Saving...' : 'Save Fee Structure'}
-                    </button>
-                  </div>
+                      <input
+                        type="checkbox"
+                        checked={selected}
+                        onChange={() => {
+                          
+                          onToggleComponent(SECTION_INDEX, {
+                            feeComponentId: component._id,
+                            componentName: component.name,
+                            amount: component.defaultAmount,
+                            isOptional: component.isOptional,
+                          })
+                        }
+                        }
+                        className="h-4 w-4 rounded border-slate-300 accent-blue-600"
+                      />
+                      <div className="flex flex-1 items-center justify-between">
+                        <div>
+                          <p className="text-sm font-medium text-slate-800">
+                            {component.name}
+                          </p>
+                          {component.category && (
+                            <p className="text-xs text-slate-400">
+                              {component.category}
+                            </p>
+                          )}
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-semibold text-slate-800">
+                            {formatCurrency(component.defaultAmount)}
+                          </p>
+                          <p className="text-xs text-slate-400">
+                            {component.frequency ?? "Yearly"}
+                          </p>
+                        </div>
+                      </div>
+                    </label>
+                  );
+                })
+              ) : (
+                <p className="text-sm text-slate-400">
+                  No components available
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Selected Components + Save */}
+          <div className="w-72 shrink-0">
+            <div className="sticky top-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="mb-4 text-base font-semibold text-slate-800">
+                Selected Components
+              </h2>
+
+              {currentComponents.length === 0 ? (
+                <p className="py-6 text-center text-sm text-slate-400">
+                  No components selected
+                </p>
+              ) : (
+                <div className="mb-4 space-y-2">
+                  {currentComponents.map((item) => (
+                    <div
+                      key={item.feeComponentId}
+                      className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2"
+                    >
+                      <div>
+                        <p className="text-sm font-medium text-slate-700">
+                          {item.componentName}
+                        </p>
+                        <p className="text-xs text-slate-400">
+                          {formatCurrency(item.amount)}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onRemoveComponent(SECTION_INDEX, item.feeComponentId)
+                        }
+                        className="ml-2 text-slate-400 transition hover:text-red-500"
+                      >
+                        <svg
+                          className="h-4 w-4"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            d="M6 18L18 6M6 6l12 12"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  ))}
                 </div>
+              )}
+
+              <div className="border-t border-slate-100 pt-4">
+                <div className="mb-4 flex items-center justify-between">
+                  <p className="text-sm font-medium text-slate-700">
+                    Total Fee
+                  </p>
+                  <p className="text-base font-bold text-blue-600">
+                    {formatCurrency(displayTotalFee)}
+                  </p>
+                </div>
+
+                {applicabilityType === "STUDENT" &&
+                  selectedStudentIds.length === 0 && (
+                    <p className="mb-3 text-xs text-amber-600">
+                      Please select at least one student to save
+                    </p>
+                  )}
+
+                <button
+                  type="button"
+                  onClick={() => onSave(selectedStudentIds)}
+                  disabled={isSaving || !canSave}
+                  className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <Save className="h-4 w-4" />
+                  {isSaving ? "Saving..." : "Save Fee Structure"}
+                </button>
+
+                {onBack && (
+                  <button
+                    type="button"
+                    onClick={onBack}
+                    className="mt-2 flex h-10 w-full items-center justify-center rounded-xl border border-slate-200 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+                  >
+                    Back
+                  </button>
+                )}
               </div>
             </div>
-          </>
-        )}
+          </div>
+        </div>
       </div>
     </div>
-  )
+  );
 }

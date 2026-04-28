@@ -1,38 +1,71 @@
-// src/features/feeStructure/useStudentOptions.ts
+import { useEffect, useState } from "react"
+import axiosInstance from "../../services/axiosInstance"
 
-import { useEffect, useState } from 'react'
-import axiosInstance from '../../services/axiosInstance'
+// --------------------
+// 🔹 Types
+// --------------------
+type StudentApi = {
+  _id: string
+  fullName: string
+  admissionNumber?: string
+  rollNumber?: string
+  className?: string
+  class?: {
+    name?: string
+  }
+  totalFees?: number
+}
+
+type StudentsApiResponse = {
+  data: StudentApi[]
+  meta: {
+    total: number
+    page: number
+    totalPages: number
+  }
+}
 
 export type StudentOption = {
-  value: string  // student _id
-  label: string  // student name
+  value: string
+  label: string
+  code?: string
+  className?: string
+  totalFees?: number
 }
 
-export type StudentOptionFilters = {
-  classId?:   string
-  search?:    string
-  transport?: string
-  gender?:    string
-  batch?:     string
-  page?:      number
-  limit?:     number
-}
-
-export type StudentOptionResult = {
-  students:   StudentOption[]
-  total:      number
-  page:       number
+type StudentOptionResult = {
+  students: StudentOption[]
+  total: number
+  page: number
   totalPages: number
 }
 
-type UseStudentOptionsParams = StudentOptionFilters & {
-  /**
-   * Pass false to completely skip the API call.
-   * Use this when applicabilityType !== 'SELECTED_STUDENTS'
-   */
+type UseStudentOptionsParams = {
   enabled?: boolean
+  classId?: string
+  search?: string
+  transport?: string
+  gender?: string
+  batch?: string
+  page?: number
+  limit?: number
+  prioritizedIds?: string
 }
 
+// --------------------
+// 🔹 Mapper (clean + reusable)
+// --------------------
+const mapStudentToOption = (s: StudentApi): StudentOption => ({
+  value: s._id,
+  label: s.fullName,
+  code: s.admissionNumber ?? s.rollNumber,
+  className: s.className ?? s.class?.name,
+  totalFees: s.totalFees,
+})
+
+// --------------------
+// 🔹 Hook
+// --------------------
 export function useStudentOptions({
   enabled = true,
   classId,
@@ -40,52 +73,119 @@ export function useStudentOptions({
   transport,
   gender,
   batch,
-  page  = 1,
+  page = 1,
   limit = 10,
+  prioritizedIds='',
 }: UseStudentOptionsParams = {}) {
-  const [data, setData]         = useState<StudentOptionResult | null>(null)
+  const [data, setData] = useState<StudentOptionResult | null>(null)
   const [isLoading, setLoading] = useState(false)
-  const [error, setError]       = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    // ← skip fetch entirely when not needed
-    if (!enabled) {
-      setData(null)
-      setLoading(false)
-      return
-    }
-
     let cancelled = false
-    setLoading(true)
-    setError(null)
 
-    // Build query params — only include defined values
-    const params: Record<string, string> = {
-      page:  String(page),
-      limit: String(limit),
+    if (!enabled) return
+
+    const load = async () => {
+      try {
+        if (!cancelled) {
+          setLoading(true)
+          setError(null)
+        }
+
+        // -------------------------------
+        // 🔹 1. Fetch prioritized students
+        // -------------------------------
+        let priorityStudents: StudentOption[] = []
+
+        if (prioritizedIds.length > 0) {
+          const resPriority = await axiosInstance.get<StudentsApiResponse>(
+            "/students",
+            {
+              params: {
+                ids: prioritizedIds,
+              },
+            }
+          )
+
+          priorityStudents = resPriority.data.data.map(mapStudentToOption)
+        }
+
+        // -------------------------------
+        // 🔹 2. Fetch paginated students
+        // -------------------------------
+        const params: Record<string, string> = {
+          page: String(page),
+          limit: String(limit),
+        }
+
+        if (classId) params.classId = classId
+        if (search) params.search = search
+        if (transport) params.transport = transport
+        if (gender) params.gender = gender
+        if (batch) params.batch = batch
+
+        const res = await axiosInstance.get<StudentsApiResponse>(
+          "/students",
+          { params }
+        )
+
+        const { data: apiStudents, meta } = res.data
+
+        const mappedStudents: StudentOption[] = apiStudents.map(mapStudentToOption)
+
+        // -------------------------------
+        // 🔹 3. Remove duplicates
+        // -------------------------------
+        const filteredStudents: StudentOption[] = mappedStudents.filter(
+          (s) => !prioritizedIds.includes(s.value)
+        )
+
+        // -------------------------------
+        // 🔹 4. Merge (ONLY PAGE 1)
+        // -------------------------------
+        const finalStudents =
+          page === 1
+            ? [...priorityStudents, ...filteredStudents]
+            : filteredStudents
+
+        // -------------------------------
+        // 🔹 5. Set data
+        // -------------------------------
+        if (!cancelled) {
+          setData({
+            students: finalStudents,
+            total: meta.total,
+            page: meta.page,
+            totalPages: meta.totalPages,
+          })
+        }
+      } catch {
+        if (!cancelled) {
+          setError("Failed to load students")
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      }
     }
-    if (classId)   params.classId   = classId
-    if (search)    params.search    = search
-    if (transport) params.transport = transport
-    if (gender)    params.gender    = gender
-    if (batch)     params.batch     = batch
 
-    axiosInstance
-      .get<{ data: StudentOptionResult }>('/students', { params })
-      .then((res) => {
-        if (!cancelled) setData(res.data.data)
-      })
-      .catch(() => {
-        if (!cancelled) setError('Failed to load students')
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
+    load()
 
-    return () => { cancelled = true }
-
-  // Re-fetch whenever any filter or the enabled flag changes
-  }, [enabled, classId, search, transport, gender, batch, page, limit])
+    return () => {
+      cancelled = true
+    }
+  }, [
+    enabled,
+    classId,
+    search,
+    transport,
+    gender,
+    batch,
+    page,
+    limit, // dependency fix
+  ])
 
   return { data, isLoading, error }
 }

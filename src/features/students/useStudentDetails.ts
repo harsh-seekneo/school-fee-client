@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import {  useEffect, useState } from 'react'
 import { fetchStudentDetails } from './student.details.api'
 import type { StudentDetailsResponseData } from './student.details.types'
 
@@ -7,7 +7,7 @@ export function useStudentDetails(studentId?: string) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  const loadStudentDetails = useCallback(async () => {
+  const fetchData = async () => {
     if (!studentId) return
 
     try {
@@ -16,21 +16,25 @@ export function useStudentDetails(studentId?: string) {
       const response = await fetchStudentDetails(studentId)
       setData(response)
     } catch (err) {
-      console.error('Failed to fetch student details:', err)
+      console.error(err)
       setError('Failed to fetch student details.')
     } finally {
       setLoading(false)
     }
-  }, [studentId])
+  }
 
   useEffect(() => {
-    void loadStudentDetails()
-  }, [loadStudentDetails])
+  const id = setTimeout(() => {
+    fetchData()
+  }, 0)
+
+  return () => clearTimeout(id)
+}, [studentId])
 
   return {
     data,
     loading,
     error,
-    reload: loadStudentDetails,
+    reload: fetchData,
   }
 }

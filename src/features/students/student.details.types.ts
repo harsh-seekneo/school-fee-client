@@ -16,6 +16,15 @@ export type StudentDetails = {
   city: string
   state: string
   postalCode: string
+  admissionNumber: string
+  rollNumber: string
+  academicSessionId: string 
+  classId: string 
+  gender:string
+  lastYearBalance: number
+  batchYear: string
+  transportOpted: boolean
+  isActive: boolean
 }
 
 export type StudentFeeSummary = {
@@ -54,4 +63,5 @@ export type StudentDetailsResponseData = {
   paymentHistory: StudentPaymentHistoryItem[]
   discounts: StudentDiscountItem[]
   components: StudentComponentItem[]
+  
 }

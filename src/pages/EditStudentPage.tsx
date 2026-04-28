@@ -5,8 +5,9 @@ import StudentForm from '../components/student/StudentForm'
 import { useStudentForm } from '../features/students/useStudentForm'
 import { useStudentDetails } from '../features/students/useStudentDetails'
 import type { StudentFormValues } from '../features/students/student.form.schema'
+import type { StudentDetailsResponseData } from '../features/students/student.details.types'
 
-function mapStudentDetailsToFormValues(data: any): Partial<StudentFormValues> {
+function mapStudentDetailsToFormValues(data: StudentDetailsResponseData): Partial<StudentFormValues> {
   return {
     fullName: data?.student?.fullName || '',
     studentId: data?.student?.studentId || '',
