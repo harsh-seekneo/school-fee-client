@@ -233,6 +233,8 @@ export default function SystemSettings() {
               <option value={60}>60 mins</option>
             </select>
           </div>
+          
+          <br/>
 
           {/* Toggle */}
           <div className="flex justify-between items-center border rounded-lg p-4 mt-6 md:mt-0">
@@ -259,18 +261,23 @@ export default function SystemSettings() {
         </div>
       </div>
 
-      {/* SAVE */}
+           {/* SAVE */} 
+<div className="flex items-center justify-between mt-4">
+  
+  {/* LEFT TEXT */}
+  <span className="text-sm text-gray-500">
     Changes are saved automatically
+  </span>
 
-      <div className="flex justify-end">
-        <button
-          onClick={handleSave}
-          disabled={loading}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-md text-sm"
-        >
-          {loading ? "Saving..." : "Save Changes"}
-        </button>
-      </div>
+  {/* RIGHT BUTTON */}
+  <button
+    onClick={handleSave}
+    disabled={loading}
+    className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-md text-sm"
+  >
+    {loading ? "Saving..." : "Save Changes"}
+  </button>
+</div>
     </div>
   );
 }

@@ -2,17 +2,25 @@ import { useEffect, useState } from "react";
 import { getPermissions, updatePermissions } from "../../api/settings";
 import PermissionToggle from "./PermissionToggle";
 
+// ==========================
+// 🔑 TYPES
+// ==========================
 type AccessKey =
   | "feeStructure"
   | "studentManagement"
   | "feeCollection"
   | "reports";
 
+type PermissionValue = "full" | "view" | "none";
+
 type Permission = {
   role: string;
-  access: Record<AccessKey, string>;
+  access: Record<AccessKey, PermissionValue>;
 };
 
+// ==========================
+// 📦 MODULES
+// ==========================
 const modules: { key: AccessKey; label: string }[] = [
   { key: "feeStructure", label: "Fee Structure" },
   { key: "studentManagement", label: "Student Management" },
@@ -20,6 +28,9 @@ const modules: { key: AccessKey; label: string }[] = [
   { key: "reports", label: "Reports" },
 ];
 
+// ==========================
+// 🧠 COMPONENT
+// ==========================
 function RolesPermissions() {
   const [data, setData] = useState<Permission[]>([]);
   const [loading, setLoading] = useState(false);
@@ -35,60 +46,15 @@ function RolesPermissions() {
     try {
       const res = await getPermissions();
 
-      console.log("PERMISSIONS RESPONSE:", res);
+      console.log("API RESPONSE:", res.data);
 
-      // ✅ normalize response
-      const permissions =
-        res?.data?.data ||
-        res?.data ||
-        res ||
-        [];
+      // ✅ EXPECTED: res.data.data = permissions array
+      const permissions: Permission[] = res.data?.data || [];
 
-      // ✅ ensure proper structure
-const formatted = permissions.map((p: any) => ({
-  role: p.role?.toUpperCase(),
-  access: {
-    feeStructure: (p.access?.feeStructure || "none").toLowerCase(),
-    studentManagement: (p.access?.studentManagement || "none").toLowerCase(),
-    feeCollection: (p.access?.feeCollection || "none").toLowerCase(),
-    reports: (p.access?.reports || "none").toLowerCase(),
-  },
-}));
-
-      setData(formatted);
+      setData(permissions);
     } catch (error) {
       console.error("ERROR FETCHING PERMISSIONS:", error);
     }
-  };
-
-  // ==========================
-  // 🔁 TOGGLE LOGIC (FIXED)
-  // ==========================
-  const togglePermission = (role: string, key: AccessKey) => {
-    setData((prev) =>
-      prev.map((r) => {
-        if (r.role !== role) return r;
-
-        const current = r.access[key];
-        let newValue = "none";
-
-        if (key === "reports") {
-          if (current === "none") newValue = "view";
-          else if (current === "view") newValue = "full";
-          else newValue = "none";
-        } else {
-          newValue = current === "full" ? "none" : "full";
-        }
-
-        return {
-          ...r,
-          access: {
-            ...r.access,
-            [key]: newValue,
-          },
-        };
-      })
-    );
   };
 
   // ==========================
@@ -98,13 +64,13 @@ const formatted = permissions.map((p: any) => ({
     try {
       setLoading(true);
 
-      console.log("SAVING DATA:", data);
+      console.log("SAVING:", data);
 
       await updatePermissions(data);
 
       alert("Permissions updated successfully");
     } catch (err) {
-      console.error("ERROR SAVING PERMISSIONS:", err);
+      console.error("SAVE ERROR:", err);
       alert("Failed to update permissions");
     } finally {
       setLoading(false);
@@ -136,20 +102,32 @@ const formatted = permissions.map((p: any) => ({
           <div>{mod.label}</div>
 
           {["ADMIN", "ACCOUNTS"].map((role) => {
-            const roleData = data.find((r) => r.role === role);
+            const roleData = data.find(
+              (r) => r.role?.toUpperCase() === role
+            );
 
-            const value = roleData?.access?.[mod.key] || "none";
+            const value: PermissionValue =
+              roleData?.access?.[mod.key] || "none";
 
             return (
               <div key={role} className="flex justify-center">
                 <PermissionToggle
                   value={value}
-                  onToggle={() => togglePermission(role, mod.key)}
-                  onViewToggle={
-                    mod.key === "reports"
-                      ? () => togglePermission(role, mod.key)
-                      : undefined
-                  }
+                  onChange={(newVal) => {
+                    setData((prev) =>
+                      prev.map((r) =>
+                        r.role.toUpperCase() === role
+                          ? {
+                              ...r,
+                              access: {
+                                ...r.access,
+                                [mod.key]: newVal,
+                              },
+                            }
+                          : r
+                      )
+                    );
+                  }}
                 />
               </div>
             );
@@ -157,14 +135,24 @@ const formatted = permissions.map((p: any) => ({
         </div>
       ))}
 
-      {/* SAVE BUTTON */}
-      <button
-        onClick={handleSave}
-        disabled={loading}
-        className="mt-5 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
-      >
-        {loading ? "Saving..." : "Save Changes"}
-      </button>
+
+           {/* SAVE */} 
+<div className="flex items-center justify-between mt-4">
+  
+  {/* LEFT TEXT */}
+  <span className="text-sm text-gray-500">
+    Changes are saved automatically
+  </span>
+
+  {/* RIGHT BUTTON */}
+  <button
+    onClick={handleSave}
+    disabled={loading}
+    className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-md text-sm"
+  >
+    {loading ? "Saving..." : "Save Changes"}
+  </button>
+</div>
     </div>
   );
 }

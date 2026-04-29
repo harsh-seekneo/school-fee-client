@@ -4,6 +4,7 @@ import UserManagement from "../components/settings/UserManagement";
 import RolesPermissions from "../components/settings/RolesPermissions";
 import { Users, ShieldCheck, Settings as SettingsIcon } from "lucide-react";
 
+
 type TabType = "system" | "users" | "roles";
 
 function Settings() {
@@ -19,13 +20,13 @@ function Settings() {
           {/* USERS */}
           <button
             onClick={() => setActiveTab("users")}
-            className={`flex items-center gap-3 w-full px-3 py-2 rounded-lg transition ${
+            className={`flex items-center gap-5 w-full px-4 py-3 rounded-lg transition ${
               activeTab === "users"
                 ? "bg-blue-100 text-blue-600 font-medium"
                 : "text-gray-600 hover:bg-gray-100"
             }`}
           >
-            <Users size={18} />
+            < Users size={18} />
             User Management
           </button>
 
@@ -78,8 +79,8 @@ function Settings() {
         </div>
 
         {/* CONTENT CARD */}
-        <div className="bg-white rounded-2xl shadow-sm border p-6">
-          {activeTab === "users" && <UserManagement />}
+<div className="bg-white rounded-2xl shadow-sm border border-gray-300 p-6">     
+      {activeTab === "users" && <UserManagement />}
           {activeTab === "roles" && <RolesPermissions />}
           {activeTab === "system" && <SystemSettings />}
         </div>

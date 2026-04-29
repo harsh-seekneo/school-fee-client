@@ -1,310 +1,154 @@
 import { useEffect, useState } from "react";
-import {
-  getUsers,
-  createUser,
-  updateUser,
-  deleteUser,
-} from "../../api/settings";
+import PermissionToggle, {
+  type Permission,
+} from "./PermissionToggle";
 
-import {
-  Pencil,
-  Trash2,
-  User,
-  ShieldCheck,
-  Settings,
-} from "lucide-react";
+import { getUsers, updateUser } from "../../api/settings";
 
-function UserManagement() {
-  const [users, setUsers] = useState<any[]>([]);
-  const [search, setSearch] = useState("");
-  const [showModal, setShowModal] = useState(false);
-  const [editingUserId, setEditingUserId] = useState<string | null>(null);
-
-  const [form, setForm] = useState({
-    fullName: "",
-    email: "",
-    role: "",
-    password: "",
-    isActive: true,
-  });
-
-  /* ================= LOAD USERS ================= */
-  useEffect(() => {
-    loadUsers();
-  }, []);
-
-  const loadUsers = async () => {
-    const data = await getUsers(); // ✅ already returns array
-    setUsers(data);
-  };
-
-  /* ================= FILTER ================= */
-  const filteredUsers = users.filter((u) => {
-    const name = (u.fullName || u.name || "").toLowerCase();
-    const email = (u.email || "").toLowerCase();
-    return (
-      name.includes(search.toLowerCase()) ||
-      email.includes(search.toLowerCase())
-    );
-  });
-
-  /* ================= ACTIONS ================= */
-  const onEdit = (id: string) => {
-    const user = users.find((u: any) => (u._id || u.id) === id);
-    if (!user) return;
-
-    setForm({
-      fullName: user.fullName || user.name || "",
-      email: user.email || "",
-      role: user.role || "",
-      password: "",
-      isActive: user.isActive ?? true,
-    });
-
-    setEditingUserId(id);
-    setShowModal(true);
-  };
-
-  const onDelete = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this user?")) return;
-
-    try {
-      await deleteUser(id);
-      await loadUsers(); // ✅ refresh
-    } catch (err) {
-      console.error(err);
-      alert("Delete failed");
-    }
-  };
-
-  /* ================= CREATE / UPDATE ================= */
-const handleAddUser = async () => {
-  if (!form.fullName || !form.email || !form.role) {
-    alert("Please fill all required fields");
-    return;
-  }
-
-  try {
-    // 🔥 FIX: send roleId instead of role
-    const payload = {
-      fullName: form.fullName,
-      email: form.email,
-      password: form.password,
-      roleId: form.role, // temporary (will improve in next step)
-      isActive: form.isActive,
-    };
-
-    if (editingUserId) {
-      await updateUser(editingUserId, payload);
-    } else {
-      await createUser(payload);
-    }
-
-    await loadUsers();
-  } catch (err) {
-    console.error(err);
-    alert("Something went wrong");
-  }
-
-  setShowModal(false);
+type User = {
+  _id: string;
+  name: string;
+  email: string;
+  permission: Permission;
 };
 
-  /* ================= UI ================= */
+function UserManagement() {
+  const [users, setUsers] = useState<User[]>([]);
+  const [loadingIndex, setLoadingIndex] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  // =========================
+  // 🔁 Fetch Users
+  // =========================
+  const fetchUsers = async () => {
+    try {
+      const res = await getUsers();
+      setUsers(res.data.data || []);
+    } catch (err) {
+      console.error("❌ Failed to fetch users", err);
+    }
+  };
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  // =========================
+  // 🔁 Handle Permission Change (AUTO SAVE)
+  // =========================
+const handlePermissionChange = async (
+  index: number,
+  value: Permission
+) => {
+  const updatedUsers = [...users];
+
+  // ✅ IMPORTANT: deep-safe update
+  updatedUsers[index] = {
+    ...updatedUsers[index],
+    permission: value,
+  };
+
+  setUsers(updatedUsers);
+
+  try {
+    setLoadingIndex(index);
+
+    await updateUser(updatedUsers[index]._id, {
+      permission: value,
+    });
+  } catch (err) {
+    console.error("❌ Failed to update permission", err);
+    fetchUsers(); // rollback
+  } finally {
+    setLoadingIndex(null);
+  }
+};
+
+  // =========================
+  // 💾 Manual Save Button (optional sync refresh)
+  // =========================
+  const handleSave = async () => {
+    try {
+      setSaving(true);
+      await fetchUsers(); // just re-sync from server
+      console.log("✅ Data synced");
+    } catch (err) {
+      console.error("❌ Save failed", err);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // =========================
+  // 🧾 UI
+  // =========================
   return (
-    <div className="p-6">
+  <div className="p-6 relative">
+    <h2 className="text-lg font-semibold mb-4">
+      User Management
+    </h2>
 
-      {/* HEADER */}
-      <h1 className="text-2xl font-semibold">Settings</h1>
-      <p className="text-gray-500 text-sm mb-6">
-        Manage system configuration and user access
-      </p>
+    {/* TABLE WRAPPER */}
+    <div className="border rounded-lg overflow-hidden pb-16">
+      <div className="overflow-x-auto">
+        <table className="w-full">
 
-      {/* Tabs */}
-      <div className="flex gap-6 border-b mb-6">
-        <span className="text-blue-600 border-b-2 border-blue-600 pb-2 flex items-center gap-2">
-          <User size={16} /> User Management
-        </span>
-        <span className="text-gray-500 flex items-center gap-2">
-          <ShieldCheck size={16} /> Roles & Permissions
-        </span>
-        <span className="text-gray-500 flex items-center gap-2">
-          <Settings size={16} /> System Settings
-        </span>
-      </div>
-
-      {/* CARD */}
-      <div className="bg-white border rounded-xl p-4 shadow-sm mt-4">
-
-        {/* Search + Add */}
-        <div className="flex justify-between items-center mb-4">
-          <input
-            type="text"
-            placeholder="Search by name or email"
-            className="border rounded-lg px-3 py-2 w-64 text-sm"
-            onChange={(e) => setSearch(e.target.value)}
-          />
-
-          <button
-            onClick={() => {
-              setEditingUserId(null);
-              setShowModal(true);
-            }}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm"
-          >
-            + Add User
-          </button>
-        </div>
-
-        {/* Table */}
-        <table className="w-full text-sm">
-          <thead className="text-gray-500 text-left border-b">
+          <thead className="bg-gray-100">
             <tr>
-              <th className="p-3">Name</th>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Status</th>
-              <th>Last Login</th>
-              <th>Actions</th>
+              <th className="p-3 text-left">Name</th>
+              <th className="p-3 text-left">Email</th>
+              <th className="p-3 text-center">Permission</th>
             </tr>
           </thead>
 
           <tbody>
-            {filteredUsers.map((user) => (
-              <tr key={user._id || user.id} className="border-t">
-                <td className="p-3">{user.fullName || user.name}</td>
-                <td>{user.email}</td>
+            {users.map((user, index) => (
+              <tr key={user._id} className="border-t">
+                <td className="p-3">{user.name}</td>
+                <td className="p-3">{user.email}</td>
 
-<td>
-  <span
-    className={`px-2 py-1 rounded text-xs font-medium ${
-      user.role === "Admin"
-        ? "bg-purple-100 text-purple-600"
-        : user.role === "Accounts Staff"
-        ? "bg-blue-100 text-blue-600"
-        : user.role === "Teacher"
-        ? "bg-green-100 text-green-600"
-        : user.role === "Super Admin"
-        ? "bg-red-100 text-red-600"
-        : "bg-gray-100 text-gray-600"
-    }`}
-  >
-    {user.role}
-  </span>
-</td>
-
-                <td>
-                  <span
-                    className={`px-2 py-1 rounded text-xs ${
-                      user.isActive
-                        ? "bg-green-100 text-green-600"
-                        : "bg-gray-100 text-gray-500"
-                    }`}
-                  >
-                    {user.isActive ? "Active" : "Inactive"}
-                  </span>
-                </td>
-
-                <td>
-                  {user.lastLogin || user.lastLoginAt
-                    ? new Date(
-                        user.lastLogin || user.lastLoginAt
-                      ).toLocaleString()
-                    : "—"}
-                </td>
-
-                <td className="flex gap-2 p-3">
-                  <button onClick={() => onEdit(user._id || user.id)}>
-                    <Pencil size={16} />
-                  </button>
-                  <button onClick={() => onDelete(user._id || user.id)}>
-                    <Trash2 size={16} />
-                  </button>
+                <td className="p-3 text-center">
+                  <PermissionToggle
+                    value={user.permission || "none"}
+                    disabled={loadingIndex === index}
+                    onChange={(val) =>
+                      handlePermissionChange(index, val)
+                    }
+                  />
                 </td>
               </tr>
             ))}
           </tbody>
+
         </table>
-
-        {/* Save button (optional for future bulk edit) */}
-        <div className="flex justify-end mt-4">
-          <button className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm">
-            Save Changes
-          </button>
-        </div>
       </div>
-
-      {/* MODAL */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-50">
-          <div className="bg-white p-6 rounded-xl w-[400px]">
-            <h2 className="text-lg font-semibold mb-4">
-              {editingUserId ? "Edit User" : "Add User"}
-            </h2>
-
-            <input
-              placeholder="Full Name"
-              className="w-full border p-2 mb-3 rounded"
-              value={form.fullName}
-              onChange={(e) =>
-                setForm({ ...form, fullName: e.target.value })
-              }
-            />
-
-            <input
-              placeholder="Email"
-              className="w-full border p-2 mb-3 rounded"
-              value={form.email}
-              onChange={(e) =>
-                setForm({ ...form, email: e.target.value })
-              }
-            />
-
-            <input
-              placeholder="Role"
-              className="w-full border p-2 mb-3 rounded"
-              value={form.role}
-              onChange={(e) =>
-                setForm({ ...form, role: e.target.value })
-              }
-            />
-
-            <input
-              type="password"
-              placeholder="Password"
-              className="w-full border p-2 mb-3 rounded"
-              value={form.password}
-              onChange={(e) =>
-                setForm({ ...form, password: e.target.value })
-              }
-            />
-
-            <div className="flex justify-between items-center mb-4">
-              <span>Status</span>
-              <button
-                onClick={() =>
-                  setForm({ ...form, isActive: !form.isActive })
-                }
-                className={`w-12 h-6 rounded-full ${
-                  form.isActive ? "bg-green-500" : "bg-gray-300"
-                }`}
-              />
-            </div>
-
-            <div className="flex justify-end gap-3">
-              <button onClick={() => setShowModal(false)}>Cancel</button>
-
-              <button
-                onClick={handleAddUser}
-                className="bg-blue-600 text-white px-4 py-2 rounded"
-              >
-                {editingUserId ? "Update" : "Add User"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
-  );
+
+    {/* 🔥 ABSOLUTE FOOTER (THIS IS THE FIX) */}
+    <div className="fixed bottom-0 left-0 w-full bg-white border-t px-6 py-3 flex justify-between items-center">
+
+      <span className="text-sm text-gray-500">
+        Changes are saved automatically
+      </span>
+
+      <button
+        onClick={handleSave}
+        disabled={saving}
+        className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-md text-sm disabled:opacity-50"
+      >
+        {saving ? "Saving..." : "Save Changes"}
+      </button>
+
+    </div>
+
+    {/* EMPTY STATE */}
+    {users.length === 0 && (
+      <div className="text-center p-4 text-gray-500">
+        No users found
+      </div>
+    )}
+  </div>
+);
 }
 
 export default UserManagement;

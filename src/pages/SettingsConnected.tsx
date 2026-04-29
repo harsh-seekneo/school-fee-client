@@ -85,8 +85,7 @@ export default function SettingsConnected() {
         {/* ================= USERS ================= */}
         {activeTab === "users" && (
           <section className="bg-white border rounded-2xl shadow-sm">
-            <div className="flex justify-between items-center px-5 py-4 border-b">
-              <h2 className="font-semibold text-gray-800">Users</h2>
+<div className="flex justify-between items-center px-5 py-4 border-b-[0.5px] border-gray-300">  <h2 className="font-semibold text-gray-800">Users</h2>
 
               {/* ✅ OPEN MODAL */}
               <button

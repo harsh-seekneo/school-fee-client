@@ -104,6 +104,7 @@ export default function AddUserModal({ onClose }: Props) {
             Add User
           </button>
         </div>
+        
       </div>
     </div>
   );
