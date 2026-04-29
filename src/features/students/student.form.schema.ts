@@ -5,7 +5,7 @@ const genderValues = ['MALE', 'FEMALE', 'OTHER'] as const
 export const studentFormSchema = z
   .object({
     fullName: z.string().trim().min(2, 'Student name is required'),
-    studentId: z.string().trim().min(2, 'Student ID is required'),
+    studentId: z.string().trim().optional(),
     admissionNumber: z.string().trim().min(2, 'Admission number is required'),
     rollNumber: z.string().trim().min(1, 'Roll number is required'),
     dateOfBirth: z.string().trim().min(1, 'Date of birth is required'),

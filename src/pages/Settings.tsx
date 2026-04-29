@@ -8,6 +8,8 @@ import UserManagement from '../components/settings/UserManagement';
 import RolesPermissions from '../components/settings/RolesPermissions';
 import SystemSettings from '../components/settings/SystemSettings';
 import DashboardLayout from '../components/layout/DashboardLayout';
+import { permissions } from '../features/auth/permissions';
+import { useCan } from '../features/auth/useCan';
 
 // --------------------------
 // Tab config
@@ -43,6 +45,17 @@ const TABS: Tab[] = [
 // --------------------------
 const Settings: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabKey>('users');
+  const canReadUsers = useCan(permissions.users.read);
+  const canReadPermissions = useCan(permissions.permissions.read);
+  const canReadSettings = useCan(permissions.settings.read);
+  const visibleTabs = TABS.filter((tab) => {
+    if (tab.key === 'users') return canReadUsers;
+    if (tab.key === 'roles') return canReadPermissions;
+    return canReadSettings;
+  });
+  const selectedTab = visibleTabs.some((tab) => tab.key === activeTab)
+    ? activeTab
+    : visibleTabs[0]?.key;
 
   return (
 
@@ -61,8 +74,8 @@ const Settings: React.FC = () => {
             role="tablist"
             aria-label="Settings sections"
           >
-            {TABS.map((tab) => {
-              const isActive = activeTab === tab.key;
+            {visibleTabs.map((tab) => {
+              const isActive = selectedTab === tab.key;
               return (
                 <button
                   key={tab.key}
@@ -94,9 +107,9 @@ const Settings: React.FC = () => {
             role="tabpanel"
             id="tabpanel-users"
             aria-labelledby="tab-users"
-            hidden={activeTab !== 'users'}
+            hidden={selectedTab !== 'users'}
           >
-            {activeTab === 'users' && <UserManagement />}
+            {selectedTab === 'users' && <UserManagement />}
           </div>
 
           {/* Roles & Permissions */}
@@ -104,9 +117,9 @@ const Settings: React.FC = () => {
             role="tabpanel"
             id="tabpanel-roles"
             aria-labelledby="tab-roles"
-            hidden={activeTab !== 'roles'}
+            hidden={selectedTab !== 'roles'}
           >
-            {activeTab === 'roles' && <RolesPermissions />}
+            {selectedTab === 'roles' && <RolesPermissions />}
           </div>
 
           {/* System Settings */}
@@ -114,9 +127,9 @@ const Settings: React.FC = () => {
             role="tabpanel"
             id="tabpanel-system"
             aria-labelledby="tab-system"
-            hidden={activeTab !== 'system'}
+            hidden={selectedTab !== 'system'}
           >
-            {activeTab === 'system' && <SystemSettings />}
+            {selectedTab === 'system' && <SystemSettings />}
           </div>
 
         </div>

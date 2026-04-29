@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import DashboardLayout from '../components/layout/DashboardLayout'
 import axiosInstance from '../services/axiosInstance'
+import { useNavigate } from 'react-router-dom'
 
 type DashboardPeriod = 'today' | 'thisMonth' | 'custom'
 type ChartGranularity = 'monthly' | 'weekly';
@@ -33,6 +34,7 @@ type PaymentSummary = {
   totalAllocatedAmount: number
   totalUnallocatedAmount: number
   totalTransactions: number
+  todayCollection: number 
 }
 
 type CollectionOverviewItem = {
@@ -104,6 +106,7 @@ const emptyDashboardData: DashboardViewData = {
     totalAllocatedAmount: 0,
     totalUnallocatedAmount: 0,
     totalTransactions: 0,
+    todayCollection: 0,
   },
   collectionOverview: [],
   recentTransactions: [],
@@ -157,6 +160,7 @@ function normalizeDashboardResponse(apiResponse: DashboardApiResponse | undefine
       totalAllocatedAmount: toNumber(payload.paymentSummary?.totalAllocatedAmount),
       totalUnallocatedAmount: toNumber(payload.paymentSummary?.totalUnallocatedAmount),
       totalTransactions: toNumber(payload.paymentSummary?.totalTransactions),
+      todayCollection: toNumber(payload.paymentSummary?.todayCollection),
     },
     collectionOverview: Array.isArray(payload.collectionOverview)
       ? payload.collectionOverview.map((item) => ({
@@ -428,6 +432,7 @@ export default function DashboardPage() {
   const [dashboardData, setDashboardData] = useState<DashboardViewData>(emptyDashboardData)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const navigate = useNavigate()
 
   const defaultCustomRange = getPresetRange('last7Days')
   const [showCustomFilter, setShowCustomFilter] = useState(false)
@@ -573,7 +578,7 @@ const handleClearCustomRange = () => {
       },
       {
         title: "Today's Collection",
-        value: formatCompactCurrency(paymentSummary.totalCollectedAmount),
+        value: formatCompactCurrency(paymentSummary.todayCollection),
         subtitle: `${paymentSummary.totalTransactions} transactions`,
         icon: <Banknote className="h-4 w-4 text-[#a855f7]" />,
         iconWrapperClassName: 'bg-[#f6efff]',
@@ -821,6 +826,7 @@ const handleClearCustomRange = () => {
               action={
                 <button
                   type="button"
+                  onClick={() => navigate('/fee-collection')}
                   className="inline-flex items-center gap-1 text-[11px] font-medium text-[#5b7be7] transition hover:text-[#2f66e0]"
                 >
                   View All

@@ -45,10 +45,14 @@ export async function createStudent(payload: StudentCreatePayload) {
   return response.data
 }
 
+export async function fetchNextStudentId(): Promise<string> {
+  const response = await axiosInstance.get('/students/next-id')
+  return response.data?.data?.studentId || ''
+}
+
 export function mapStudentFormToPayload(values: StudentFormValues): StudentCreatePayload {
   return {
     fullName: values.fullName.trim(),
-    studentId: values.studentId.trim(),
     admissionNumber: values.admissionNumber.trim(),
     rollNumber: values.rollNumber.trim(),
     dateOfBirth: values.dateOfBirth,

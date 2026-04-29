@@ -5,10 +5,10 @@
 // --------------------------
 // 🔐 Permissions
 // --------------------------
-export type PermissionRole = 'ADMIN' | 'ACCOUNTS' |  'STAFF';
+export type PermissionRole = 'ADMIN' | 'ACCOUNTANT' | 'STAFF';
 
 export type FeeStructureAccess = 'none' | 'full';
-export type StudentManagementAccess = 'none' | 'full';
+export type StudentManagementAccess = 'none' | 'view' | 'full';
 export type FeeCollectionAccess = 'none' | 'full';
 export type ReportsAccess = 'none' | 'view' | 'full';
 

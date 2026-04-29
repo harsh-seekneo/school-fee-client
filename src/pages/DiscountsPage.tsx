@@ -11,6 +11,8 @@ import { useDeleteDiscount, useDiscountFilters, useDiscountList } from '../featu
 import type { DiscountType } from '../features/discount/enums';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import { useCurrentSession } from '../features/discount/useStudentsAndClasses';
+import { permissions } from '../features/auth/permissions';
+import { useCan } from '../features/auth/useCan';
 
 
 // ─── Pagination Controls ──────────────────────────────────────────
@@ -70,6 +72,9 @@ function Pagination({ page, totalPages, total, limit, onPageChange }: Pagination
 
 const ExtraButtons = () => {
     const navigate = useNavigate();
+    const canApply = useCan(permissions.discounts.apply);
+
+    if (!canApply) return null;
 
     return (
         <button
@@ -85,6 +90,8 @@ const ExtraButtons = () => {
 // ─── Main Page ────────────────────────────────────────────────────
 export default function DiscountsPage() {
   const navigate = useNavigate();
+  const canUpdate = useCan(permissions.discounts.update);
+  const canDelete = useCan(permissions.discounts.delete);
 
   const { session } = useCurrentSession();
   const sessionId = session?._id ?? '';
@@ -221,6 +228,8 @@ export default function DiscountsPage() {
               onDelete={handleDelete}
               isDeleting={deleteMutation.isPending}
               deletingId={deletingId}
+              canUpdate={canUpdate}
+              canDelete={canDelete}
             />
 
             <Pagination

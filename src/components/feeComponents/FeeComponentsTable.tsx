@@ -21,6 +21,9 @@ type Props = {
   onCreate: () => void
   isLoading?: boolean
   isDeleting?: boolean
+  canCreate?: boolean
+  canUpdate?: boolean
+  canDelete?: boolean
 }
 
 function formatCurrency(amount: number) {
@@ -59,6 +62,9 @@ export function FeeComponentsTable({
   onCreate,
   isLoading = false,
   isDeleting = false,
+  canCreate = false,
+  canUpdate = false,
+  canDelete = false,
 }: Props) {
   const canPrevious = query.page > 1
   const canNext = query.page < totalPages
@@ -150,24 +156,28 @@ export function FeeComponentsTable({
                         <Eye className="h-4 w-4" />
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => onEdit(item._id)}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-black/10 text-blue-600 transition hover:bg-blue-50"
-                        aria-label="Edit component"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
+                      {canUpdate && (
+                        <button
+                          type="button"
+                          onClick={() => onEdit(item._id)}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-black/10 text-blue-600 transition hover:bg-blue-50"
+                          aria-label="Edit component"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                      )}
 
-                      <button
-                        type="button"
-                        onClick={() => onDelete(item._id)}
-                        disabled={isDeleting}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-black/10 text-red-600 transition hover:bg-red-50 disabled:opacity-50"
-                        aria-label="Delete component"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      {canDelete && (
+                        <button
+                          type="button"
+                          onClick={() => onDelete(item._id)}
+                          disabled={isDeleting}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-black/10 text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                          aria-label="Delete component"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -182,13 +192,15 @@ export function FeeComponentsTable({
                     <p className="text-sm text-slate-500">
                       Create your first fee component to start building fee structures.
                     </p>
-                    <button
-                      type="button"
-                      onClick={onCreate}
-                      className="inline-flex h-10 items-center justify-center rounded-xl bg-blue-600 px-4 text-sm font-medium text-white transition hover:bg-blue-700"
-                    >
-                      Add Component
-                    </button>
+                    {canCreate && (
+                      <button
+                        type="button"
+                        onClick={onCreate}
+                        className="inline-flex h-10 items-center justify-center rounded-xl bg-blue-600 px-4 text-sm font-medium text-white transition hover:bg-blue-700"
+                      >
+                        Add Component
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>

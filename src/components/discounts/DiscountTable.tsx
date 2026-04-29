@@ -77,6 +77,8 @@ interface DiscountTableProps {
   onDelete: (discount: IDiscount) => void;
   isDeleting: boolean;
   deletingId: string | null;
+  canUpdate?: boolean;
+  canDelete?: boolean;
 }
 
 // ─── Component ────────────────────────────────────────────────────
@@ -87,6 +89,8 @@ export default function DiscountTable({
   onDelete,
   isDeleting,
   deletingId,
+  canUpdate = false,
+  canDelete = false,
 }: DiscountTableProps) {
   if (discounts.length === 0) {
     return (
@@ -172,22 +176,26 @@ export default function DiscountTable({
                       <Eye size={16} />
                     </button>
 
-                    <button
-                      onClick={() => onEdit(discount)}
-                      className="text-gray-400 hover:text-blue-500 transition-colors"
-                      title="Edit"
-                    >
-                      <Pencil size={16} />
-                    </button>
+                    {canUpdate && (
+                      <button
+                        onClick={() => onEdit(discount)}
+                        className="text-gray-400 hover:text-blue-500 transition-colors"
+                        title="Edit"
+                      >
+                        <Pencil size={16} />
+                      </button>
+                    )}
 
-                    <button
-                      onClick={() => onDelete(discount)}
-                      className="text-gray-400 hover:text-red-500 transition-colors"
-                      title="Delete"
-                      disabled={isDeleting}
-                    >
-                      <Trash2 size={16} />
-                    </button>
+                    {canDelete && (
+                      <button
+                        onClick={() => onDelete(discount)}
+                        className="text-gray-400 hover:text-red-500 transition-colors"
+                        title="Delete"
+                        disabled={isDeleting}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>

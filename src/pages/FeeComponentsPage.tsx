@@ -2,9 +2,14 @@ import { useNavigate } from 'react-router-dom'
 import { FeeComponentsTable } from '../components/feeComponents/FeeComponentsTable'
 import { useFeeComponents } from '../features/feeStructure/useFeeComponents'
 import DashboardLayout from '../components/layout/DashboardLayout'
+import { permissions } from '../features/auth/permissions'
+import { useCan } from '../features/auth/useCan'
 
 export default function FeeComponentsPage() {
   const navigate = useNavigate()
+  const canCreate = useCan(permissions.feeComponents.create)
+  const canUpdate = useCan(permissions.feeComponents.update)
+  const canDelete = useCan(permissions.feeComponents.delete)
 
   const {
     items,
@@ -46,13 +51,14 @@ const ExtraButtons = () => {
         View  Fee Structures
       </button>
 
-      {/* Add Component Button */}
-      <button
-        onClick={()=>navigate('/fee-components/new')}
-        className="flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg shadow-md hover:bg-blue-700 active:scale-95 transition duration-200"
-      >
-        + Add Component
-      </button>
+      {canCreate && (
+        <button
+          onClick={()=>navigate('/fee-components/new')}
+          className="flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg shadow-md hover:bg-blue-700 active:scale-95 transition duration-200"
+        >
+          + Add Component
+        </button>
+      )}
     </div>
   );
 };
@@ -81,6 +87,9 @@ const ExtraButtons = () => {
         onCreate={() => navigate('/fee-components/new')}
         isLoading={isLoading}
         isDeleting={isDeleting}
+        canCreate={canCreate}
+        canUpdate={canUpdate}
+        canDelete={canDelete}
       />
     </div>
     </DashboardLayout>

@@ -55,9 +55,10 @@ export const patchSchoolSettings = async (
 // --------------------------
 export const getPermissions = async (): Promise<RolePermission[]> => {
   const res = await axiosInstance.get<
-    ApiResponse<{ role: string; roleId: string; permissions: RolePermission[] }>
+    ApiResponse<RolePermission[] | { role: string; roleId: string; permissions: RolePermission[] }>
   >('/settings/permissions');
-  return res.data.data.permissions;
+  const payload = res.data.data;
+  return Array.isArray(payload) ? payload : payload.permissions;
 };
 
 // --------------------------

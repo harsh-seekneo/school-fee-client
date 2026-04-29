@@ -8,6 +8,8 @@ type StudentsTableProps = {
   pagination: StudentsPagination
   onPageChange: (page: number) => void
   onDelete: (student: StudentListItem) => void
+  canUpdate?: boolean
+  canDelete?: boolean
 }
 
 function getFeeStatusClasses(status: StudentListItem['feeStatus']) {
@@ -31,6 +33,8 @@ export default function StudentsTable({
   pagination,
   onPageChange,
   onDelete,
+  canUpdate = false,
+  canDelete = false,
 }: StudentsTableProps) {
   return (
     <div className="overflow-hidden rounded-[14px] border border-[#e6e8ee] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
@@ -78,22 +82,26 @@ export default function StudentsTable({
                         <Eye className="h-4 w-4" />
                       </Link>
 
-                      <Link
-                        to={`/students/${student.id}/edit`}
-                        className="transition hover:text-[#111827]"
-                        title="Edit Student"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Link>
+                      {canUpdate && (
+                        <Link
+                          to={`/students/${student.id}/edit`}
+                          className="transition hover:text-[#111827]"
+                          title="Edit Student"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Link>
+                      )}
 
-                      <button
-                        type="button"
-                        onClick={() => onDelete(student)}
-                        className="transition hover:text-[#dc2626]"
-                        title="Delete Student"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      {canDelete && (
+                        <button
+                          type="button"
+                          onClick={() => onDelete(student)}
+                          className="transition hover:text-[#dc2626]"
+                          title="Delete Student"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

@@ -81,14 +81,9 @@ export type FeeComponentFormValues = {
 }
 
 export type CreateFeeComponentPayload = {
-  code: string
   name: string
-  description: string
-  category: FeeComponentCategory
-  recurrenceType: FeeComponentRecurrenceType
   defaultAmount: number
-  isOptional: boolean
-  isActive: boolean
+  description: string
 }
 
 export type UpdateFeeComponentPayload = Partial<CreateFeeComponentPayload>

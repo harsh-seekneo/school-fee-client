@@ -79,7 +79,7 @@ export type GenderOption = 'MALE' | 'FEMALE' | 'OTHER'
 
 export type StudentCreatePayload = {
   fullName: string
-  studentId: string
+  studentId?: string
   admissionNumber: string
   rollNumber: string
   dateOfBirth: string

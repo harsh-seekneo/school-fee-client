@@ -15,41 +15,26 @@ import type {
 // ─── API Request Payloads ─────────────────────────────────────────
 
 export interface CreateDiscountPayload {
-  name: string;
-  code: string;
-  academicSessionId: string;
-  targetType: DiscountTargetType;
-  classId?: string | null;
-  studentId?: string | null;
-  scopeType: DiscountScopeType;
-  feeComponentId?: string | null;
-  discountType: DiscountType;
-  value: number;
-  maxDiscountAmount?: number | null;
-  priority?: number;
-  startDate: string;
-  endDate: string;
-  isActive?: boolean;
-  status?: DiscountStatus;
+  name: string
+  academicSessionId: string
+  targetType: 'CLASS' | 'STUDENT'
+  classId: string | null
+  studentId: string | null
+  scopeType: 'FULL_ASSIGNMENT'
+  discountType: 'FLAT' | 'PERCENTAGE'
+  value: number
+  isActive: boolean
+  status: string
+  remark?: string
 }
 
 export interface UpdateDiscountPayload {
-  name?: string;
-  code?: string;
-  academicSessionId?: string;
-  targetType?: DiscountTargetType;
-  classId?: string | null;
-  studentId?: string | null;
-  scopeType?: DiscountScopeType;
-  feeComponentId?: string | null;
-  discountType?: DiscountType;
-  value?: number;
-  maxDiscountAmount?: number | null;
-  priority?: number;
-  startDate?: string;
-  endDate?: string;
-  isActive?: boolean;
-  status?: DiscountStatus;
+  name?: string
+  discountType?: 'FLAT' | 'PERCENTAGE'
+  value?: number
+  isActive?: boolean
+  status?: string
+  remark?: string
 }
 
 export interface ApplyDiscountPayload {
@@ -110,13 +95,10 @@ export interface WizardStep1State {
 }
 
 export interface WizardStep2State {
-  name: string;
-  code: string;
-  discountType: DiscountType;
-  value: number;
-  remark: string;
-  startDate: string;
-  endDate: string;
+  name: string
+  discountType: 'FLAT' | 'PERCENTAGE'
+  value: number
+  remark: string
 }
 
 export interface WizardFormState {

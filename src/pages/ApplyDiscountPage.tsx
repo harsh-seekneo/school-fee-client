@@ -422,9 +422,7 @@ interface Step2Props {
 function Step2DiscountDetails({ data, onChange }: Step2Props) {
   return (
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-6">
-      <h2 className="text-base font-semibold text-gray-900">
-        Discount Details
-      </h2>
+      <h2 className="text-base font-semibold text-gray-900">Discount Details</h2>
 
       {/* Discount Name */}
       <div className="space-y-1.5">
@@ -440,23 +438,7 @@ function Step2DiscountDetails({ data, onChange }: Step2Props) {
         />
       </div>
 
-      {/* Discount Code */}
-      <div className="space-y-1.5">
-        <label className="text-sm font-medium text-gray-700">
-          Discount Code <span className="text-red-500">*</span>
-        </label>
-        <input
-          type="text"
-          placeholder="e.g., MERIT2026, SIBLING-DISC"
-          value={data.code}
-          onChange={(e) =>
-            onChange({ ...data, code: e.target.value.toUpperCase() })
-          }
-          className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm text-gray-700 placeholder:text-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent uppercase"
-        />
-      </div>
-
-      {/* Discount Type toggle */}
+      {/* Discount Type */}
       <div className="space-y-1.5">
         <label className="text-sm font-medium text-gray-700">
           Discount Type <span className="text-red-500">*</span>
@@ -471,10 +453,8 @@ function Step2DiscountDetails({ data, onChange }: Step2Props) {
                 : "border-gray-200 text-gray-500 hover:border-gray-300"
             }`}
           >
-            <span>₹</span>
-            Fixed Amount (₹)
+            <span>₹</span> Fixed Amount (₹)
           </button>
-
           <button
             type="button"
             onClick={() => onChange({ ...data, discountType: "PERCENTAGE" })}
@@ -484,8 +464,7 @@ function Step2DiscountDetails({ data, onChange }: Step2Props) {
                 : "border-gray-200 text-gray-500 hover:border-gray-300"
             }`}
           >
-            <span>%</span>
-            Percentage (%)
+            <span>%</span> Percentage (%)
           </button>
         </div>
       </div>
@@ -514,39 +493,11 @@ function Step2DiscountDetails({ data, onChange }: Step2Props) {
         </div>
       </div>
 
-      {/* Date range */}
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium text-gray-700">
-            Start Date <span className="text-red-500">*</span>
-          </label>
-          <input
-            type="date"
-            value={data.startDate}
-            onChange={(e) => onChange({ ...data, startDate: e.target.value })}
-            className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
-        </div>
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium text-gray-700">
-            End Date <span className="text-red-500">*</span>
-          </label>
-          <input
-            type="date"
-            value={data.endDate}
-            onChange={(e) => onChange({ ...data, endDate: e.target.value })}
-            className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
-        </div>
-      </div>
-
       {/* Remark */}
       <div className="space-y-1.5">
         <label className="text-sm font-medium text-gray-700">
           Remark{" "}
-          <span className="text-gray-400 font-normal">
-            (Optional but recommended)
-          </span>
+          <span className="text-gray-400 font-normal">(Optional)</span>
         </label>
         <textarea
           rows={4}
@@ -615,10 +566,7 @@ function Step3Preview({ step1, step2, classes, students }: Step3Props) {
           <span className="text-sm font-semibold text-gray-900">{step2.name || '—'}</span>
         </div>
 
-        <div className="flex items-center justify-between py-3">
-          <span className="text-sm text-gray-500">Discount Code:</span>
-          <span className="text-sm font-semibold text-gray-900">{step2.code || '—'}</span>
-        </div>
+        
 
         <div className="flex items-center justify-between py-3">
           <span className="text-sm text-gray-500">Applied To:</span>
@@ -698,19 +646,12 @@ function validateStep1(step1: WizardStep1State): string | null {
 }
 
 function validateStep2(step2: WizardStep2State): string | null {
-  if (!step2.name.trim()) return "Discount name is required";
-  if (!step2.code.trim()) return "Discount code is required";
-  if (!step2.value || step2.value <= 0)
-    return "Discount value must be greater than 0";
-  if (step2.discountType === "PERCENTAGE" && step2.value > 100) {
-    return "Percentage cannot exceed 100";
+  if (!step2.name.trim()) return 'Discount name is required'
+  if (!step2.value || step2.value <= 0) return 'Discount value must be greater than 0'
+  if (step2.discountType === 'PERCENTAGE' && step2.value > 100) {
+    return 'Percentage cannot exceed 100'
   }
-  if (!step2.startDate) return "Start date is required";
-  if (!step2.endDate) return "End date is required";
-  if (new Date(step2.endDate) < new Date(step2.startDate)) {
-    return "End date must be after start date";
-  }
-  return null;
+  return null
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -727,14 +668,12 @@ function getInitialState(prefill?: WizardFormState): WizardFormState {
     },
     step2: {
       name: '',
-      code: '',
       discountType: 'PERCENTAGE',
       value: 0,
       remark: '',
-      startDate: '',
-      endDate: '',
+      // code, startDate, endDate gone
     },
-  };
+  }
 }
 
 interface ApplyDiscountPageProps {
@@ -821,72 +760,65 @@ export default function ApplyDiscountPage({
 
   // ── Final Submit ──
  async function handleApply() {
-    setError(null);
+  setError(null)
 
-    if (!sessionId) {
-      setError('Academic session not found. Please refresh the page.');
-      return;
-    }
-
-    try {
-      if (isEditMode && discountId) {
-        // ✅ EDIT MODE — PATCH call, no apply needed
-        await updateDiscount(discountId, {
-          name: form.step2.name.trim(),
-          code: form.step2.code.trim().toUpperCase(),
-          discountType: form.step2.discountType,
-          value: form.step2.value,
-          startDate: new Date(form.step2.startDate).toISOString(),
-          endDate: new Date(form.step2.endDate).toISOString(),
-          isActive: true,
-          status: 'ACTIVE',
-          ...(form.step2.remark ? { remark: form.step2.remark.trim() } : {}),
-        });
-
-      } else {
-        // ✅ CREATE MODE — existing logic same
-        const created = await createDiscountMutation.mutateAsync({
-          name: form.step2.name.trim(),
-          code: form.step2.code.trim().toUpperCase(),
-          academicSessionId: sessionId,
-          targetType: form.step1.targetMode,
-          classId: form.step1.targetMode === 'CLASS' ? form.step1.classId : null,
-          studentId:
-            form.step1.targetMode === 'STUDENT' && form.step1.studentIds.length === 1
-              ? form.step1.studentIds[0]
-              : null,
-          scopeType: 'FULL_ASSIGNMENT',
-          discountType: form.step2.discountType,
-          value: form.step2.value,
-          startDate: new Date(form.step2.startDate).toISOString(),
-          endDate: new Date(form.step2.endDate).toISOString(),
-          isActive: true,
-          status: 'ACTIVE',
-        });
-
-        const studentIds =
-          form.step1.targetMode === 'STUDENT' ? form.step1.studentIds : [];
-
-        for (const studentId of studentIds) {
-          const assignment = await fetchAssignmentByStudentId(studentId, sessionId);
-          if (!assignment) continue;
-
-          await applyDiscountMutation.mutateAsync({
-            assignmentId: assignment._id,
-            discountId: created._id,
-            remarks: form.step2.remark.trim(),
-          });
-        }
-      }
-
-      goBack();
-
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Something went wrong. Please try again.'
-      );
-    }
+  if (!sessionId) {
+    setError('Academic session not found. Please refresh the page.')
+    return
   }
+
+  try {
+    if (isEditMode && discountId) {
+      // EDIT MODE — code/dates backend manage karega
+      await updateDiscount(discountId, {
+        name: form.step2.name.trim(),
+        discountType: form.step2.discountType,
+        value: form.step2.value,
+        isActive: true,
+        status: 'ACTIVE',
+        ...(form.step2.remark ? { remark: form.step2.remark.trim() } : {}),
+      })
+    } else {
+      // CREATE MODE — code/dates backend se auto aayenge
+      const created = await createDiscountMutation.mutateAsync({
+        name: form.step2.name.trim(),
+        academicSessionId: sessionId,
+        targetType: form.step1.targetMode,
+        classId: form.step1.targetMode === 'CLASS' ? form.step1.classId : null,
+        studentId:
+          form.step1.targetMode === 'STUDENT' && form.step1.studentIds.length === 1
+            ? form.step1.studentIds[0]
+            : null,
+        scopeType: 'FULL_ASSIGNMENT',
+        discountType: form.step2.discountType,
+        value: form.step2.value,
+        isActive: true,
+        status: 'ACTIVE',
+        // code, startDate, endDate — backend generates
+      })
+
+      const studentIds =
+        form.step1.targetMode === 'STUDENT' ? form.step1.studentIds : []
+
+      for (const studentId of studentIds) {
+        const assignment = await fetchAssignmentByStudentId(studentId, sessionId)
+        if (!assignment) continue
+
+        await applyDiscountMutation.mutateAsync({
+          assignmentId: assignment._id,
+          discountId: created._id,
+          remarks: form.step2.remark.trim(),
+        })
+      }
+    }
+
+    goBack()
+  } catch (err) {
+    setError(
+      err instanceof Error ? err.message : 'Something went wrong. Please try again.'
+    )
+  }
+}
 
   // ── Render ──
   return (

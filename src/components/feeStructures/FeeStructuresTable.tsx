@@ -17,6 +17,9 @@ type Props = {
   onCreate: () => void;
   isLoading?: boolean;
   isDeleting?: boolean;
+  canCreate?: boolean;
+  canUpdate?: boolean;
+  canDelete?: boolean;
 };
 
 function formatCurrency(amount: number) {
@@ -40,6 +43,9 @@ export function FeeStructuresTable({
   onCreate,
   isLoading = false,
   isDeleting = false,
+  canCreate = false,
+  canUpdate = false,
+  canDelete = false,
 }: Props) {
   const canPrevious = query.page > 1;
   const canNext = query.page < totalPages;
@@ -135,24 +141,28 @@ export function FeeStructuresTable({
                           <Eye className="h-4 w-4" />
                         </button>
 
-                        <button
-                          type="button"
-                          onClick={() => onEdit(item._id)}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-black/10 text-blue-600 transition hover:bg-blue-50"
-                          aria-label="Edit fee structure"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </button>
+                        {canUpdate && (
+                          <button
+                            type="button"
+                            onClick={() => onEdit(item._id)}
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-black/10 text-blue-600 transition hover:bg-blue-50"
+                            aria-label="Edit fee structure"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                        )}
 
-                        <button
-                          type="button"
-                          onClick={() => onDelete(item._id)}
-                          disabled={isDeleting}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-black/10 text-red-600 transition hover:bg-red-50 disabled:opacity-50"
-                          aria-label="Delete fee structure"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={() => onDelete(item._id)}
+                            disabled={isDeleting}
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-black/10 text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                            aria-label="Delete fee structure"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -168,13 +178,15 @@ export function FeeStructuresTable({
                     <p className="text-sm text-slate-500 ">
                       Create your first fee structure for a class.
                     </p>
-                    <button
-                      type="button"
-                      onClick={onCreate}
-                      className="inline-flex h-10 items-center justify-center rounded-xl bg-blue-600 px-4 text-sm font-medium text-white transition hover:bg-blue-700"
-                    >
-                      Create Fee Structure
-                    </button>
+                    {canCreate && (
+                      <button
+                        type="button"
+                        onClick={onCreate}
+                        className="inline-flex h-10 items-center justify-center rounded-xl bg-blue-600 px-4 text-sm font-medium text-white transition hover:bg-blue-700"
+                      >
+                        Create Fee Structure
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>

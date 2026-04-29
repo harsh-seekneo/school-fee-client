@@ -6,6 +6,8 @@ import StudentsTable from '../components/student/StudentsTable'
 import { deleteStudent } from '../features/students/student.api'
 import { useStudentsList } from '../features/students/useStudentsList'
 import type { StudentListItem } from '../features/students/student.types'
+import { permissions } from '../features/auth/permissions'
+import { useCan } from '../features/auth/useCan'
 
 function StudentsErrorState({ onRetry }: { onRetry: () => void }) {
   return (
@@ -29,11 +31,13 @@ function StudentsErrorState({ onRetry }: { onRetry: () => void }) {
 type ExtraButtonsProps = {
   onExport: () => void;
   onAddStudent: () => void;
+  canCreate: boolean;
 };
 
 const ExtraButtons: React.FC<ExtraButtonsProps> = ({
   onExport,
   onAddStudent,
+  canCreate,
 }) => {
   return (
     <div className="flex items-center gap-3">
@@ -45,13 +49,14 @@ const ExtraButtons: React.FC<ExtraButtonsProps> = ({
         Export Data
       </button>
 
-      {/* Add Student Button */}
-      <button
-        onClick={onAddStudent}
-        className="flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg shadow-md hover:bg-blue-700 active:scale-95 transition duration-200"
-      >
-        + Add Student
-      </button>
+      {canCreate && (
+        <button
+          onClick={onAddStudent}
+          className="flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg shadow-md hover:bg-blue-700 active:scale-95 transition duration-200"
+        >
+          + Add Student
+        </button>
+      )}
     </div>
   );
 };
@@ -70,6 +75,9 @@ export default function StudentsListPage() {
   } = useStudentsList()
 
   const navigate = useNavigate();
+  const canCreate = useCan(permissions.students.create)
+  const canUpdate = useCan(permissions.students.update)
+  const canDelete = useCan(permissions.students.delete)
 
   const handleFilterChange = (patch: Partial<typeof filters>) => {
     setFilters((previous) => ({
@@ -146,6 +154,7 @@ export default function StudentsListPage() {
     <DashboardLayout title="Students" subtitle="Manage your school's student records" ExtraButtons={ <ExtraButtons
       onExport={handleExport}
       onAddStudent={handleAddStudent}
+      canCreate={canCreate}
     />}>
       
         <div className="space-y-5">
@@ -166,6 +175,8 @@ export default function StudentsListPage() {
             pagination={pagination}
             onPageChange={handlePageChange}
             onDelete={(student) => void handleDeleteStudent(student)}
+            canUpdate={canUpdate}
+            canDelete={canDelete}
           />
            )}
         </div>

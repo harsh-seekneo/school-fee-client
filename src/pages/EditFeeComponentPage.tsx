@@ -23,20 +23,15 @@ export function EditFeeComponentPage() {
       },
     })
 
-  useEffect(() => {
-    if (initialData) {
-      form.reset({
-        code: initialData.code,
-        name: initialData.name,
-        description: initialData.description ?? '',
-        category: initialData.category,
-        recurrenceType: initialData.recurrenceType,
-        defaultAmount: String(initialData.defaultAmount),
-        isOptional: initialData.isOptional,
-        isActive: initialData.isActive,
-      })
-    }
-  }, [form, initialData])
+ useEffect(() => {
+  if (initialData) {
+    form.reset({
+      name: initialData.name,
+      defaultAmount: String(initialData.defaultAmount),
+      description: initialData.description ?? '',
+    })
+  }
+}, [form, initialData])
 
 
 

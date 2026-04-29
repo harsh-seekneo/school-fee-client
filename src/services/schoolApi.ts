@@ -13,6 +13,7 @@ export type AuthUser = {
   email: string
   role: string
   name: string
+  permissions: string[]
 }
 
 export type AuthPayload = {
@@ -282,12 +283,17 @@ const titleFromName = (value: string) => {
 }
 
 const normalizeAuthUser = (value: unknown): AuthUser | null => {
-  const record = extractResource(value)
+  const resource = extractResource(value)
+  const record = pickNestedRecord(resource, ['user']) || resource
   if (!record) {
     return null
   }
 
   const roleRecord = pickNestedRecord(record, ['role'])
+  const permissionsValue = record.permissions ?? roleRecord?.permissions
+  const permissions = Array.isArray(permissionsValue)
+    ? permissionsValue.filter((item): item is string => typeof item === 'string')
+    : []
   const name =
     pickString(record, ['name', 'fullName', 'username']) ||
     `${pickString(record, ['firstName'])} ${pickString(record, ['lastName'])}`.trim() ||
@@ -301,6 +307,7 @@ const normalizeAuthUser = (value: unknown): AuthUser | null => {
       pickString(roleRecord, ['name', 'roleName']) ||
       'user',
     name,
+    permissions,
   }
 }
 

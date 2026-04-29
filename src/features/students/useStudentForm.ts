@@ -6,6 +6,7 @@ import {
   createStudent,
   updateStudent,
   fetchAcademicSessionOptions,
+  fetchNextStudentId,
   fetchStudentClassOptions,
   mapStudentFormToPayload,
 } from './student.form.api'
@@ -36,6 +37,8 @@ export type UseStudentFormReturn = {
   sessionOptions: AcademicSessionOption[]
   classesLoading: boolean
   sessionsLoading: boolean
+  generatedStudentId: string
+  generatedStudentIdLoading: boolean
   submitForm: (values: StudentFormValues) => Promise<void>
   refreshClasses: (academicSessionId?: string) => Promise<void>
   mode: 'create' | 'edit'
@@ -51,6 +54,8 @@ export function useStudentForm({
   const [sessionOptions, setSessionOptions] = useState<AcademicSessionOption[]>([])
   const [classesLoading, setClassesLoading] = useState(false)
   const [sessionsLoading, setSessionsLoading] = useState(false)
+  const [generatedStudentId, setGeneratedStudentId] = useState('')
+  const [generatedStudentIdLoading, setGeneratedStudentIdLoading] = useState(false)
 
   const mergedDefaultValues = useMemo<StudentFormValues>(
     () => ({
@@ -113,6 +118,27 @@ export function useStudentForm({
     }
   }, [transportOpted, form])
 
+  const refreshGeneratedStudentId = async () => {
+    if (mode !== 'create') return
+
+    try {
+      setGeneratedStudentIdLoading(true)
+      const nextStudentId = await fetchNextStudentId()
+      setGeneratedStudentId(nextStudentId)
+      form.setValue('studentId', nextStudentId)
+    } catch (error) {
+      console.error('Failed to fetch next student ID:', error)
+      setGeneratedStudentId('')
+      form.setValue('studentId', '')
+    } finally {
+      setGeneratedStudentIdLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    void refreshGeneratedStudentId()
+  }, [mode])
+
   const submitForm = async (values: StudentFormValues) => {
     try {
       const payload = mapStudentFormToPayload(values)
@@ -128,6 +154,7 @@ export function useStudentForm({
         await createStudent(payload)
         toast.success('Student created successfully')
         form.reset(defaultStudentFormValues)
+        await refreshGeneratedStudentId()
       }
 
       onSuccess?.()
@@ -154,6 +181,8 @@ export function useStudentForm({
     sessionOptions,
     classesLoading,
     sessionsLoading,
+    generatedStudentId,
+    generatedStudentIdLoading,
     submitForm,
     refreshClasses,
     mode,

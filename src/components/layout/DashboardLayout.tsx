@@ -1,18 +1,19 @@
-import { Bell, Menu, Search, LogOut, ChevronDown } from 'lucide-react'
+import { Bell, ChevronDown, LogOut, Menu, Search } from 'lucide-react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { type ReactNode, useState, useRef, useEffect } from 'react'
 import { useAppDispatch, useAppSelector } from '../../app/hooks'
 import { logoutUser } from '../../features/auth/authSlice'
+import { permissions } from '../../features/auth/permissions'
 import { getAvatarInitials } from '../../services/schoolApi'
 
 const navItems = [
-  { label: 'Dashboard', path: '/dashboard', icon: '◫' },
-  { label: 'Students', path: '/students', icon: '◌' },
-  { label: 'Fee Structure', path: '/fee-components', icon: '₹' },
-  { label: 'Fee Collection', path: '/fee-collection', icon: '◔' },
-  { label: 'Reports', path: '/reports', icon: '◈' },
-  { label: 'Discounts', path: '/discounts', icon: '◈' },
-  { label: 'Settings', path: '/settings', icon: '⚙' },
+  { label: 'Dashboard', path: '/dashboard', icon: 'D', permission: permissions.reports.read },
+  { label: 'Students', path: '/students', icon: 'S', permission: permissions.students.read },
+  { label: 'Fee Structure', path: '/fee-components', icon: 'F', permission: permissions.feeComponents.read },
+  { label: 'Fee Collection', path: '/fee-collection', icon: 'P', permission: permissions.payments.create },
+  { label: 'Reports', path: '/reports', icon: 'R', permission: permissions.reports.read },
+  { label: 'Discounts', path: '/discounts', icon: 'D', permission: permissions.discounts.read },
+  { label: 'Settings', path: '/settings', icon: 'G', permission: permissions.settings.read },
 ]
 
 export default function DashboardLayout({
@@ -32,17 +33,22 @@ export default function DashboardLayout({
 
   const dispatch = useAppDispatch()
   const user = useAppSelector((state) => state.auth.user)
-  const userName = user?.name || 'Admin User'
-  const userEmail = user?.email || 'admin@school.com'
-  const initials = getAvatarInitials(userName || userEmail) || 'AU'
+  const userName = user?.name || 'User'
+  const userEmail = user?.email || ''
+  const userRole = user?.role || 'User'
+  const userPermissions = user?.permissions ?? []
+  const initials = getAvatarInitials(userName || userEmail) || 'U'
+  const visibleNavItems = navItems.filter(
+    (item) => userPermissions.includes('*') || userPermissions.includes(item.permission),
+  )
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
         setProfileOpen(false)
       }
     }
+
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
@@ -50,8 +56,6 @@ export default function DashboardLayout({
   return (
     <div className="h-screen overflow-hidden bg-[#f7f7f8] text-[#111827]">
       <div className="grid h-full grid-cols-1 lg:grid-cols-[220px_1fr]">
-
-        {/* ── Sidebar ── */}
         <aside
           className={`fixed inset-y-0 left-0 z-40 w-[220px] border-r border-[#e6e8ee] bg-[#fbfbfc] transition-transform duration-300 lg:static lg:translate-x-0 ${
             open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
@@ -62,7 +66,7 @@ export default function DashboardLayout({
               SchoolFee Admin
             </div>
             <nav className="flex-1 space-y-1 px-3 py-4">
-              {navItems.map((item) => (
+              {visibleNavItems.map((item) => (
                 <NavLink
                   key={item.path}
                   to={item.path}
@@ -85,7 +89,6 @@ export default function DashboardLayout({
           </div>
         </aside>
 
-        {/* ── Sidebar Backdrop ── */}
         {open && (
           <div
             className="fixed inset-0 z-30 bg-black/20 lg:hidden"
@@ -93,13 +96,8 @@ export default function DashboardLayout({
           />
         )}
 
-        {/* ── Main Content ── */}
         <div className="grid min-h-0 grid-rows-[64px_1fr]">
-
-          {/* ── Header ── */}
           <header className="sticky top-0 z-20 flex h-[64px] items-center justify-between border-b border-[#e6e8ee] bg-[#fbfbfc] px-4 sm:px-6">
-
-            {/* Left: Hamburger + Search */}
             <div className="flex items-center gap-3">
               <button
                 onClick={() => setOpen(true)}
@@ -117,31 +115,24 @@ export default function DashboardLayout({
               </div>
             </div>
 
-            {/* Right: Bell + Profile Dropdown */}
             <div className="flex items-center gap-3">
-
-              {/* Bell */}
-              <button className="relative flex h-9 w-9 items-center justify-center rounded-md text-[#6b7280] hover:bg-[#f3f4f6] transition">
+              <button className="relative flex h-9 w-9 items-center justify-center rounded-md text-[#6b7280] transition hover:bg-[#f3f4f6]">
                 <Bell className="h-4 w-4" />
                 <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#ef4444]" />
               </button>
 
-              {/* Profile Dropdown */}
               <div className="relative" ref={profileRef}>
                 <button
                   type="button"
                   onClick={() => setProfileOpen((v) => !v)}
-                  className="flex items-center gap-2 rounded-lg  bg-white px-2 py-1.5 transition hover:border-[#d1d5db] hover:bg-[#f9fafb]"
+                  className="flex items-center gap-2 rounded-lg bg-white px-2 py-1.5 transition hover:border-[#d1d5db] hover:bg-[#f9fafb]"
                 >
-                  {/* Avatar */}
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#7c5cff] text-[10px] font-semibold text-white">
                     {initials}
                   </span>
-                  {/* Name (hidden on small screens) */}
                   <span className="hidden text-[12px] font-medium text-[#111827] sm:block">
                     {userName}
                   </span>
-                  {/* Chevron */}
                   <ChevronDown
                     className={`h-3.5 w-3.5 text-[#9ca3af] transition-transform duration-200 ${
                       profileOpen ? 'rotate-180' : ''
@@ -149,12 +140,9 @@ export default function DashboardLayout({
                   />
                 </button>
 
-                {/* ── Dropdown Panel ── */}
                 {profileOpen && (
                   <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-[220px] overflow-hidden rounded-xl border border-[#e5e7eb] bg-white shadow-lg shadow-black/[0.08]">
-
-                    {/* User Info Block */}
-                    <div className="px-4 py-3.5 border-b border-[#f0f0f0]">
+                    <div className="border-b border-[#f0f0f0] px-4 py-3.5">
                       <div className="flex items-center gap-3">
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#7c5cff] text-[11px] font-semibold text-white">
                           {initials}
@@ -168,15 +156,13 @@ export default function DashboardLayout({
                           </p>
                         </div>
                       </div>
-                      {/* Role badge */}
                       <div className="mt-2.5">
                         <span className="inline-flex items-center rounded-full bg-[#edf3ff] px-2 py-0.5 text-[10px] font-medium text-[#2f66e0]">
-                          Administrator
+                          {userRole}
                         </span>
                       </div>
                     </div>
 
-                    {/* Actions */}
                     <div className="p-1.5">
                       <button
                         type="button"
@@ -190,14 +176,12 @@ export default function DashboardLayout({
                         Sign out
                       </button>
                     </div>
-
                   </div>
                 )}
               </div>
             </div>
           </header>
 
-          {/* ── Page Content ── */}
           <main className="min-h-0 overflow-y-auto px-4 py-5 sm:px-6">
             <div className="mb-5 flex items-start justify-between gap-4">
               <div>
@@ -212,7 +196,6 @@ export default function DashboardLayout({
             </div>
             {children}
           </main>
-
         </div>
       </div>
     </div>

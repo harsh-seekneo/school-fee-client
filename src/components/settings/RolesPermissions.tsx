@@ -13,6 +13,8 @@ import type {
   RoleAccess,
   RolePermission,
 } from "../../features/settings/settings.types";
+import { permissions as authPermissions } from "../../features/auth/permissions";
+import { useCan } from "../../features/auth/useCan";
 
 // --------------------------
 // Module rows config
@@ -44,7 +46,7 @@ const DEFAULT_PERMISSIONS: RolePermission[] = [
     },
   },
   {
-    role: "ACCOUNTS",
+    role: "ACCOUNTANT",
     access: {
       feeStructure: "none",
       studentManagement: "full",
@@ -56,10 +58,10 @@ const DEFAULT_PERMISSIONS: RolePermission[] = [
     role: "STAFF",
     access: {
       feeStructure: "none",
-      studentManagement: "full",
+      studentManagement: "view",
       feeCollection: "none",
 
-      reports: "none",
+      reports: "view",
     },
   },
 ];
@@ -94,6 +96,7 @@ const toggleAccess = (
 // Component
 // --------------------------
 const RolesPermissions: React.FC = () => {
+  const canUpdatePermissions = useCan(authPermissions.permissions.update);
   const [permissions, setPermissions] =
     useState<RolePermission[]>(DEFAULT_PERMISSIONS);
   const [loading, setLoading] = useState(true);
@@ -148,7 +151,7 @@ const RolesPermissions: React.FC = () => {
   // Toggle a single permission
   // --------------------------
   const handleToggle = (
-    role: "ADMIN" | "ACCOUNTS" | "STAFF",
+    role: "ADMIN" | "ACCOUNTANT" | "STAFF",
     moduleKey: keyof RoleAccess,
     checked: boolean,
   ) => {
@@ -187,7 +190,7 @@ const RolesPermissions: React.FC = () => {
   // Get permission for a role+module
   // --------------------------
   const getAccess = (
-    role: "ADMIN" | "ACCOUNTS" | "STAFF",
+    role: "ADMIN" | "ACCOUNTANT" | "STAFF",
     moduleKey: keyof RoleAccess,
   ): string => {
     const perm = permissions.find((p) => p.role === role);
@@ -250,7 +253,7 @@ const RolesPermissions: React.FC = () => {
           <tbody>
             {MODULE_ROWS.map((row) => {
               const adminAccess = getAccess("ADMIN", row.key);
-              const accountsAccess = getAccess("ACCOUNTS", row.key);
+              const accountsAccess = getAccess("ACCOUNTANT", row.key);
               const staffAccess = getAccess("STAFF", row.key);
 
 
@@ -285,7 +288,7 @@ const RolesPermissions: React.FC = () => {
                         onChange={(checked) =>
                           handleToggle("ADMIN", row.key, checked)
                         }
-                        disabled={loading}
+                        disabled={loading || !canUpdatePermissions}
                       />
                     </div>
                   </td>
@@ -296,9 +299,9 @@ const RolesPermissions: React.FC = () => {
                       <ToggleSwitch
                         checked={accountsEnabled}
                         onChange={(checked) =>
-                          handleToggle("ACCOUNTS", row.key, checked)
+                          handleToggle("ACCOUNTANT", row.key, checked)
                         }
-                        disabled={loading}
+                        disabled={loading || !canUpdatePermissions}
                       />
                       {/* View Only label — matches Figma */}
                       {showViewOnly && (
@@ -316,7 +319,7 @@ const RolesPermissions: React.FC = () => {
                         onChange={(checked) =>
                           handleToggle("STAFF", row.key, checked)
                         }
-                        disabled={loading}
+                        disabled={loading || !canUpdatePermissions}
                       />
                     </div>
                   </td>
@@ -332,7 +335,7 @@ const RolesPermissions: React.FC = () => {
         <p className="text-sm text-gray-400">Changes are saved automatically</p>
         <button
           onClick={handleSave}
-          disabled={saving || loading}
+          disabled={saving || loading || !canUpdatePermissions}
           className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
         >
           <Save size={15} />

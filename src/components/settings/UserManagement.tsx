@@ -7,6 +7,8 @@ import { Search, Plus, Pencil, Trash2 } from 'lucide-react';
 import AddUserModal, { type UserRoleOption } from './AddUserModal';
 import { getUsers, createUser, updateUser, deleteUser, getRoles } from '../../features/settings/users.api';
 import type { User, CreateUserPayload, UpdateUserPayload, Role } from '../../features/settings/user.types';
+import { permissions } from '../../features/auth/permissions';
+import { useCan } from '../../features/auth/useCan';
 
 // --------------------------
 // Helpers
@@ -56,6 +58,9 @@ const toRoleOption = (role: Role): UserRoleOption => ({
 // Component
 // --------------------------
 const UserManagement: React.FC = () => {
+  const canCreate = useCan(permissions.users.create);
+  const canUpdate = useCan(permissions.users.update);
+  const canDelete = useCan(permissions.users.delete);
   const [users, setUsers] = useState<User[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(true);
@@ -224,14 +229,15 @@ const UserManagement: React.FC = () => {
           ))}
         </select>
 
-        {/* Add User Button */}
-        <button
-          onClick={openAddModal}
-          className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap"
-        >
-          <Plus size={16} />
-          Add User
-        </button>
+        {canCreate && (
+          <button
+            onClick={openAddModal}
+            className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap"
+          >
+            <Plus size={16} />
+            Add User
+          </button>
+        )}
       </div>
 
       {/* Table */}
@@ -332,23 +338,25 @@ const UserManagement: React.FC = () => {
                 {/* Actions */}
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
-                    {/* Edit */}
-                    <button
-                      onClick={() => openEditModal(user)}
-                      aria-label={`Edit ${user.fullName}`}
-                      className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                    >
-                      <Pencil size={15} />
-                    </button>
+                    {canUpdate && (
+                      <button
+                        onClick={() => openEditModal(user)}
+                        aria-label={`Edit ${user.fullName}`}
+                        className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                      >
+                        <Pencil size={15} />
+                      </button>
+                    )}
 
-                    {/* Delete */}
-                    <button
-                      onClick={() => setDeletingUserId(user._id)}
-                      aria-label={`Delete ${user.fullName}`}
-                      className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                    >
-                      <Trash2 size={15} />
-                    </button>
+                    {canDelete && (
+                      <button
+                        onClick={() => setDeletingUserId(user._id)}
+                        aria-label={`Delete ${user.fullName}`}
+                        className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>

@@ -17,6 +17,8 @@ export default function StudentForm({
   sessionOptions,
   classesLoading,
   sessionsLoading,
+  generatedStudentId,
+  generatedStudentIdLoading,
   submitForm,
   onCancel,
   mode,
@@ -32,19 +34,30 @@ export default function StudentForm({
             <input {...register('fullName')} placeholder="Enter student's full name" className="input-style" />
           </Field>
 
-          <Field label="Student ID" error={errors.studentId?.message}>
-  <input
-    {...register('studentId')}
-    placeholder="STU001"
-    className="input-style disabled:bg-[#f3f4f6] disabled:text-[#6b7280] disabled:cursor-not-allowed"
-    readOnly={mode === 'edit'}
-  />
-  {mode === 'edit' ? (
-  <p className="mt-1 text-[11px] text-[#9ca3af]">
-    Student ID cannot be changed once created.
-  </p>
-) : null}
-</Field>
+          {mode === 'edit' ? (
+            <Field label="Student ID" error={errors.studentId?.message}>
+              <input
+                {...register('studentId')}
+                className="input-style disabled:bg-[#f3f4f6] disabled:text-[#6b7280] disabled:cursor-not-allowed"
+                readOnly
+              />
+              <p className="mt-1 text-[11px] text-[#9ca3af]">
+                Student ID cannot be changed once created.
+              </p>
+            </Field>
+          ) : (
+            <Field label="Student ID" error={errors.studentId?.message}>
+              <input
+                {...register('studentId')}
+                value={generatedStudentIdLoading ? 'Generating...' : generatedStudentId}
+                readOnly
+                className="input-style bg-[#f9fafb] text-[#4b5563] cursor-not-allowed"
+              />
+              <p className="mt-1 text-[11px] font-medium text-[#16a34a]">
+                ✓ ID auto-generated
+              </p>
+            </Field>
+          )}
 
           <Field label="Date of Birth" error={errors.dateOfBirth?.message}>
             <input type="date" {...register('dateOfBirth')} className="input-style" />
