@@ -6,6 +6,7 @@ import axiosInstance from '../../services/axiosInstance'; // your existing axios
 import type { ApiResponse } from './settings.types';
 import type {
   User,
+  Role,
   CreateUserPayload,
   UpdateUserPayload,
   GetUsersParams,
@@ -28,6 +29,15 @@ export const getUsers = async (params?: GetUsersParams): Promise<User[]> => {
 // --------------------------
 export const getUserById = async (userId: string): Promise<User> => {
   const res = await axiosInstance.get<ApiResponse<User>>(`/users/${userId}`);
+  return res.data.data;
+};
+
+// --------------------------
+// GET ROLES
+// GET /roles
+// --------------------------
+export const getRoles = async (): Promise<Role[]> => {
+  const res = await axiosInstance.get<ApiResponse<Role[]>>('/roles');
   return res.data.data;
 };
 

@@ -8,9 +8,18 @@
 export interface PopulatedRole {
   _id: string;
   name: string; // 'ADMIN' | 'ACCOUNTANT' | 'STAFF'
-  permissions: string[];
+  permissions:
+    | string[]
+    | {
+        feeStructure?: boolean;
+        studentManagement?: boolean;
+        feeCollection?: boolean;
+        reports?: 'none' | 'view' | 'full';
+      };
   isActive: boolean;
 }
+
+export type Role = PopulatedRole;
 
 // --------------------------
 // 👤 User
@@ -36,7 +45,6 @@ export interface CreateUserPayload {
   password: string;
   roleId: string; // ObjectId string
   isActive?: boolean;
-  roleName?: string; // optional for frontend convenience
 }
 
 // --------------------------
@@ -48,7 +56,6 @@ export interface UpdateUserPayload {
   password?: string;
   roleId?: string;
   isActive?: boolean;
-  roleName?: string; // optional for frontend convenience
 }
 
 // --------------------------

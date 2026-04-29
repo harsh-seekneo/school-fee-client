@@ -29,9 +29,13 @@ export type PaymentStatus = (typeof PAYMENT_STATUSES)[keyof typeof PAYMENT_STATU
 
 export interface CreatePaymentPayload {
   studentId: string        // MongoDB _id — required
+  assignmentId?: string
   paymentDate: string      // "YYYY-MM-DD" — required
   paymentMode: PaymentMode // required
   amountReceived: number   // net amount after discount — required
+  discountAmount?: number
+  discountType?: 'FLAT' | 'PERCENTAGE'
+  discountValue?: number
   referenceNumber?: string // cheque number / UTR — optional
   transactionId?: string   // optional
   notes?: string           // optional
@@ -54,12 +58,22 @@ export interface PaymentTransactionRecord {
   transactionId: string
   referenceNumber: string
   amountReceived: number
+  discountAmount?: number
+  discountType?: 'FLAT' | 'PERCENTAGE' | 'NONE'
+  discountValue?: number
   amountAllocated: number
   amountUnallocated: number
   paymentStatus: PaymentStatus
   collectedBy: string | { _id: string; name?: string }
   notes: string
   createdAt: string
+  allocations?: {
+    _id: string
+    assignmentComponentId:
+      | string
+      | { _id: string; componentName?: string; feeComponentId?: { name?: string } | string }
+    allocatedAmount: number
+  }[]
 }
 
 // ── Internal API response wrappers (sendSuccess shape) ───────────────────────
@@ -126,6 +140,7 @@ export interface FeeAssignmentRecord {
     className?: string
     section?: string
     parentContact?: string
+    parentName?: string
     transport?: string
     classId?: string | { _id: string; name?: string }
   }
@@ -134,6 +149,7 @@ export interface FeeAssignmentRecord {
   academicSessionId: string | { _id: string; name?: string }
   amountDue: number          // ✅ live — payment ke baad sahi value
   amountPaid: number
+  discountAmount?: number
   netAmount: number
   grossAmount: number
   status: 'PENDING' | 'PARTIAL' | 'OVERDUE' | 'PAID'

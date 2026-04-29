@@ -3,7 +3,9 @@ import DashboardLayout from '../components/layout/DashboardLayout'
 import StudentFilters from '../components/student/StudentFilters'
 import StudentsPageSkeleton from '../components/student/StudentsPageSkeleton'
 import StudentsTable from '../components/student/StudentsTable'
+import { deleteStudent } from '../features/students/student.api'
 import { useStudentsList } from '../features/students/useStudentsList'
+import type { StudentListItem } from '../features/students/student.types'
 
 function StudentsErrorState({ onRetry }: { onRetry: () => void }) {
   return (
@@ -84,8 +86,55 @@ export default function StudentsListPage() {
   }
 
   const handleExport = (): void => {
-    console.log("Export logic here");
+    const headers = [
+      'Student ID',
+      'Name',
+      'Class',
+      'Section',
+      'Contact Number',
+      'Fee Status',
+      'Amount Paid',
+      'Amount Due',
+    ]
+    const escapeCsv = (value: string | number | undefined) => {
+      const text = String(value ?? '')
+      return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+    }
+    const csv = [
+      headers.map(escapeCsv).join(','),
+      ...students.map((student) =>
+        [
+          student.studentId,
+          student.fullName,
+          student.className,
+          student.section,
+          student.parentContact,
+          student.feeStatus,
+          student.amountPaid,
+          student.amountDue,
+        ].map(escapeCsv).join(','),
+      ),
+    ].join('\n')
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'students.csv'
+    link.click()
+    URL.revokeObjectURL(url)
   };
+
+  const handleDeleteStudent = async (student: StudentListItem): Promise<void> => {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete ${student.fullName}?`
+    )
+
+    if (!confirmed) return
+
+    await deleteStudent(student.id)
+    await handleRetry()
+  }
 
   const handleAddStudent = (): void => {
     navigate("/students/new");
@@ -116,6 +165,7 @@ export default function StudentsListPage() {
             rows={students}
             pagination={pagination}
             onPageChange={handlePageChange}
+            onDelete={(student) => void handleDeleteStudent(student)}
           />
            )}
         </div>

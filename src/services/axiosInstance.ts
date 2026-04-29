@@ -45,6 +45,12 @@ axiosInstance.interceptors.response.use(
     const originalRequest = error.config
     const requestUrl = String(originalRequest?.url || '')
 
+     // ✅ NEW — 403 Forbidden handler
+    if (error.response?.status === 403) {
+      window.dispatchEvent(new CustomEvent('app:forbidden'))
+      return Promise.reject(error)
+    }
+
     // 🔥 handle 401
     if (
       error.response?.status === 401 &&

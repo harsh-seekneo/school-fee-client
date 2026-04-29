@@ -23,11 +23,14 @@ import DiscountsPage from './pages/DiscountsPage'
 import ApplyDiscountPage from './pages/ApplyDiscountPage'
 import DiscountDetailPage from './pages/DiscountDetailPage'
 import EditDiscountPage from './pages/EditDiscountPage'
+import ForbiddenListener from './components/ForbiddenListener'
 
 export default function App() {
   return (
-    <BrowserRouter>
+  
+     <BrowserRouter>        {/* ✅ BrowserRouter sabse bahar */}
       <AuthBootstrap />
+      <ForbiddenListener /> 
       <Routes>
         {/* Public route */}
         <Route element={<PublicRoute />}>

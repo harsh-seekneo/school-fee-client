@@ -5,6 +5,7 @@
 import { useState } from 'react'
 import { AlertCircle, Clock, Users } from 'lucide-react'
 import type { AssignmentStatus, ReportFilterParams } from '../../features/report/report.types'
+import type { DefaulterItem } from '../../features/report/report.types'
 import { usePendingFeesReport } from '../../features/report/useReport'
 
 function formatINR(amount: number): string {
@@ -91,7 +92,11 @@ function SkeletonRow() {
 
 // ── Main Component ────────────────────────────────────────────────────────────
 
-export default function PendingFeesReport() {
+export default function PendingFeesReport({
+  onCollectPayment,
+}: {
+  onCollectPayment?: (item: DefaulterItem) => void
+}) {
   const [classFilter, setClassFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState<AssignmentStatus | ''>('')
 
@@ -219,7 +224,11 @@ export default function PendingFeesReport() {
                       <td className="px-4 py-3 text-gray-600 tabular-nums whitespace-nowrap">{formatDate(item.dueDate)}</td>
                       <td className="px-4 py-3 whitespace-nowrap"><StatusBadge status={item.status} /></td>
                       <td className="px-4 py-3 whitespace-nowrap">
-                        <button className="px-3 py-1.5 text-xs font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        <button
+                          type="button"
+                          onClick={() => onCollectPayment?.(item)}
+                          className="px-3 py-1.5 text-xs font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                        >
                           Collect Payment
                         </button>
                       </td>

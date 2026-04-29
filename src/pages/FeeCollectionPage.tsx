@@ -21,6 +21,7 @@ import {
 } from '../services/schoolApi.payment'
 import PaymentEntryModal from '../components/feecollection/PaymentEntryModal'
 import PaymentSuccessModal from '../components/feecollection/PaymentSuccessModal'
+import { exportElementToPdf } from '../utils/exportUtils'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -37,6 +38,11 @@ const FEE_STATUS_LABELS: Record<FeeStatusFilter, string> = {
 
 function todayISO(): string {
   return new Date().toISOString().split('T')[0] ?? ''
+}
+
+function escapeCsv(value: string | number): string {
+  const text = String(value ?? '')
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
 // studentId populated object se string id nikalo
@@ -93,6 +99,8 @@ export default function FeeCollectionPage() {
   // (selectedAssignment null ho jaata hai before success modal opens)
   const [successStudentName, setSuccessStudentName] = useState('')
   const [successStudentDisplayId, setSuccessStudentDisplayId] = useState('')
+  const [successClassSection, setSuccessClassSection] = useState('')
+  const [successFatherName, setSuccessFatherName] = useState('')
 
   // ── Load ────────────────────────────────────────────────────────────────
 
@@ -178,18 +186,98 @@ export default function FeeCollectionPage() {
     setTransportFilter('')
   }
 
+  const handleExport = () => {
+    const rows = filteredAssignments.map((assignment) => ({
+      studentId: resolveStudentDisplayId(assignment.studentId),
+      studentName: resolveStudentName(assignment.studentId),
+      classSection: resolveClassName(assignment),
+      parentContact:
+        typeof assignment.studentId === 'string'
+          ? ''
+          : assignment.studentId.parentContact ?? '',
+      status: assignment.status,
+      grossAmount: assignment.grossAmount,
+      discountAmount: assignment.discountAmount ?? 0,
+      netAmount: assignment.netAmount,
+      amountPaid: assignment.amountPaid,
+      amountDue: assignment.amountDue,
+      dueDate: assignment.dueDate ?? '',
+    }))
+
+    const headers = [
+      'Student ID',
+      'Student Name',
+      'Class',
+      'Parent Contact',
+      'Status',
+      'Gross Amount',
+      'Discount Amount',
+      'Net Amount',
+      'Amount Paid',
+      'Amount Due',
+      'Due Date',
+    ]
+
+    const csv = [
+      headers.map(escapeCsv).join(','),
+      ...rows.map((row) =>
+        [
+          row.studentId,
+          row.studentName,
+          row.classSection,
+          row.parentContact,
+          row.status,
+          row.grossAmount,
+          row.discountAmount,
+          row.netAmount,
+          row.amountPaid,
+          row.amountDue,
+          row.dueDate,
+        ].map(escapeCsv).join(','),
+      ),
+    ].join('\n')
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `fee-collection-${todayISO()}.csv`
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const handleExportPdf = () => {
+    const container = document.getElementById('fee-collection-export-area')
+    if (!container) return
+
+    try {
+      exportElementToPdf(container, 'Fee Collection')
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : 'Unable to export PDF.')
+    }
+  }
+
   const handleCollect = (assignment: FeeAssignmentRecord) => {
     // student info pehle se store karo — success modal ke liye
     setSuccessStudentName(resolveStudentName(assignment.studentId))
     setSuccessStudentDisplayId(resolveStudentDisplayId(assignment.studentId))
+    setSuccessClassSection(resolveClassName(assignment))
+    setSuccessFatherName(
+      typeof assignment.studentId === 'string'
+        ? ''
+        : assignment.studentId.parentName ?? '',
+    )
     setSelectedAssignment(assignment)
   }
 
   const handlePaymentSuccess = (txn: PaymentTransactionRecord) => {
     const previousBalance = selectedAssignment?.amountDue ?? 0
 
-    // amountAllocated = backend ne actual dues mein kitna lagaya
-    const remainingBalance = Math.max(0, previousBalance - txn.amountAllocated)
+    // amountAllocated is cash applied; discountAmount is fee waived.
+    const remainingBalance = Math.max(
+      0,
+      previousBalance - txn.amountAllocated - (txn.discountAmount ?? 0),
+    )
 
     setRemainingAfterPayment(remainingBalance)
     setCompletedTransaction(txn)
@@ -247,20 +335,34 @@ export default function FeeCollectionPage() {
         </div>
 
         {/* Student table card */}
-        <div className="rounded-xl border border-[#e8e8ee] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
+        <div
+          id="fee-collection-export-area"
+          className="rounded-xl border border-[#e8e8ee] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.03)]"
+        >
 
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-4">
             <h2 className="text-[15px] font-semibold text-[#111827]">
               Pending Fee Students ({filteredAssignments.length})
             </h2>
-            <button
-              type="button"
-              className="inline-flex h-9 items-center gap-2 rounded-md border border-[#e5e7eb] bg-white px-3 text-[11px] font-medium text-[#6b7280] hover:bg-[#f9fafb] transition-colors"
-            >
-              Export Data
-              <Download className="h-3.5 w-3.5" />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleExport}
+                className="inline-flex h-9 items-center gap-2 rounded-md border border-[#e5e7eb] bg-white px-3 text-[11px] font-medium text-[#6b7280] hover:bg-[#f9fafb] transition-colors"
+              >
+                Export CSV
+                <Download className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleExportPdf}
+                className="inline-flex h-9 items-center gap-2 rounded-md border border-[#e5e7eb] bg-white px-3 text-[11px] font-medium text-[#6b7280] hover:bg-[#f9fafb] transition-colors"
+              >
+                Export PDF
+                <Download className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
 
           {/* Filters */}
@@ -363,6 +465,7 @@ export default function FeeCollectionPage() {
           studentName={resolveStudentName(selectedAssignment.studentId)}
           studentDisplayId={resolveStudentDisplayId(selectedAssignment.studentId)}
           studentMongoId={resolveStudentMongoId(selectedAssignment.studentId)}
+          assignmentId={selectedAssignment._id}
           className={resolveClassName(selectedAssignment)}
           pendingAmount={selectedAssignment.amountDue}
           onSuccess={handlePaymentSuccess}
@@ -375,6 +478,8 @@ export default function FeeCollectionPage() {
         <PaymentSuccessModal
           studentName={successStudentName}
           studentDisplayId={successStudentDisplayId}
+          classSection={successClassSection}
+          fatherName={successFatherName}
           transaction={completedTransaction}
           remainingBalance={remainingAfterPayment}
           onClose={() => setCompletedTransaction(null)}

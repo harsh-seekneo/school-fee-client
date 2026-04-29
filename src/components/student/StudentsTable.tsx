@@ -7,6 +7,7 @@ type StudentsTableProps = {
   rows: StudentListItem[]
   pagination: StudentsPagination
   onPageChange: (page: number) => void
+  onDelete: (student: StudentListItem) => void
 }
 
 function getFeeStatusClasses(status: StudentListItem['feeStatus']) {
@@ -29,6 +30,7 @@ export default function StudentsTable({
   rows,
   pagination,
   onPageChange,
+  onDelete,
 }: StudentsTableProps) {
   return (
     <div className="overflow-hidden rounded-[14px] border border-[#e6e8ee] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
@@ -86,6 +88,7 @@ export default function StudentsTable({
 
                       <button
                         type="button"
+                        onClick={() => onDelete(student)}
                         className="transition hover:text-[#dc2626]"
                         title="Delete Student"
                       >

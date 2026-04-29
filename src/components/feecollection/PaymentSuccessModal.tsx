@@ -16,6 +16,8 @@ import { printReceipt } from '../receipt/printReceipt'
 interface Props {
   studentName: string
   studentDisplayId: string
+  classSection: string
+  fatherName: string
   transaction: PaymentTransactionRecord
   remainingBalance: number
   onClose: () => void
@@ -54,6 +56,8 @@ function formatDate(value: string | Date): string {
 export default function PaymentSuccessModal({
   studentName,
   studentDisplayId,
+  classSection,
+  fatherName,
   transaction,
   remainingBalance,
   onClose,
@@ -90,16 +94,30 @@ export default function PaymentSuccessModal({
     // Student
     receiptNumber: transaction.receiptNumber,
     paymentMode: transaction.paymentMode,
-    classSection: 'N/A',                 // ← parent se aayega
+    classSection: classSection || 'N/A',
     studentName: studentName,
-    fatherName: 'N/A',                   // ← parent se aayega
+    fatherName: fatherName || 'N/A',
     paymentDate: transaction.paymentDate,
 
-    // Fee Breakdown — abhi placeholder
     feeBreakdown: [
-      { label: 'Amount Paid', amount: transaction.amountReceived }
+      ...(transaction.allocations?.filter((allocation) => allocation.allocatedAmount > 0).map((allocation) => {
+        const component = allocation.assignmentComponentId
+        const label =
+          typeof component === 'string'
+            ? 'Fee Component'
+            : component.componentName ||
+              (typeof component.feeComponentId === 'object'
+                ? component.feeComponentId.name
+                : '') ||
+              'Fee Component'
+
+        return { label, amount: allocation.allocatedAmount }
+      }) ?? []),
+      ...(transaction.discountAmount && transaction.discountAmount > 0
+        ? [{ label: 'Discount / Concession', amount: -transaction.discountAmount }]
+        : []),
     ],
-    totalFee: transaction.amountReceived + remainingBalance,
+    totalFee: transaction.amountAllocated + (transaction.discountAmount ?? 0) + remainingBalance,
     amountPaid: transaction.amountReceived,
     remainingBalance: remainingBalance,
 

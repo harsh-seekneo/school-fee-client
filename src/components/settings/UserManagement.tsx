@@ -4,9 +4,9 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import { Search, Plus, Pencil, Trash2 } from 'lucide-react';
-import AddUserModal from './AddUserModal';
-import { getUsers, createUser, updateUser, deleteUser   } from '../../features/settings/users.api';
-import type { User, CreateUserPayload, UpdateUserPayload } from '../../features/settings/user.types';
+import AddUserModal, { type UserRoleOption } from './AddUserModal';
+import { getUsers, createUser, updateUser, deleteUser, getRoles } from '../../features/settings/users.api';
+import type { User, CreateUserPayload, UpdateUserPayload, Role } from '../../features/settings/user.types';
 
 // --------------------------
 // Helpers
@@ -46,12 +46,20 @@ const getRoleLabel = (roleName: string): string => {
   }
 };
 
+const toRoleOption = (role: Role): UserRoleOption => ({
+  label: getRoleLabel(role.name),
+  value: role._id,
+  name: role.name,
+});
+
 // --------------------------
 // Component
 // --------------------------
 const UserManagement: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
+  const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(true);
+  const [rolesLoading, setRolesLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   // Search & filter
@@ -77,6 +85,8 @@ const UserManagement: React.FC = () => {
     setTimeout(() => setToast(null), 3000);
   };
 
+  const roleOptions = roles.map(toRoleOption);
+
   // --------------------------
   // Fetch users
   // --------------------------
@@ -93,12 +103,29 @@ const UserManagement: React.FC = () => {
     }
   }, [search, roleFilter]);
 
+  const fetchRoles = useCallback(async () => {
+    setRolesLoading(true);
+    try {
+      const data = await getRoles();
+      setRoles(data.filter((role) => role.isActive));
+    } catch {
+      showToast('Failed to load roles. Please try again.', 'error');
+      setRoles([]);
+    } finally {
+      setRolesLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     const debounce = setTimeout(() => {
       fetchUsers();
     }, 300);
     return () => clearTimeout(debounce);
   }, [fetchUsers]);
+
+  useEffect(() => {
+    void fetchRoles();
+  }, [fetchRoles]);
 
   // --------------------------
   // Create / Update user
@@ -113,8 +140,10 @@ const UserManagement: React.FC = () => {
         showToast('User created successfully');
       }
       await fetchUsers();
-    } catch {
-      showToast('Operation failed. Please try again.', 'error');
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Operation failed. Please try again.';
+      showToast(message, 'error');
       throw new Error('submit failed'); // re-throw so modal stays open
     }
   };
@@ -188,9 +217,11 @@ const UserManagement: React.FC = () => {
           className="px-3 py-2.5 text-sm border border-gray-300 rounded-lg outline-none focus:border-blue-500 bg-white text-gray-600 min-w-[140px]"
         >
           <option value="">All Roles</option>
-          <option value="ADMIN">Admin</option>
-          <option value="ACCOUNTANT">Accounts Staff</option>
-          <option value="STAFF">Staff</option>
+          {roleOptions.map((role) => (
+            <option key={role.value} value={role.name}>
+              {role.label}
+            </option>
+          ))}
         </select>
 
         {/* Add User Button */}
@@ -366,6 +397,8 @@ const UserManagement: React.FC = () => {
         onClose={() => setIsModalOpen(false)}
         onSubmit={handleSubmit}
         editUser={editUser}
+        roleOptions={roleOptions}
+        rolesLoading={rolesLoading}
       />
     </div>
   );

@@ -17,6 +17,7 @@ interface Props {
   studentName: string
   studentDisplayId: string
   studentMongoId: string
+  assignmentId: string
   className: string
   pendingAmount: number
   onSuccess: (transaction: PaymentTransactionRecord) => void
@@ -90,6 +91,7 @@ export default function PaymentEntryModal({
   studentName,
   studentDisplayId,
   studentMongoId,
+  assignmentId,
   className,
   pendingAmount,
   onSuccess,
@@ -122,23 +124,23 @@ export default function PaymentEntryModal({
 
   // ── Derived values ────────────────────────────────────────────────────────
 
-  const amountToPay = Math.max(0, parseFloat(amountStr) || 0)
+  const feeAmountToSettle = Math.max(0, parseFloat(amountStr) || 0)
   const discountRaw = Math.max(0, parseFloat(discountStr) || 0)
 
   const discountAmount =
     discountType === 'percentage'
-      ? Math.min(amountToPay, (amountToPay * discountRaw) / 100)
-      : Math.min(amountToPay, discountRaw)
+      ? Math.min(feeAmountToSettle, (feeAmountToSettle * discountRaw) / 100)
+      : Math.min(feeAmountToSettle, discountRaw)
 
-  const netReceived = Math.max(0, amountToPay - discountAmount)
-  const remainingBalance = Math.max(0, pendingAmount - netReceived)
-  const isFullyPaid = remainingBalance === 0 && netReceived > 0
+  const netReceived = Math.max(0, feeAmountToSettle - discountAmount)
+  const remainingBalance = Math.max(0, pendingAmount - feeAmountToSettle)
+  const isFullyPaid = remainingBalance === 0 && (netReceived > 0 || discountAmount > 0)
 
-  const isAmountValid = amountToPay > 0 && amountToPay <= pendingAmount
+  const isAmountValid = feeAmountToSettle > 0 && feeAmountToSettle <= pendingAmount
   const isDiscountValid =
     discountType === 'percentage'
       ? discountRaw >= 0 && discountRaw <= 100
-      : discountRaw >= 0 && discountRaw <= amountToPay
+      : discountRaw >= 0 && discountRaw <= feeAmountToSettle
 
   // Current mode's extra field config
   const modeFieldConfig = MODE_FIELD_CONFIG[paymentMode] ?? null
@@ -167,9 +169,18 @@ export default function PaymentEntryModal({
     try {
       const payload: CreatePaymentPayload = {
         studentId: studentMongoId,
+        assignmentId,
         paymentDate: todayISO(),
         paymentMode,
         amountReceived: netReceived,
+        discountAmount,
+        discountType:
+          discountAmount > 0
+            ? discountType === 'percentage'
+              ? 'PERCENTAGE'
+              : 'FLAT'
+            : undefined,
+        discountValue: discountAmount > 0 ? discountRaw : undefined,
         ...(remarks.trim() && { notes: remarks.trim() }),
       }
 
@@ -258,7 +269,7 @@ export default function PaymentEntryModal({
               htmlFor="pm-amount"
               className="mb-1.5 block text-[12px] font-medium text-[#374151]"
             >
-              Amount to Pay <span className="text-[#ef4444]">*</span>
+              Fee Amount to Settle <span className="text-[#ef4444]">*</span>
             </label>
             <div
               className={`flex items-center rounded-lg border bg-white px-3 transition-colors
@@ -402,7 +413,7 @@ export default function PaymentEntryModal({
                 id="pm-discount"
                 type="number"
                 min={0}
-                max={discountType === 'percentage' ? 100 : amountToPay}
+                max={discountType === 'percentage' ? 100 : feeAmountToSettle}
                 value={discountStr}
                 onChange={(e) => setDiscountStr(e.target.value)}
                 className="h-10 w-full bg-transparent text-[13px] text-[#111827] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
@@ -411,6 +422,11 @@ export default function PaymentEntryModal({
             {discountAmount > 0 && isDiscountValid && (
               <p className="mt-1 flex items-center gap-1 text-[11px] text-[#22c55e]">
                 <CheckCircle2 className="h-3 w-3" /> Discount applied: {toINR(discountAmount)}
+              </p>
+            )}
+            {isAmountValid && isDiscountValid && (
+              <p className="mt-1 text-[11px] text-[#6b7280]">
+                Cash to collect after discount: {toINR(netReceived)}
               </p>
             )}
           </div>
