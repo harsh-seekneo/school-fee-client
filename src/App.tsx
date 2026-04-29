@@ -2,9 +2,9 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import ProtectedRoute from './components/ProtectedRoute'
 import LoginPage from './pages/LoginPage'
 
-// import Students from './pages/StudentsConnected'
+
 import FeeCollection from './pages/FeeCollectionPage'
-import Settings from './pages/SettingsConnected'
+import Settings from './pages/Settings'
 import PublicRoute from './components/PublicRoute'
 import ViewStudentPage from './pages/ViewStudentPage'
 import AuthBootstrap from './components/AuthBootstrap'
