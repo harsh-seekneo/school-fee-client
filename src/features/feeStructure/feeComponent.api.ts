@@ -1,5 +1,6 @@
 
 import axiosInstance from '../../services/axiosInstance'
+import type { ApiResponse } from '../settings/settings.types'
 import type {
   CreateFeeComponentPayload,
   FeeComponentDetails,
@@ -36,17 +37,28 @@ function buildFeeComponentListQueryParams(query: FeeComponentTableQuery) {
   }
 }
 
-function buildFeeComponentStudentsQueryParams(
+export function buildFeeComponentStudentsQueryParams(query: FeeComponentStudentsQuery) {
+  const params: Record<string, string | number> = {};
+
+  if (query.search)    params.search    = query.search;
+  if (query.classId)   params.classId   = query.classId;
+  if (query.feeStatus) params.feeStatus = query.feeStatus;
+  if (query.page)      params.page      = query.page;
+  if (query.limit)     params.limit     = query.limit;
+
+  return params;
+}
+
+export async function getFeeComponentStudents(
+  componentId: string,
   query: FeeComponentStudentsQuery
-) {
-  return {
-    search: query.search || undefined,
-    classId: query.classId || undefined,
-    feeStatus:
-      query.feeStatus && query.feeStatus !== 'ALL' ? query.feeStatus : undefined,
-    page: query.page ?? 1,
-    limit: query.limit ?? 10,
-  }
+): Promise<FeeComponentStudentListResponse> {
+  const response = await axiosInstance.get<ApiResponse<FeeComponentStudentListResponse>>(
+    `/fee-components/${componentId}/students`,
+    { params: buildFeeComponentStudentsQueryParams(query) }
+  );
+
+  return response.data.data;
 }
 
 export async function getFeeComponents(
@@ -117,15 +129,3 @@ export async function getFeeComponentOptions(): Promise<FeeComponentOption[]> {
   return response.data.data
 }
 
-export async function getFeeComponentStudents(
-  componentId: string,
-  query: FeeComponentStudentsQuery
-): Promise<FeeComponentStudentListResponse> {
-  const response = await axiosInstance.get<
-    ApiListResponse<FeeComponentStudentListResponse>
-  >(`/fee-components/${componentId}/students`, {
-    params: buildFeeComponentStudentsQueryParams(query),
-  })
-
-  return response.data.data
-}

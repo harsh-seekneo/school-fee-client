@@ -88,16 +88,20 @@ export type CreateFeeComponentPayload = {
 
 export type UpdateFeeComponentPayload = Partial<CreateFeeComponentPayload>
 
-export type FeeComponentStudentListItem = {
-  studentId: string
+export interface FeeComponentStudentListItem {
   studentMongoId: string
-  fullName: string
-  className: string
-  section: string
-  contactNumber: string
-  feeStatus: 'PAID' | 'PENDING' | 'PARTIAL' | 'OVERDUE'
-  totalFees: number
+  studentId:      string
+  fullName:       string
+  className:      string
+  section:        string
+  contactNumber:  string
+  totalFees:      number
+  amountPaid:     number
+  amountDue:      number
+  feeStatus:      'PAID' | 'PENDING' | 'PARTIAL'
+  feeSource:      'CLASS_STRUCTURE' | 'STUDENT_STRUCTURE'
 }
+
 
 export type FeeComponentStudentListResponse = {
   component: {
@@ -113,4 +117,12 @@ export type FeeComponentStudentListResponse = {
     totalItems: number
     totalPages: number
   }
+}
+
+export interface FeeComponentStudentsQuery {
+  search?:    string
+  classId?:   string
+  feeStatus?: string
+  page?:      number
+  limit?:     number
 }
