@@ -526,10 +526,18 @@ export const loginRequest = async (credentials: {
     `/auth/login`,
     credentials,
     {
-      withCredentials: true, // 🔥 ADD THIS
+      withCredentials: true,
     }
   )
-  return normalizeAuthPayload(data)
+
+  const normalized = normalizeAuthPayload(data)
+
+  // 🔥 STORE ACCESS TOKEN HERE
+  if (normalized?.accessToken) {
+    localStorage.setItem("accessToken", normalized.accessToken)
+  }
+
+  return normalized
 }
 
 export const refreshTokenRequest = async () => {

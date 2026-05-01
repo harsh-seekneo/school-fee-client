@@ -11,9 +11,14 @@ type AccessKey =
   | "feeCollection"
   | "reports";
 
-type PermissionValue = "full" | "view" | "none";
+  type PermissionValue = "full" | "view" | "none";
 
-type Permission = {
+type PermissionState = {
+  admin: Record<AccessKey, PermissionValue>;
+  accounts: Record<AccessKey, PermissionValue>;
+};
+
+type PermissionResponse = {
   role: string;
   access: Record<AccessKey, PermissionValue>;
 };
@@ -32,7 +37,20 @@ const modules: { key: AccessKey; label: string }[] = [
 // 🧠 COMPONENT
 // ==========================
 function RolesPermissions() {
-  const [data, setData] = useState<Permission[]>([]);
+  const [data, setData] = useState<PermissionState>({
+    admin: {
+      feeStructure: "full",
+      studentManagement: "full",
+      feeCollection: "full",
+      reports: "full"
+    },
+    accounts: {
+      feeStructure: "full",
+      studentManagement: "full",
+      feeCollection: "full",
+      reports: "full"
+    },
+  });
   const [loading, setLoading] = useState(false);
 
   // ==========================
@@ -49,9 +67,33 @@ function RolesPermissions() {
       console.log("API RESPONSE:", res.data);
 
       // ✅ EXPECTED: res.data.data = permissions array
-      const permissions: Permission[] = res.data?.data || [];
+      const permissions: PermissionResponse[] = res.data?.data || [];
 
-      setData(permissions);
+      // Convert permissions array to the expected state format
+      const permissionState: PermissionState = {
+        admin: {
+          feeStructure: "full",
+          studentManagement: "full",
+          feeCollection: "full",
+          reports: "full",
+        },
+        accounts: {
+          feeStructure: "full",
+          studentManagement: "full",
+          feeCollection: "full",
+          reports: "full",
+        },
+      };
+
+      permissions.forEach((perm) => {
+        if (perm.role?.toUpperCase() === "ADMIN") {
+          permissionState.admin = { ...permissionState.admin, ...perm.access };
+        } else if (perm.role?.toUpperCase() === "ACCOUNTS") {
+          permissionState.accounts = { ...permissionState.accounts, ...perm.access };
+        }
+      });
+
+      setData(permissionState);
     } catch (error) {
       console.error("ERROR FETCHING PERMISSIONS:", error);
     }
@@ -60,22 +102,32 @@ function RolesPermissions() {
   // ==========================
   // 💾 SAVE
   // ==========================
-  const handleSave = async () => {
-    try {
-      setLoading(true);
+const handleSave = async () => {
+  try {
+    setLoading(true);
 
-      console.log("SAVING:", data);
+    if (!getPermissions) return;
 
-      await updatePermissions(data);
+    // 🔥 CONVERT OBJECT → ARRAY (MATCH BACKEND)
+    const payload = Object.entries(getPermissions).map(
+      ([role, access]) => ({
+        role,
+        access,
+      })
+    );
 
-      alert("Permissions updated successfully");
-    } catch (err) {
-      console.error("SAVE ERROR:", err);
-      alert("Failed to update permissions");
-    } finally {
-      setLoading(false);
-    }
-  };
+    console.log("SENDING TO SERVER:", payload);
+
+    await updatePermissions(payload);
+
+    alert("Permissions updated successfully");
+  } catch (err) {
+    console.error("SAVE ERROR:", err);
+    alert("Failed to update permissions");
+  } finally {
+    setLoading(false);
+  }
+};
 
   // ==========================
   // 🧠 RENDER
@@ -102,31 +154,20 @@ function RolesPermissions() {
           <div>{mod.label}</div>
 
           {["ADMIN", "ACCOUNTS"].map((role) => {
-            const roleData = data.find(
-              (r) => r.role?.toUpperCase() === role
-            );
-
-            const value: PermissionValue =
-              roleData?.access?.[mod.key] || "none";
+            const value: PermissionValue = data[role.toLowerCase() as keyof PermissionState]?.[mod.key] || "none";
 
             return (
               <div key={role} className="flex justify-center">
                 <PermissionToggle
                   value={value}
                   onChange={(newVal) => {
-                    setData((prev) =>
-                      prev.map((r) =>
-                        r.role.toUpperCase() === role
-                          ? {
-                              ...r,
-                              access: {
-                                ...r.access,
-                                [mod.key]: newVal,
-                              },
-                            }
-                          : r
-                      )
-                    );
+                    setData((prev) => ({
+                      ...prev,
+                      [role.toLowerCase()]: {
+                        ...prev[role.toLowerCase() as keyof PermissionState],
+                        [mod.key]: newVal,
+                      },
+                    }));
                   }}
                 />
               </div>

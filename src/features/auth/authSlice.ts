@@ -10,24 +10,29 @@ import {
 
 // ─── Thunks ────────────────────────────────────────────────────────────────
 
-export const loginUser = createAsyncThunk<
-  LoginResponse,
-  LoginCredentials,
-  { rejectValue: string }
->('auth/login', async (credentials, { rejectWithValue }) => {
-  try {
-    const payload = await loginRequest(credentials)
-    return payload
-  } catch (error: any) {
-    console.log("FULL ERROR:", error)
-    console.log("RESPONSE DATA:", error?.response?.data)
-    console.log("RESPONSE STATUS:", error?.response?.status)
+export const loginUser = createAsyncThunk(
+  "auth/loginUser",
+  async (credentials: { email: string; password: string }, thunkAPI) => {
+    try {
+      const res = await loginRequest(credentials);
 
-    return rejectWithValue(
-      error?.response?.data?.message || 'Login failed'
-    )
+      const token = res?.accessToken;
+
+      // ==========================
+      // 🔥 SAVE TOKEN HERE (CRITICAL FIX)
+      // ==========================
+      if (token) {
+        localStorage.setItem("accessToken", token);
+      }
+
+      return res;
+    } catch (err: any) {
+      return thunkAPI.rejectWithValue(
+        err.response?.data?.message || "Login failed"
+      );
+    }
   }
-})
+);
 
 export const logoutUser = createAsyncThunk('auth/logout', async () => {
   await logoutRequest()
