@@ -155,6 +155,7 @@ export interface FeeAssignmentRecord {
   status: 'PENDING' | 'PARTIAL' | 'OVERDUE' | 'PAID'
   dueDate?: string
   lastPaymentDate?: string
+lastYearBalance?: number
 }
 
 /**

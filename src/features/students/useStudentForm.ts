@@ -78,15 +78,16 @@ export function useStudentForm({
   const transportOpted = form.watch('transportOpted')
 
   // Derive section options from the currently selected class
-  const sectionOptions = useMemo<SectionOption[]>(() => {
-    const matched = classOptions.find((c) => c.value === selectedClassId)
-    if (!matched) return []
-    return matched.sections
-      .filter((s) => s.isActive)
+ const sectionOptions = useMemo<SectionOption[]>(() => {
+  const matched = classOptions.find((c) => c.value === selectedClassId)
+  if (!matched) return []
+  return (
+    matched.sections
+      ?.filter((s) => s.isActive)
       .sort((a, b) => a.displayOrder - b.displayOrder)
-      .map((s) => ({ label: s.name, value: s.name }))
-  }, [classOptions, selectedClassId])
-
+      .map((s) => ({ label: s.name, value: s.name })) ?? []
+  )
+}, [classOptions, selectedClassId])
   const refreshClasses = async (sessionId?: string): Promise<void> => {
     try {
       setClassesLoading(true)

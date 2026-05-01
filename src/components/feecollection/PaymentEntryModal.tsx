@@ -22,6 +22,7 @@ interface Props {
   pendingAmount: number
   onSuccess: (transaction: PaymentTransactionRecord) => void
   onClose: () => void
+  lastYearBalance?: number
 }
 
 type DiscountType = 'fixed' | 'percentage'
@@ -256,14 +257,14 @@ export default function PaymentEntryModal({
 <div>
               <p className="text-[10px] font-medium text-[#9ca3af]">Pending Amount</p>
               <p className="text-[20px] font-bold leading-tight text-[#ef4444]">
-                {toINR(pendingAmount-lastYearBalance)}
+                {toINR(pendingAmount-(lastYearBalance??0))}
               </p>
               </div>
 
               <div className='mt-2'>
               <p className="text-[10px] font-medium text-[#9ca3af]">Last Year Balance</p>
               <p className="text-[20px] font-bold leading-tight text-[#ef4444]">
-                {toINR(lastYearBalance)}
+                {toINR(lastYearBalance ?? 0)}
               </p>
               </div>
               

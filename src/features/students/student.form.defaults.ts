@@ -3,8 +3,6 @@ import type { StudentFormValues } from './student.form.schema'
 export const defaultStudentFormValues: StudentFormValues = {
   fullName: '',
   studentId: '',
-  admissionNumber: '',
-  rollNumber: '',
   dateOfBirth: '',
   admissionDate: '',
   academicSessionId: '',
@@ -12,7 +10,6 @@ export const defaultStudentFormValues: StudentFormValues = {
   section: '',
   gender: '',
   lastYearBalance: '0',
-  batchYear: '',
   parentName: '',
   motherName: '',
   parentContact: '',

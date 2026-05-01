@@ -27,7 +27,7 @@ export type ClassSectionOption = {
 export type StudentClassOption = {
   label: string
   value: string
-  sections: ClassSectionOption[] 
+  sections?: ClassSectionOption[] 
 }
 
 export type SectionOption = {
