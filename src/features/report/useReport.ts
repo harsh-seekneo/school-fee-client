@@ -56,7 +56,7 @@ export interface PendingFeesState {
   items: DefaulterItem[]
   totalPendingAmount: number
   studentsPendingCount: number
-  overdueAmount: number
+  studentsFullyPaid: number
 }
 
 export function usePendingFeesReport(params: ReportFilterParams) {
@@ -66,7 +66,7 @@ export function usePendingFeesReport(params: ReportFilterParams) {
     items: [],
     totalPendingAmount: 0,
     studentsPendingCount: 0,
-    overdueAmount: 0,
+    studentsFullyPaid: 0,
   })
 
   const paramsRef = useRef(params)
@@ -76,17 +76,17 @@ export function usePendingFeesReport(params: ReportFilterParams) {
     setState((prev) => ({ ...prev, loading: true, error: null }))
     try {
       const data = await fetchDefaulters(paramsRef.current)
-      const totalPendingAmount = data.reduce((s, d) => s + d.amountDue, 0)
-      const overdueAmount = data
-        .filter((d) => d.status === 'OVERDUE')
-        .reduce((s, d) => s + d.amountDue, 0)
+console.log('Defaulters data:', data);
+      
+      const totalPendingAmount = data.defaulters?.reduce((s, d) => s + d.amountDue, 0)
+      const studentsFullyPaid =data.counts[0].fullyPaid;
       setState({
         loading: false,
         error: null,
-        items: data,
+        items: data?.defaulters ?? [],
         totalPendingAmount,
-        studentsPendingCount: data.length,
-        overdueAmount,
+        studentsPendingCount: data.counts[0].defaulters,
+        studentsFullyPaid,
       })
     } catch (err) {
       setState((prev) => ({

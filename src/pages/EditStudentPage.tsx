@@ -14,8 +14,6 @@ console.log(data?.student);
   return {
     fullName: data?.student?.fullName || '',
     studentId: data?.student?.studentId || '',
-    admissionNumber: data?.student?.admissionNumber || '',
-    rollNumber: data?.student?.rollNumber || '',
     dateOfBirth: data?.student?.dateOfBirth
       ? String(data.student.dateOfBirth).slice(0, 10)
       : '',
@@ -27,7 +25,6 @@ console.log(data?.student);
     section: data?.student?.section || '',
     gender: data?.student?.gender || '',
     lastYearBalance: String(data?.student?.lastYearBalance ?? 0),
-    batchYear: data?.student?.batchYear ,
     parentName: data?.student?.parentName || '',
     motherName: data?.student?.motherName || '',
     parentContact: data?.student?.parentContact || '',

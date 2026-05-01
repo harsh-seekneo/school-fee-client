@@ -1,18 +1,12 @@
 import { Eye, Pencil, Trash2 } from 'lucide-react';
 import type { IDiscount } from '../../features/discount/models';
+import { formateDate } from '../../utils/formateDate';
 
 // ─── Helpers ──────────────────────────────────────────────────────
 function formatCurrency(amount: number): string {
   return `₹${amount.toLocaleString('en-IN')}`;
 }
 
-function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString('en-IN', {
-    day: '2-digit',
-    month: 'numeric',
-    year: 'numeric',
-  });
-}
 
 function getAppliedToLabel(discount: IDiscount): string {
   if (
@@ -162,7 +156,7 @@ export default function DiscountTable({
 
                 {/* Applied Date */}
                 <td className="py-4 px-4 text-gray-500">
-                  {formatDate(discount.createdAt)}
+                  {formateDate(discount.createdAt)}
                 </td>
 
                 {/* Actions */}

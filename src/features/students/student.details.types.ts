@@ -55,6 +55,7 @@ export type StudentComponentItem = {
   name: string
   amount: number
   notes?: string
+  baseAmount: number
 }
 
 export type StudentDetailsResponseData = {

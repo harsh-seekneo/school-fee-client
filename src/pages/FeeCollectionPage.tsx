@@ -137,7 +137,7 @@ export default function FeeCollectionPage() {
     const options: string[] = []
     for (const a of assignments) {
       if (typeof a.studentId !== 'string') {
-        const cls = a.studentId.className ?? ''
+        const cls = a.studentId?.className ?? ''
         if (cls && !seen.has(cls)) {
           seen.add(cls)
           options.push(cls)
@@ -150,13 +150,13 @@ export default function FeeCollectionPage() {
   const filteredAssignments = useMemo(() => {
     return assignments.filter((a) => {
       const name =
-        typeof a.studentId === 'string' ? '' : a.studentId.fullName
+        typeof a.studentId === 'string' ? '' : a.studentId?.fullName
       const displayId =
-        typeof a.studentId === 'string' ? '' : a.studentId.studentId
+        typeof a.studentId === 'string' ? '' : a.studentId?.studentId
       const className =
-        typeof a.studentId === 'string' ? '' : (a.studentId.className ?? '')
+        typeof a.studentId === 'string' ? '' : (a.studentId?.className ?? '')
       const transport =
-        typeof a.studentId === 'string' ? '' : (a.studentId.transport ?? '')
+        typeof a.studentId === 'string' ? '' : (a.studentId?.transport ?? '')
 
       const matchesSearch = `${name} ${displayId}`
         .toLowerCase()
@@ -468,6 +468,7 @@ export default function FeeCollectionPage() {
           assignmentId={selectedAssignment._id}
           className={resolveClassName(selectedAssignment)}
           pendingAmount={selectedAssignment.amountDue}
+          lastYearBalance={selectedAssignment.lastYearBalance}
           onSuccess={handlePaymentSuccess}
           onClose={() => setSelectedAssignment(null)}
         />
@@ -523,26 +524,26 @@ function AssignmentRow({
   const name =
     typeof assignment.studentId === 'string'
       ? '—'
-      : assignment.studentId.fullName
+      : assignment.studentId?.fullName
 
   const displayId =
     typeof assignment.studentId === 'string'
       ? '—'
-      : assignment.studentId.studentId
+      : assignment.studentId?.studentId
 
   const className =
     typeof assignment.studentId === 'string'
       ? '—'
-      : `Class ${assignment.studentId.className ?? ''}${
-          assignment.studentId.section
-            ? `-${assignment.studentId.section}`
+      : `${assignment.studentId?.className ?? ''}${
+          assignment.studentId?.section
+            ? `-${assignment.studentId?.section}`
             : ''
         }`
 
   const contact =
     typeof assignment.studentId === 'string'
       ? '—'
-      : (assignment.studentId.parentContact ?? '—')
+      : (assignment.studentId?.parentContact ?? '—')
 
   const badge = STATUS_BADGE[assignment.status] ?? STATUS_BADGE.PENDING
 

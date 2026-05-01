@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
+import { useForm, type Control, type UseFormHandleSubmit, type UseFormWatch, type UseFormSetValue, type UseFormReset, type FieldErrors } from 'react-hook-form'
 import toast from 'react-hot-toast'
 import {
   createStudent,
@@ -11,9 +11,10 @@ import {
   mapStudentFormToPayload,
 } from './student.form.api'
 import { studentFormSchema, type StudentFormValues } from './student.form.schema'
-import {
-  type AcademicSessionOption,
-  type StudentClassOption,
+import type {
+  AcademicSessionOption,
+  SectionOption,
+  StudentClassOption,
 } from './student.types'
 import { defaultStudentFormValues } from './student.form.defaults'
 
@@ -25,15 +26,16 @@ export type UseStudentFormParams = {
 }
 
 export type UseStudentFormReturn = {
-  control: any
-  register: any
-  handleSubmit: any
-  watch: any
-  setValue: any
-  reset: any
-  errors: any
+  control: Control<StudentFormValues>
+  register: ReturnType<typeof useForm<StudentFormValues>>['register']
+  handleSubmit: UseFormHandleSubmit<StudentFormValues>
+  watch: UseFormWatch<StudentFormValues>
+  setValue: UseFormSetValue<StudentFormValues>
+  reset: UseFormReset<StudentFormValues>
+  errors: FieldErrors<StudentFormValues>
   isSubmitting: boolean
   classOptions: StudentClassOption[]
+  sectionOptions: SectionOption[]
   sessionOptions: AcademicSessionOption[]
   classesLoading: boolean
   sessionsLoading: boolean
@@ -62,7 +64,7 @@ export function useStudentForm({
       ...defaultStudentFormValues,
       ...initialValues,
     }),
-    [initialValues]
+    [initialValues],
   )
 
   const form = useForm<StudentFormValues>({
@@ -72,9 +74,20 @@ export function useStudentForm({
   })
 
   const academicSessionId = form.watch('academicSessionId')
+  const selectedClassId = form.watch('classId')
   const transportOpted = form.watch('transportOpted')
 
-  const refreshClasses = async (sessionId?: string) => {
+  // Derive section options from the currently selected class
+  const sectionOptions = useMemo<SectionOption[]>(() => {
+    const matched = classOptions.find((c) => c.value === selectedClassId)
+    if (!matched) return []
+    return matched.sections
+      .filter((s) => s.isActive)
+      .sort((a, b) => a.displayOrder - b.displayOrder)
+      .map((s) => ({ label: s.name, value: s.name }))
+  }, [classOptions, selectedClassId])
+
+  const refreshClasses = async (sessionId?: string): Promise<void> => {
     try {
       setClassesLoading(true)
       const options = await fetchStudentClassOptions(sessionId)
@@ -88,7 +101,7 @@ export function useStudentForm({
   }
 
   useEffect(() => {
-    const loadSessions = async () => {
+    const loadSessions = async (): Promise<void> => {
       try {
         setSessionsLoading(true)
         const options = await fetchAcademicSessionOptions()
@@ -110,7 +123,14 @@ export function useStudentForm({
 
   useEffect(() => {
     void refreshClasses(academicSessionId)
+    // Reset section when class session changes
+    form.setValue('section', '')
   }, [academicSessionId])
+
+  // Reset section when class changes
+  useEffect(() => {
+    form.setValue('section', '')
+  }, [selectedClassId])
 
   useEffect(() => {
     if (!transportOpted) {
@@ -118,7 +138,7 @@ export function useStudentForm({
     }
   }, [transportOpted, form])
 
-  const refreshGeneratedStudentId = async () => {
+  const refreshGeneratedStudentId = async (): Promise<void> => {
     if (mode !== 'create') return
 
     try {
@@ -139,7 +159,7 @@ export function useStudentForm({
     void refreshGeneratedStudentId()
   }, [mode])
 
-  const submitForm = async (values: StudentFormValues) => {
+  const submitForm = async (values: StudentFormValues): Promise<void> => {
     try {
       const payload = mapStudentFormToPayload(values)
 
@@ -147,7 +167,6 @@ export function useStudentForm({
         if (!studentId) {
           throw new Error('Student ID is required for edit mode')
         }
-
         await updateStudent(studentId, payload)
         toast.success('Student updated successfully')
       } else {
@@ -158,11 +177,12 @@ export function useStudentForm({
       }
 
       onSuccess?.()
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const apiError = error as { response?: { data?: { message?: string } } }
       console.error(`Failed to ${mode} student:`, error)
       toast.error(
-        error?.response?.data?.message ||
-          `Failed to ${mode === 'edit' ? 'update' : 'create'} student`
+        apiError?.response?.data?.message ??
+          `Failed to ${mode === 'edit' ? 'update' : 'create'} student`,
       )
       throw error
     }
@@ -178,6 +198,7 @@ export function useStudentForm({
     errors: form.formState.errors,
     isSubmitting: form.formState.isSubmitting,
     classOptions,
+    sectionOptions,
     sessionOptions,
     classesLoading,
     sessionsLoading,

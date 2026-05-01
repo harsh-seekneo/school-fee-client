@@ -111,9 +111,11 @@ export default function PendingFeesReport({
     items,
     totalPendingAmount,
     studentsPendingCount,
-    overdueAmount,
+    studentsFullyPaid,
     reload,
   } = usePendingFeesReport(params)
+
+  console.log(items);
 
   return (
    
@@ -134,8 +136,8 @@ export default function PendingFeesReport({
             iconBg="bg-blue-50"
           />
           <MetricCard
-            label="Overdue Amount"
-            value={loading ? '—' : formatINR(overdueAmount)}
+            label="Number of Students Paid fully"
+            value={loading ? '—' : String(studentsFullyPaid)}
             icon={<Clock className="w-5 h-5 text-red-500" />}
             iconBg="bg-red-50"
           />
@@ -207,7 +209,7 @@ export default function PendingFeesReport({
                   </tr>
                 )}
 
-                {!loading && items.map((item, idx) => {
+                {!loading && items?.map((item, idx) => {
                   const isOverdue = item.status === 'OVERDUE'
                   return (
                     <tr

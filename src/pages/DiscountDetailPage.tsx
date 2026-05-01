@@ -12,19 +12,14 @@ import { useDiscountDetail, useDeleteDiscount } from '../features/discount/useDi
 import type { IDiscount } from '../features/discount/models';
 import type { IClass, IStudent, IUser } from '../features/discount/models';
 import DashboardLayout from '../components/layout/DashboardLayout';
+import { formateDate } from '../utils/formateDate';
 
 // ─── Helpers ──────────────────────────────────────────────────────
 function formatCurrency(amount: number): string {
   return `₹${amount.toLocaleString('en-IN')}`;
 }
 
-function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-}
+
 
 function formatDateTime(dateStr: string): string {
   return new Date(dateStr).toLocaleString('en-IN', {
@@ -290,7 +285,7 @@ export default function DiscountDetailPage() {
 
           <InfoRow icon={<Calendar size={13} />} label="Applied Date">
             <span className="font-semibold text-gray-900 text-sm">
-              {formatDate(discount.createdAt)}
+              {formateDate(discount.createdAt)}
             </span>
           </InfoRow>
 
@@ -412,7 +407,7 @@ export default function DiscountDetailPage() {
                   Discount expired
                 </p>
                 <p className="text-xs text-gray-400 mt-0.5">
-                  Valid until {formatDate(discount.endDate)}
+                  Valid until {formateDate(discount.endDate)}
                 </p>
               </div>
             </div>

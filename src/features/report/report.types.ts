@@ -19,6 +19,8 @@ export interface ReportFilterParams {
 
 // ── Pending Fees / Defaulters ─────────────────────────────────────────────────
 
+
+
 export interface DefaulterItem {
   assignmentId: string
   studentId: string
@@ -33,6 +35,13 @@ export interface DefaulterItem {
   status: AssignmentStatus
 }
 
+export interface DefaulerItemResponse {
+  defaulters: DefaulterItem[]
+  counts: {
+    defaulters: number
+    fullyPaid: number
+  }[]
+}
 // ── Dashboard Summary ─────────────────────────────────────────────────────────
 
 export interface AssignmentSummary {

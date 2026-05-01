@@ -24,6 +24,8 @@ import DiscountDetailPage from './pages/DiscountDetailPage'
 import EditDiscountPage from './pages/EditDiscountPage'
 import ForbiddenListener from './components/ForbiddenListener'
 import { permissions } from './features/auth/permissions'
+import ClassManagement from './pages/ClassManagement'
+  // ← NEW
 
 export default function App() {
   return (
@@ -52,6 +54,11 @@ export default function App() {
           </Route>
           <Route element={<ProtectedRoute requiredPermission={permissions.students.update} />}>
             <Route path="/students/:studentId/edit" element={<EditStudentPage />} />
+          </Route>
+
+          {/* ── Class Management ── */}
+          <Route element={<ProtectedRoute requiredPermission={permissions.classes.read} />}>
+            <Route path="/class-management" element={<ClassManagement />} />
           </Route>
 
           <Route element={<ProtectedRoute requiredPermission={permissions.feeComponents.read} />}>

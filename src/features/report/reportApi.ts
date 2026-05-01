@@ -5,9 +5,9 @@
 import axiosInstance from '../../services/axiosInstance'
 import type {
   ReportFilterParams,
-  DefaulterItem,
   DashboardSummaryResponse,
   ClassWiseCollectionItem,
+  DefaulerItemResponse,
 } from './report.types'
 
 function buildQueryParams(
@@ -24,8 +24,8 @@ function buildQueryParams(
 
 export async function fetchDefaulters(
   params: ReportFilterParams = {},
-): Promise<DefaulterItem[]> {
-  const res = await axiosInstance.get<{ success: true; data: DefaulterItem[] }>(
+): Promise<DefaulerItemResponse> {
+  const res = await axiosInstance.get<{ success: true; data: DefaulerItemResponse }>(
     '/reports/defaulters',
     { params: buildQueryParams(params) },
   )

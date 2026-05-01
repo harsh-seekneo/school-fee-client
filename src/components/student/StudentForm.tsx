@@ -14,6 +14,7 @@ export default function StudentForm({
   errors,
   isSubmitting,
   classOptions,
+  sectionOptions,
   sessionOptions,
   classesLoading,
   sessionsLoading,
@@ -29,10 +30,10 @@ export default function StudentForm({
         title="Student Information"
         description="Add the core student details used across fee assignment and reporting."
       >
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Student Full Name" error={errors.fullName?.message}>
-            <input {...register('fullName')} placeholder="Enter student's full name" className="input-style" />
-          </Field>
+        <Field label="Student Full Name" error={errors.fullName?.message}>
+          <input {...register('fullName')} placeholder="Enter student's full name" className="input-style" />
+        </Field>
+        <div className="grid gap-4 md:grid-cols-2 mt-2">
 
           {mode === 'edit' ? (
             <Field label="Student ID" error={errors.studentId?.message}>
@@ -63,27 +64,6 @@ export default function StudentForm({
             <input type="date" {...register('dateOfBirth')} className="input-style" />
           </Field>
 
-          <Field label="Admission Date" error={errors.admissionDate?.message}>
-            <input type="date" {...register('admissionDate')} className="input-style" />
-          </Field>
-
-          <Field label="Academic Session" error={errors.academicSessionId?.message}>
-            <Controller
-              control={control}
-              name="academicSessionId"
-              render={({ field }) => (
-                <select {...field} className="input-style">
-                  <option value="">{sessionsLoading ? 'Loading...' : 'Select session'}</option>
-                  {sessionOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              )}
-            />
-          </Field>
-
           <Field label="Class" error={errors.classId?.message}>
             <Controller
               control={control}
@@ -101,8 +81,28 @@ export default function StudentForm({
             />
           </Field>
 
+          {/* Section dropdown — driven by selected class */}
           <Field label="Section" error={errors.section?.message}>
-            <input {...register('section')} placeholder="A" className="input-style" />
+            <Controller
+              control={control}
+              name="section"
+              render={({ field }) => (
+                <select
+                  {...field}
+                  className="input-style"
+                  disabled={sectionOptions.length === 0}
+                >
+                  <option value="">
+                    {sectionOptions.length === 0 ? 'Select class first' : 'Select section'}
+                  </option>
+                  {sectionOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+            />
           </Field>
 
           <Field label="Gender" error={errors.gender?.message}>
@@ -121,19 +121,28 @@ export default function StudentForm({
           </Field>
 
           <Field label="Last Year Balance" error={errors.lastYearBalance?.message}>
-            <input {...register('lastYearBalance')} placeholder="0" className="input-style" />
+            <input {...register('lastYearBalance')} placeholder="Put 0 if NA" className="input-style" />
           </Field>
 
-          <Field label="Batch Year" error={errors.batchYear?.message}>
-            <input {...register('batchYear')} placeholder="2026" className="input-style" />
+          <Field label="Admission Date" error={errors.admissionDate?.message}>
+            <input type="date" {...register('admissionDate')} className="input-style" />
           </Field>
 
-          <Field label="Roll Number" error={errors.rollNumber?.message}>
-            <input {...register('rollNumber')} placeholder="20" className="input-style" />
-          </Field>
-
-          <Field label="Admission Number" error={errors.admissionNumber?.message}>
-            <input {...register('admissionNumber')} placeholder="ADM1020" className="input-style" />
+          <Field label="Select Batch Year" error={errors.academicSessionId?.message}>
+            <Controller
+              control={control}
+              name="academicSessionId"
+              render={({ field }) => (
+                <select {...field} className="input-style">
+                  <option value="">{sessionsLoading ? 'Loading...' : 'Select session'}</option>
+                  {sessionOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+            />
           </Field>
         </div>
       </StudentSectionCard>
@@ -197,7 +206,18 @@ export default function StudentForm({
           </Field>
 
           <Field label="Transport Route Code" error={errors.transportRouteCode?.message}>
-            <input {...register('transportRouteCode')} placeholder="R-12" className="input-style" />
+            <Controller
+              control={control}
+              name="transportRouteCode"
+              render={({ field }) => (
+                <select {...field} className="input-style">
+                  <option value="">Select route</option>
+                  <option value="T-1">T-1</option>
+                  <option value="T-2">T-2</option>
+                  <option value="T-3">T-3</option>
+                </select>
+              )}
+            />
           </Field>
         </div>
       </StudentSectionCard>

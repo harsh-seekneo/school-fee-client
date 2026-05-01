@@ -56,15 +56,15 @@ export default function ViewStudentPage() {
 
         <StudentProfileHeader student={data.student} />
 
-        <div className="mt-5 grid gap-5 xl:grid-cols-[1.8fr_0.9fr]">
-          <div className="space-y-5">
-            <StudentInfoCard student={data.student} />
-          </div>
+       <div className="mt-5 grid gap-5 xl:grid-cols-[1.8fr_0.9fr] items-stretch">
+  <div className="space-y-5 h-full">
+    <StudentInfoCard student={data.student} />
+  </div>
 
-          <div>
-            <FeeSummaryCard summary={data.feeSummary} />
-          </div>
-        </div>
+  <div className="h-full">
+    <FeeSummaryCard summary={data.feeSummary} />
+  </div>
+</div>
 
         <div className="mt-5 grid gap-5 xl:grid-cols-[1.8fr_0.9fr]">
           <div className="space-y-5">

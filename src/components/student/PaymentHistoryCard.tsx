@@ -1,5 +1,6 @@
 import { CreditCard } from 'lucide-react'
 import type { StudentPaymentHistoryItem } from '../../features/students/student.details.types'
+import { formateDate } from '../../utils/formateDate'
 
 function formatCurrency(value: number) {
   return new Intl.NumberFormat('en-IN', {
@@ -36,7 +37,7 @@ export default function PaymentHistoryCard({
             {items.length > 0 ? (
               items.map((item, index) => (
                 <tr key={`${item.receiptNumber}-${index}`} className="border-b border-[#eef0f4] last:border-b-0">
-                  <td className="px-5 py-4 text-[13px] text-[#374151]">{item.date}</td>
+                  <td className="px-5 py-4 text-[13px] text-[#374151]">{formateDate(item.date)}</td>
                   <td className="px-5 py-4 text-[13px] font-medium text-[#111827]">{formatCurrency(item.amount)}</td>
                   <td className="px-5 py-4 text-[13px] text-[#4b5563]">{item.mode}</td>
                   <td className="px-5 py-4 text-[12px] font-medium text-[#2563eb]">{item.receiptNumber}</td>

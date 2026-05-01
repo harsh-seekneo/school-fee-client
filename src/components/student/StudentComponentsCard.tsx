@@ -25,7 +25,7 @@ export default function StudentComponentsCard({ items }: { items: StudentCompone
                 <p className="text-[13px] font-medium text-[#111827]">{item.name}</p>
                 {item.notes ? <p className="mt-1 text-[11px] text-[#6b7280]">{item.notes}</p> : null}
               </div>
-              <p className="text-[13px] font-semibold text-[#111827]">{formatCurrency(item.amount)}</p>
+              <p className="text-[13px] font-semibold text-[#111827]">{formatCurrency(item.baseAmount)}</p>
             </div>
           ))
         ) : (

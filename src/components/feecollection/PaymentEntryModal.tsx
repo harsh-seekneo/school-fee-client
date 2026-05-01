@@ -94,6 +94,7 @@ export default function PaymentEntryModal({
   assignmentId,
   className,
   pendingAmount,
+  lastYearBalance,
   onSuccess,
   onClose,
 }: Props) {
@@ -251,10 +252,21 @@ export default function PaymentEntryModal({
               </p>
             </div>
             <div className="text-right">
+
+<div>
               <p className="text-[10px] font-medium text-[#9ca3af]">Pending Amount</p>
               <p className="text-[20px] font-bold leading-tight text-[#ef4444]">
-                {toINR(pendingAmount)}
+                {toINR(pendingAmount-lastYearBalance)}
               </p>
+              </div>
+
+              <div className='mt-2'>
+              <p className="text-[10px] font-medium text-[#9ca3af]">Last Year Balance</p>
+              <p className="text-[20px] font-bold leading-tight text-[#ef4444]">
+                {toINR(lastYearBalance)}
+              </p>
+              </div>
+              
             </div>
           </div>
         </div>

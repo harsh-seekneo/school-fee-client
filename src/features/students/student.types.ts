@@ -17,7 +17,20 @@ export type StudentListItem = {
   paymentProgressPercent?: number
 }
 
+export type ClassSectionOption = {
+  name: string
+  displayOrder: number
+  isActive: boolean
+  _id: string
+}
+
 export type StudentClassOption = {
+  label: string
+  value: string
+  sections: ClassSectionOption[] 
+}
+
+export type SectionOption = {
   label: string
   value: string
 }
@@ -80,8 +93,6 @@ export type GenderOption = 'MALE' | 'FEMALE' | 'OTHER'
 export type StudentCreatePayload = {
   fullName: string
   studentId?: string
-  admissionNumber: string
-  rollNumber: string
   dateOfBirth: string
   admissionDate: string
   academicSessionId: string
@@ -89,7 +100,6 @@ export type StudentCreatePayload = {
   section: string
   gender: 'MALE' | 'FEMALE' | 'OTHER'
   lastYearBalance: number
-  batchYear: number
   parentName: string
   motherName: string
   parentContact: string

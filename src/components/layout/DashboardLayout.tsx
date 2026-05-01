@@ -9,10 +9,11 @@ import { getAvatarInitials } from '../../services/schoolApi'
 const navItems = [
   { label: 'Dashboard', path: '/dashboard', icon: 'D', permission: permissions.reports.read },
   { label: 'Students', path: '/students', icon: 'S', permission: permissions.students.read },
+  { label: 'Class Management', path: '/class-management', icon: 'C', permission: permissions.classes.read },
   { label: 'Fee Structure', path: '/fee-components', icon: 'F', permission: permissions.feeComponents.read },
   { label: 'Fee Collection', path: '/fee-collection', icon: 'P', permission: permissions.payments.create },
-  { label: 'Reports', path: '/reports', icon: 'R', permission: permissions.reports.read },
   { label: 'Discounts', path: '/discounts', icon: 'D', permission: permissions.discounts.read },
+  { label: 'Reports', path: '/reports', icon: 'R', permission: permissions.reports.read },
   { label: 'Settings', path: '/settings', icon: 'G', permission: permissions.settings.read },
 ]
 
