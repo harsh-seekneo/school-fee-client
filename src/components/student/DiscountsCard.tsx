@@ -1,5 +1,6 @@
 import { Tag } from 'lucide-react'
 import type { StudentDiscountItem } from '../../features/students/student.details.types';
+import { formateDate } from '../../utils/formateDate';
 
 export default function DiscountsCard({ items }: { items: StudentDiscountItem[] }) {
   return (
@@ -15,7 +16,7 @@ export default function DiscountsCard({ items }: { items: StudentDiscountItem[] 
             <div key={index} className="grid gap-5 md:grid-cols-2">
               <InfoItem label="Applied To" value={item.appliedTo} />
               <InfoItem label="Discount Type & Value" value={`${item.discountValue}% ${item.discountType}`} />
-              <InfoItem label="Applied Date" value={item.appliedDate} />
+              <InfoItem label="Applied Date" value={formateDate(item.appliedDate)} />
               <InfoItem label="Applied By" value={item.appliedBy} />
             </div>
           ))

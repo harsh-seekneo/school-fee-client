@@ -70,7 +70,7 @@ function singleCopy(data: ReceiptData, isStaffCopy: boolean): string {
     <div class="header">
       ${
         data.schoolLogoUrl
-          ? `<img src="${data.schoolLogoUrl}" class="logo" alt="School Logo" />`
+          ? `<img src="${"./akahsara-logo.png"}" class="logo" alt="School Logo" />`
           : ''
       }
       <div class="school-info">
@@ -198,32 +198,34 @@ export function generateReceiptHTML(data: ReceiptData): string {
     /* ── Reset ── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-    body {
-      font-family: 'Segoe UI', Arial, sans-serif;
-      font-size: 12px;
-      color: #111;
-      background: #fff;
-    }
+    html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
 
-    /* ── Page Layout — side by side ── */
-    .page {
-      display: flex;
-      flex-direction: row;
-      width: 100%;
-      min-height: 100vh;
-    }
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  font-size: 11px;    /* ← 12 se 11 kiya, overflow kam hoga */
+  color: #111;
+  background: #fff;
+}
 
-    .receipt-copy {
-      position: relative;
-      width: 50%;
-      padding: 24px 20px;
-      border-right: 1px dashed #ccc;
-      overflow: hidden;
-    }
+.page {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  height: 100vh;        /* ← Full viewport height, no overflow */
+}
 
-    .receipt-copy:last-child {
-      border-right: none;
-    }
+.receipt-copy {
+  position: relative;
+  width: 50%;
+  padding: 16px 16px;   /* ← 24px se 16px kiya */
+  border-right: 1px dashed #ccc;
+  overflow: hidden;
+  height: 100%;
+}
 
     /* ── Watermark ── */
     .watermark {
@@ -467,22 +469,33 @@ export function generateReceiptHTML(data: ReceiptData): string {
     }
 
     /* ── Print specific ── */
-    @media print {
-      body { background: #fff; }
-      .page {
-        width: 100%;
-        display: flex;
-        flex-direction: row;
-      }
-      .receipt-copy {
-        width: 50%;
-        page-break-inside: avoid;
-      }
-      @page {
-        size: A4 landscape;
-        margin: 10mm;
-      }
-    }
+    @@media print {
+  html, body {
+    width: 297mm;
+    height: 210mm;       /* A4 landscape exact dimensions */
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  .page {
+    width: 297mm;
+    height: 210mm;
+    display: flex;
+    flex-direction: row;
+    overflow: hidden;
+  }
+  .receipt-copy {
+    width: 50%;
+    height: 210mm;
+    padding: 12mm 10mm;
+    page-break-inside: avoid;
+    overflow: hidden;
+  }
+  @page {
+    size: A4 landscape;
+    margin: 0;           /* ← margin: 0 rakho, padding copy ke andar control karo */
+  }
+}
   </style>
 </head>
 <body>

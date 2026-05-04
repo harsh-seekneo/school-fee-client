@@ -8,7 +8,8 @@ import { generateReceiptHTML, type ReceiptData } from './generateReceiptHTML'
 export function printReceipt(data: ReceiptData): void {
   const html = generateReceiptHTML(data)
 
-  const win = window.open('', '_blank', 'width=1122,height=794')
+  // A4 landscape pixels at 96dpi: 1123 x 794
+  const win = window.open('', '_blank', 'width=1123,height=794')
   if (!win) {
     alert('Popup blocked! Please allow popups for this site.')
     return
@@ -18,11 +19,10 @@ export function printReceipt(data: ReceiptData): void {
   win.document.write(html)
   win.document.close()
 
-  // Wait for content + images to load then print
-  win.onload = () => {
+  // onload unreliable with document.write — setTimeout safer hai
+  setTimeout(() => {
     win.focus()
     win.print()
-    // Optional: auto close after print dialog
     win.onafterprint = () => win.close()
-  }
+  }, 500)
 }

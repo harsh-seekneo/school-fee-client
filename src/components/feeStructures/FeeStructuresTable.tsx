@@ -1,4 +1,4 @@
-import { Eye, Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import type {
   FeeStructureListItem,
   FeeStructureListQuery,
@@ -11,7 +11,7 @@ type Props = {
   totalPages: number;
   onPageChange: (page: number) => void;
   onSort: (sortBy: FeeStructureListQuery["sortBy"]) => void;
-  onView: (id: string) => void;
+  // onView: (id: string) => void;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
   onCreate: () => void;
@@ -37,7 +37,7 @@ export function FeeStructuresTable({
   totalPages,
   onPageChange,
   onSort,
-  onView,
+  // onView,
   onEdit,
   onDelete,
   onCreate,
@@ -132,14 +132,14 @@ export function FeeStructuresTable({
 
                     <td className="px-4 py-4">
                       <div className="flex justify-end gap-2">
-                        <button
+                        {/* <button
                           type="button"
                           onClick={() => onView(item._id)}
                           className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-black/10 text-slate-600 transition hover:bg-slate-50"
                           aria-label="View fee structure"
                         >
                           <Eye className="h-4 w-4" />
-                        </button>
+                        </button> */}
 
                         {canUpdate && (
                           <button

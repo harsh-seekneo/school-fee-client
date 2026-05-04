@@ -45,13 +45,14 @@ export default function StudentProfileHeader({ student }: { student: StudentDeta
             Edit Student
           </Link>
 
-          <button
-            type="button"
+          <Link
+            to="/discounts/apply"
+            state={{ studentId: student._id }}
             className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-[#d1d5db] bg-white px-4 text-[13px] font-medium text-[#374151]"
           >
             <IndianRupee className="h-4 w-4" />
             Add Discount
-          </button>
+          </Link>
         </div>
       </div>
     </div>

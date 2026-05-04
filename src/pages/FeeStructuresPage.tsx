@@ -68,7 +68,7 @@ export default function FeeStructuresPage() {
         totalPages={meta.totalPages}
         onPageChange={setPage}
         onSort={setSort}
-        onView={(id) => navigate(`/fee-structures/${id}`)}
+        // onView={(id) => navigate(`/fee-structures/${id}`)}
         onEdit={(id) => navigate(`/fee-structures/${id}/edit`)}
         onDelete={handleDelete}
         onCreate={() => navigate('/fee-structures/new')}

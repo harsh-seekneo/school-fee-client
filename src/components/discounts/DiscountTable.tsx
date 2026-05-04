@@ -114,6 +114,12 @@ export default function DiscountTable({
               Discount
             </th>
             <th className="text-left text-xs font-semibold text-gray-400 uppercase tracking-wide py-3 px-4">
+              Fee Before
+            </th>
+            <th className="text-left text-xs font-semibold text-gray-400 uppercase tracking-wide py-3 px-4">
+              Fee After
+            </th>
+            <th className="text-left text-xs font-semibold text-gray-400 uppercase tracking-wide py-3 px-4">
               Applied Date
             </th>
             <th className="text-left text-xs font-semibold text-gray-400 uppercase tracking-wide py-3 px-4">
@@ -152,6 +158,12 @@ export default function DiscountTable({
                 {/* Discount value */}
                 <td className="py-4 px-4 font-semibold text-gray-900">
                   {getDiscountDisplay(discount)}
+                </td>
+                <td className="py-4 px-4 font-semibold text-gray-900">
+                  {discount.before}
+                </td>
+                <td className="py-4 px-4 font-semibold text-gray-900">
+                  {discount.after}
                 </td>
 
                 {/* Applied Date */}

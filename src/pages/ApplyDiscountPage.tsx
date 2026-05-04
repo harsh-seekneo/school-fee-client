@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Check, Users, User } from "lucide-react";
 import type {
   WizardFormState,
@@ -19,6 +19,7 @@ import {
 import { fetchAssignmentByStudentId, updateDiscount, type ApiResponse } from "../features/discount/discount.api";
 import DashboardLayout from "../components/layout/DashboardLayout";
 import axiosInstance from "../services/axiosInstance";
+
 
 // ─────────────────────────────────────────────────────────────────
 // STEPPER
@@ -42,7 +43,6 @@ function Stepper({ currentStep }: StepperProps) {
 
         return (
           <div key={step.number} className="flex items-center">
-            {/* Circle */}
             <div className="flex items-center gap-2">
               <div
                 className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-colors ${
@@ -64,7 +64,6 @@ function Stepper({ currentStep }: StepperProps) {
               </span>
             </div>
 
-            {/* Connector line */}
             {index < steps.length - 1 && (
               <div
                 className={`w-16 h-px mx-3 ${
@@ -79,30 +78,32 @@ function Stepper({ currentStep }: StepperProps) {
   );
 }
 
+
 // ─────────────────────────────────────────────────────────────────
 // STEP 1 — SELECT TARGET
 // ─────────────────────────────────────────────────────────────────
-
-
-
 interface Step1Props {
   data: WizardStep1State;
   onChange: (data: WizardStep1State) => void;
   academicSessionId: string;
   onClassesLoaded: (classes: IClass[]) => void;
   onStudentsLoaded: (students: IStudent[]) => void;
+  prefilledStudentId?: string | null; // ✅
 }
 
-function Step1SelectTarget({  data,
+function Step1SelectTarget({
+  data,
   onChange,
   academicSessionId,
   onClassesLoaded,
-  onStudentsLoaded, }: Step1Props) {
+  onStudentsLoaded,
+  prefilledStudentId,
+}: Step1Props) {
   const [studentSearch, setStudentSearch] = useState("");
   const [genderFilter, setGenderFilter] = useState("");
   const [classFilter, setClassFilter] = useState("");
 
-   const { classes, isLoading: classesLoading } = useClassList(academicSessionId);
+  const { classes, isLoading: classesLoading } = useClassList(academicSessionId);
   const { students, isLoading: studentsLoading } = useStudentList({
     academicSessionId,
     classId: classFilter || undefined,
@@ -111,6 +112,13 @@ function Step1SelectTarget({  data,
     limit: 100,
   });
 
+  // ✅ Prefilled student top pe pin karo
+  const sortedStudents = useMemo(() => {
+    if (!prefilledStudentId) return students;
+    const pinned = students.find((s) => s._id === prefilledStudentId);
+    const rest = students.filter((s) => s._id !== prefilledStudentId);
+    return pinned ? [pinned, ...rest] : students;
+  }, [students, prefilledStudentId]);
 
   useEffect(() => {
     if (classes.length > 0) onClassesLoaded(classes);
@@ -120,6 +128,23 @@ function Step1SelectTarget({  data,
     if (students.length > 0) onStudentsLoaded(students);
   }, [students]);
 
+  // ✅ Students load hone ke baad prefilled student ka grossAmount auto-fetch karo
+  useEffect(() => {
+    if (
+      prefilledStudentId &&
+      students.length > 0 &&
+      data.studentIds[0] === prefilledStudentId &&
+      data.grossAmount === 0
+    ) {
+      fetchAssignmentByStudentId(prefilledStudentId, academicSessionId)
+        .then((assignment) => {
+          onChange({ ...data, grossAmount: assignment?.grossAmount ?? 0 });
+        })
+        .catch(() => {
+          // silent fail — Step3 graceful fallback handle karega
+        });
+    }
+  }, [students]); // students load hone ke baad ek baar chalega
 
   async function toggleStudentId(id: string) {
     const alreadySelected = data.studentIds[0] === id;
@@ -129,12 +154,8 @@ function Step1SelectTarget({  data,
       return;
     }
 
-    // Fetch student's fee assignment to get grossAmount
     try {
-      const assignment = await fetchAssignmentByStudentId(
-        id,
-        academicSessionId,
-      );
+      const assignment = await fetchAssignmentByStudentId(id, academicSessionId);
       onChange({
         ...data,
         studentIds: [id],
@@ -233,7 +254,6 @@ function Step1SelectTarget({  data,
                   return;
                 }
 
-                // Fetch class fee assignment grossAmount
                 try {
                   const res = await axiosInstance.get<
                     ApiResponse<IStudentFeeAssignment[]>
@@ -347,13 +367,19 @@ function Step1SelectTarget({  data,
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
-                  {students.map((student) => (
+                  {/* ✅ sortedStudents use ho raha hai — prefilled student top pe */}
+                  {sortedStudents.map((student) => (
                     <tr
                       key={student._id}
                       onClick={() => toggleStudentId(student._id)}
                       className={`cursor-pointer hover:bg-gray-50 transition-colors ${
                         data.studentIds.includes(student._id)
                           ? "bg-blue-50"
+                          : ""
+                      } ${
+                        student._id === prefilledStudentId &&
+                        !data.studentIds.includes(student._id)
+                          ? "ring-1 ring-inset ring-blue-100"
                           : ""
                       }`}
                     >
@@ -385,7 +411,7 @@ function Step1SelectTarget({  data,
                     </tr>
                   ))}
 
-                  {students.length === 0 && (
+                  {sortedStudents.length === 0 && (
                     <tr>
                       <td
                         colSpan={5}
@@ -411,6 +437,7 @@ function Step1SelectTarget({  data,
   );
 }
 
+
 // ─────────────────────────────────────────────────────────────────
 // STEP 2 — DISCOUNT DETAILS
 // ─────────────────────────────────────────────────────────────────
@@ -424,7 +451,6 @@ function Step2DiscountDetails({ data, onChange }: Step2Props) {
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-6">
       <h2 className="text-base font-semibold text-gray-900">Discount Details</h2>
 
-      {/* Discount Name */}
       <div className="space-y-1.5">
         <label className="text-sm font-medium text-gray-700">
           Discount Name <span className="text-red-500">*</span>
@@ -438,7 +464,6 @@ function Step2DiscountDetails({ data, onChange }: Step2Props) {
         />
       </div>
 
-      {/* Discount Type */}
       <div className="space-y-1.5">
         <label className="text-sm font-medium text-gray-700">
           Discount Type <span className="text-red-500">*</span>
@@ -469,7 +494,6 @@ function Step2DiscountDetails({ data, onChange }: Step2Props) {
         </div>
       </div>
 
-      {/* Discount Value */}
       <div className="space-y-1.5">
         <label className="text-sm font-medium text-gray-700">
           Discount Value <span className="text-red-500">*</span>
@@ -493,7 +517,6 @@ function Step2DiscountDetails({ data, onChange }: Step2Props) {
         </div>
       </div>
 
-      {/* Remark */}
       <div className="space-y-1.5">
         <label className="text-sm font-medium text-gray-700">
           Remark{" "}
@@ -511,6 +534,7 @@ function Step2DiscountDetails({ data, onChange }: Step2Props) {
   );
 }
 
+
 // ─────────────────────────────────────────────────────────────────
 // STEP 3 — PREVIEW & CONFIRM
 // ─────────────────────────────────────────────────────────────────
@@ -521,64 +545,53 @@ function formatCurrency(amount: number): string {
 interface Step3Props {
   step1: WizardStep1State;
   step2: WizardStep2State;
-  classes: IClass[];           // ✅ Pass karo
-  students: IStudent[];        // ✅ Pass karo
+  classes: IClass[];
+  students: IStudent[];
 }
 
-
 function Step3Preview({ step1, step2, classes, students }: Step3Props) {
-
-  // ✅ Real gross amount — no hardcoding
   const grossAmount = step1.grossAmount;
 
   let discountAmount = 0;
-  if (step2.discountType === 'PERCENTAGE') {
+  if (step2.discountType === "PERCENTAGE") {
     discountAmount = Number(((grossAmount * step2.value) / 100).toFixed(2));
   } else {
     discountAmount = step2.value;
   }
 
-  // Discount amount cannot exceed gross
   discountAmount = Math.min(discountAmount, grossAmount);
-
   const finalFee = grossAmount - discountAmount;
 
-
-  // ✅ Applied To — real class name ya student name
   const appliedToLabel = () => {
-    if (step1.targetMode === 'CLASS') {
+    if (step1.targetMode === "CLASS") {
       const cls = classes.find((c) => c._id === step1.classId);
-      return cls ? cls.name : '—';
+      return cls ? cls.name : "—";
     }
-    // STUDENT mode
     const student = students.find((s) => s._id === step1.studentIds[0]);
-    return student ? student.fullName : '—';
+    return student ? student.fullName : "—";
   };
 
   return (
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-5">
       <h2 className="text-base font-semibold text-gray-900">Preview & Confirm</h2>
 
-      {/* Summary rows */}
       <div className="divide-y divide-gray-50">
         <div className="flex items-center justify-between py-3">
           <span className="text-sm text-gray-500">Discount Name:</span>
-          <span className="text-sm font-semibold text-gray-900">{step2.name || '—'}</span>
+          <span className="text-sm font-semibold text-gray-900">{step2.name || "—"}</span>
         </div>
-
-        
 
         <div className="flex items-center justify-between py-3">
           <span className="text-sm text-gray-500">Applied To:</span>
           <span className="text-sm font-semibold text-gray-900">
-            {appliedToLabel()}   {/* ✅ Real name */}
+            {appliedToLabel()}
           </span>
         </div>
 
         <div className="flex items-center justify-between py-3">
           <span className="text-sm text-gray-500">Discount Type:</span>
           <span className="text-sm font-semibold text-gray-900">
-            {step2.discountType === 'PERCENTAGE' ? 'Percentage' : 'Fixed Amount'}
+            {step2.discountType === "PERCENTAGE" ? "Percentage" : "Fixed Amount"}
           </span>
         </div>
 
@@ -592,12 +605,10 @@ function Step3Preview({ step1, step2, classes, students }: Step3Props) {
         )}
       </div>
 
-      {/* Financial Impact */}
       <div className="space-y-3">
         <h3 className="text-sm font-semibold text-gray-900">Financial Impact</h3>
 
         {grossAmount === 0 ? (
-          // ✅ Graceful fallback if fee not loaded
           <div className="bg-yellow-50 border border-yellow-100 rounded-lg px-4 py-3 text-sm text-yellow-600">
             Fee amount could not be loaded. Discount will still be applied correctly.
           </div>
@@ -632,6 +643,7 @@ function Step3Preview({ step1, step2, classes, students }: Step3Props) {
   );
 }
 
+
 // ─────────────────────────────────────────────────────────────────
 // STEP VALIDATION
 // ─────────────────────────────────────────────────────────────────
@@ -646,59 +658,69 @@ function validateStep1(step1: WizardStep1State): string | null {
 }
 
 function validateStep2(step2: WizardStep2State): string | null {
-  if (!step2.name.trim()) return 'Discount name is required'
-  if (!step2.value || step2.value <= 0) return 'Discount value must be greater than 0'
-  if (step2.discountType === 'PERCENTAGE' && step2.value > 100) {
-    return 'Percentage cannot exceed 100'
+  if (!step2.name.trim()) return "Discount name is required";
+  if (!step2.value || step2.value <= 0) return "Discount value must be greater than 0";
+  if (step2.discountType === "PERCENTAGE" && step2.value > 100) {
+    return "Percentage cannot exceed 100";
   }
-  return null
+  return null;
 }
+
 
 // ─────────────────────────────────────────────────────────────────
 // MAIN PAGE
 // ─────────────────────────────────────────────────────────────────
-function getInitialState(prefill?: WizardFormState): WizardFormState {
-  return prefill ?? {
+function getInitialState(
+  prefill?: WizardFormState,
+  prefilledStudentId?: string | null
+): WizardFormState {
+  if (prefill) return prefill;
+  return {
     step: 1,
     step1: {
-      targetMode: 'CLASS',
-      classId: '',
-      studentIds: [],
+      targetMode: prefilledStudentId ? "STUDENT" : "CLASS",
+      classId: "",
+      studentIds: prefilledStudentId ? [prefilledStudentId] : [],
       grossAmount: 0,
     },
     step2: {
-      name: '',
-      discountType: 'PERCENTAGE',
+      name: "",
+      discountType: "PERCENTAGE",
       value: 0,
-      remark: '',
-      // code, startDate, endDate gone
+      remark: "",
     },
-  }
+  };
 }
 
 interface ApplyDiscountPageProps {
   prefillData?: WizardFormState;
   onSuccess?: () => void;
-   discountId?: string;
+  discountId?: string;
 }
 
 export default function ApplyDiscountPage({
   prefillData,
   onSuccess,
-  discountId
+  discountId,
 }: ApplyDiscountPageProps = {}) {
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const isEditMode = !!discountId; 
+  // ✅ Location state se studentId nikalo
+  const prefilledStudentId =
+    (location.state as { studentId?: string } | null)?.studentId ?? null;
+
+  const isEditMode = !!discountId;
   const { session, isLoading: sessionLoading } = useCurrentSession();
   const sessionId = session?._id ?? "";
 
-  const [form, setForm] = useState<WizardFormState>(() => getInitialState(prefillData));
+  const [form, setForm] = useState<WizardFormState>(() =>
+    getInitialState(prefillData, prefilledStudentId)
+  );
   const [error, setError] = useState<string | null>(null);
 
   const [availableClasses, setAvailableClasses] = useState<IClass[]>([]);
   const [availableStudents, setAvailableStudents] = useState<IStudent[]>([]);
-
 
   const createDiscountMutation = useCreateDiscount();
   const applyDiscountMutation = useApplyDiscount();
@@ -706,17 +728,17 @@ export default function ApplyDiscountPage({
   const isSubmitting =
     createDiscountMutation.isPending || applyDiscountMutation.isPending;
 
-      function goBack() {
+  function goBack() {
     if (onSuccess) onSuccess();
-    else navigate('/discounts');
+    else navigate("/discounts");
   }
 
   if (sessionLoading) {
     return (
       <DashboardLayout
-  title={isEditMode ? 'Edit Discount' : 'Apply Discount'}
-  subtitle=""
->
+        title={isEditMode ? "Edit Discount" : "Apply Discount"}
+        subtitle=""
+      >
         <div className="p-6 flex items-center justify-center min-h-[400px]">
           <div className="flex flex-col items-center gap-3 text-gray-400">
             <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
@@ -727,7 +749,6 @@ export default function ApplyDiscountPage({
     );
   }
 
-  // ── Navigation ──
   function handleNext() {
     setError(null);
 
@@ -758,83 +779,87 @@ export default function ApplyDiscountPage({
     }
   }
 
-  // ── Final Submit ──
- async function handleApply() {
-  setError(null)
+  async function handleApply() {
+    setError(null);
 
-  if (!sessionId) {
-    setError('Academic session not found. Please refresh the page.')
-    return
-  }
-
-  try {
-    if (isEditMode && discountId) {
-      // EDIT MODE — code/dates backend manage karega
-      await updateDiscount(discountId, {
-        name: form.step2.name.trim(),
-        discountType: form.step2.discountType,
-        value: form.step2.value,
-        isActive: true,
-        status: 'ACTIVE',
-        ...(form.step2.remark ? { remark: form.step2.remark.trim() } : {}),
-      })
-    } else {
-      // CREATE MODE — code/dates backend se auto aayenge
-      const created = await createDiscountMutation.mutateAsync({
-        name: form.step2.name.trim(),
-        academicSessionId: sessionId,
-        targetType: form.step1.targetMode,
-        classId: form.step1.targetMode === 'CLASS' ? form.step1.classId : null,
-        studentId:
-          form.step1.targetMode === 'STUDENT' && form.step1.studentIds.length === 1
-            ? form.step1.studentIds[0]
-            : null,
-        scopeType: 'FULL_ASSIGNMENT',
-        discountType: form.step2.discountType,
-        value: form.step2.value,
-        isActive: true,
-        status: 'ACTIVE',
-        // code, startDate, endDate — backend generates
-      })
-
-      const studentIds =
-        form.step1.targetMode === 'STUDENT' ? form.step1.studentIds : []
-
-      for (const studentId of studentIds) {
-        const assignment = await fetchAssignmentByStudentId(studentId, sessionId)
-        if (!assignment) continue
-
-        await applyDiscountMutation.mutateAsync({
-          assignmentId: assignment._id,
-          discountId: created._id,
-          remarks: form.step2.remark.trim(),
-        })
-      }
+    if (!sessionId) {
+      setError("Academic session not found. Please refresh the page.");
+      return;
     }
 
-    goBack()
-  } catch (err) {
-    setError(
-      err instanceof Error ? err.message : 'Something went wrong. Please try again.'
-    )
-  }
-}
+    try {
+      if (isEditMode && discountId) {
+        await updateDiscount(discountId, {
+          name: form.step2.name.trim(),
+          discountType: form.step2.discountType,
+          value: form.step2.value,
+          isActive: true,
+          status: "ACTIVE",
+          ...(form.step2.remark ? { remark: form.step2.remark.trim() } : {}),
+        });
+      } else {
+        const created = await createDiscountMutation.mutateAsync({
+          name: form.step2.name.trim(),
+          academicSessionId: sessionId,
+          targetType: form.step1.targetMode,
+          classId:
+            form.step1.targetMode === "CLASS" ? form.step1.classId : null,
+          studentId:
+            form.step1.targetMode === "STUDENT" &&
+            form.step1.studentIds.length === 1
+              ? form.step1.studentIds[0]
+              : null,
+          scopeType: "FULL_ASSIGNMENT",
+          discountType: form.step2.discountType,
+          value: form.step2.value,
+          isActive: true,
+          status: "ACTIVE",
+        });
 
-  // ── Render ──
+        const studentIds =
+          form.step1.targetMode === "STUDENT" ? form.step1.studentIds : [];
+
+        for (const studentId of studentIds) {
+          const assignment = await fetchAssignmentByStudentId(
+            studentId,
+            sessionId
+          );
+          if (!assignment) continue;
+
+          await applyDiscountMutation.mutateAsync({
+            assignmentId: assignment._id,
+            discountId: created._id,
+            remarks: form.step2.remark.trim(),
+          });
+        }
+      }
+
+      goBack();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again."
+      );
+    }
+  }
+
   return (
-    <DashboardLayout title={isEditMode ? 'Edit Discount' : 'Apply Discount'} subtitle="">
+    <DashboardLayout
+      title={isEditMode ? "Edit Discount" : "Apply Discount"}
+      subtitle=""
+    >
       <div className="p-6 max-w-3xl">
-        {/* Stepper */}
         <Stepper currentStep={form.step} />
 
-        {/* Step Content */}
         {form.step === 1 && (
           <Step1SelectTarget
             data={form.step1}
             onChange={(step1) => setForm((prev) => ({ ...prev, step1 }))}
             academicSessionId={sessionId}
-            onClassesLoaded={setAvailableClasses}   // ✅
-    onStudentsLoaded={setAvailableStudents}
+            onClassesLoaded={setAvailableClasses}
+            onStudentsLoaded={setAvailableStudents}
+            prefilledStudentId={prefilledStudentId}
           />
         )}
 
@@ -846,18 +871,20 @@ export default function ApplyDiscountPage({
         )}
 
         {form.step === 3 && (
-          <Step3Preview step1={form.step1} step2={form.step2}  classes={availableClasses}    // ✅ Real classes
-    students={availableStudents}  />
+          <Step3Preview
+            step1={form.step1}
+            step2={form.step2}
+            classes={availableClasses}
+            students={availableStudents}
+          />
         )}
 
-        {/* Error */}
         {error && (
           <div className="mt-4 px-4 py-3 bg-red-50 border border-red-100 rounded-lg text-sm text-red-600">
             {error}
           </div>
         )}
 
-        {/* Footer Actions */}
         <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 px-6 py-4 flex items-center justify-end gap-3">
           {form.step > 1 && (
             <button

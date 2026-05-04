@@ -236,6 +236,8 @@ export interface IDiscount {
   createdBy: IUser | string;
   createdAt: string;
   updatedAt: string;
+  after?: number; 
+  before?: number; 
 }
 
 // ─── Student Discount Application ────────────────────────────────
