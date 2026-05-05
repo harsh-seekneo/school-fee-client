@@ -5,7 +5,6 @@ import type {
   CreateFeeComponentPayload,
   FeeComponentDetails,
   FeeComponentListResponse,
-  FeeComponentOption,
   FeeComponentStudentListResponse,
   FeeComponentTableQuery,
   UpdateFeeComponentPayload,
@@ -119,13 +118,12 @@ export async function deleteFeeComponent(
   return { success: true }
 }
 
-export async function getFeeComponentOptions(): Promise<FeeComponentOption[]> {
+export async function getFeeComponentOptions(params?: { page?: number; limit?: number }) {
+  const query = new URLSearchParams()
+  if (params?.page)  query.set('page',  String(params.page))
+  if (params?.limit) query.set('limit', String(params.limit))
 
-  
-  const response = await axiosInstance.get(
-    '/fee-components'
-  )
-
-  return response.data.data
+  const res = await axiosInstance.get(`/fee-components?${query.toString()}`)
+  return res.data // { items: [...], meta: { totalItems, totalPages, page, limit } }
 }
 

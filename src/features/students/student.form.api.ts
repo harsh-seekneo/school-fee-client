@@ -84,9 +84,21 @@ export async function createStudent(payload: StudentCreatePayload): Promise<unkn
   return response.data
 }
 
-export async function fetchNextStudentId(): Promise<string> {
-  const response = await axiosInstance.get('/students/next-id')
-  return response.data?.data?.studentId || ''
+type NextStudentIdResponse = {
+  data: {
+    studentId: string
+  }
+}
+
+export async function fetchNextStudentId(
+  classId: string
+): Promise<string> {
+  const response = await axiosInstance.get<NextStudentIdResponse>(
+    `/students/next-id?classId=${classId}`
+  )
+
+  // yahan sirf string return karna simple hai
+  return response.data.data.studentId
 }
 
 export function mapStudentFormToPayload(values: StudentFormValues): StudentCreatePayload {

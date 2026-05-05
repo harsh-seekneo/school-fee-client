@@ -148,6 +148,10 @@ export function useFeeComponentDetail(componentId?: string) {
 export function useFeeComponentOptions() {
   const [data, setData] = useState<any[]>([])
   const [loading, setLoading] = useState(false)
+  const [page, setPage] = useState(1)
+  const [total, setTotal] = useState(0)
+  const [totalPages, setTotalPages] = useState(1)
+  const PAGE_SIZE = 10
 
   useEffect(() => {
     let cancelled = false
@@ -155,8 +159,12 @@ export function useFeeComponentOptions() {
     const fetchData = async () => {
       setLoading(true)
       try {
-        const res = await getFeeComponentOptions()
-        if (!cancelled) setData(res ?? [])
+        const res = await getFeeComponentOptions({ page, limit: PAGE_SIZE })
+        if (!cancelled) {
+          setData(res?.data ?? [])
+          setTotal(res?.meta?.total ?? 0)
+          setTotalPages(res?.meta?.totalPages ?? 1)
+        }
       } catch (err) {
         console.error('useFeeComponentOptions error:', err)
       } finally {
@@ -166,10 +174,16 @@ export function useFeeComponentOptions() {
 
     fetchData()
 
-    return () => {
-      cancelled = true
-    }
-  }, [])
+    return () => { cancelled = true }
+  }, [page]) // ← page change hone pe refetch
 
-  return { data, isLoading: loading }
+  return {
+    data,
+    isLoading: loading,
+    page,
+    setPage,
+    total,
+    totalPages,
+    pageSize: PAGE_SIZE,
+  }
 }

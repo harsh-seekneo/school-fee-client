@@ -16,11 +16,20 @@ export default function EditFeeStructurePage() {
     data: feeStructure,
     isLoading: isFeeStructureLoading,
     error: feeStructureError,
-  } = useFeeStructureDetail(feeStructureId);
+  } = useFeeStructureDetail(feeStructureId)
 
+  // ← naye return values lo
+  const {
+    data: feeComponentOptions = [],
+    isLoading: isFeeComponentsLoading,
+    page: compPage,
+    setPage: setCompPage,
+    total: compTotal,
+    totalPages: compTotalPages,
+    pageSize: compPageSize,
+  } = useFeeComponentOptions()
 
-  const { data: feeComponentOptions = [], isLoading: isFeeComponentsLoading } = useFeeComponentOptions()
-  const { data: classOptions = [],        isLoading: isClassLoading }          = useClassOptions()
+  const { data: classOptions = [], isLoading: isClassLoading } = useClassOptions()
 
   const {
     form,
@@ -70,6 +79,13 @@ export default function EditFeeStructurePage() {
         onSave={(selectedStudentIds) => void submit(selectedStudentIds)}
         isSaving={isSubmitting}
         onBack={() => navigate('/fee-structures')}
+        // ← ye sab add karo
+        compPage={compPage}
+        compTotalPages={compTotalPages}
+        compTotal={compTotal}
+        compPageSize={compPageSize}
+        compLoading={isFeeComponentsLoading}
+        onCompPageChange={setCompPage}
       />
     </DashboardLayout>
   )

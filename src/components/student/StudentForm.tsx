@@ -55,8 +55,10 @@ export default function StudentForm({
                 className="input-style bg-[#f9fafb] text-[#4b5563] cursor-not-allowed"
               />
               <p className="mt-1 text-[11px] font-medium text-[#16a34a]">
-                ✓ ID auto-generated
-              </p>
+  {generatedStudentId
+    ? '✓ ID auto-generated based on class'
+    : '⚠ Select a class to generate Student ID'}
+</p>
             </Field>
           )}
 

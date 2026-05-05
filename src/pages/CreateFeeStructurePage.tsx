@@ -10,7 +10,15 @@ import { useClassOptions } from '../features/feeStructure/useClassOptions'
 export default function CreateFeeStructurePage() {
   const navigate = useNavigate()
 
-  const { data: feeComponentOptions = [] } = useFeeComponentOptions()
+  const {
+  data: feeComponentOptions = [],
+  page: compPage,
+  setPage: setCompPage,
+  total: compTotal,
+  totalPages: compTotalPages,
+  pageSize: compPageSize,
+  isLoading: compLoading,
+} = useFeeComponentOptions()
   const { data: classOptions = [] }         = useClassOptions()
 
   const {
@@ -31,7 +39,13 @@ export default function CreateFeeStructurePage() {
       subtitle="Create fee structures by selecting components"
     >
       <FeeStructureBuilder
-        feeComponentOptions={feeComponentOptions}
+      feeComponentOptions={feeComponentOptions}
+  compPage={compPage}
+  compTotalPages={compTotalPages}
+  compTotal={compTotal}
+  compPageSize={compPageSize}
+  compLoading={compLoading}
+  onCompPageChange={setCompPage}
         classOptions={classOptions}
         form={form}
         onToggleComponent={toggleComponent}

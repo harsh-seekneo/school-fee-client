@@ -40,6 +40,13 @@ type Props = {
   onSave: (selectedStudentIds: string[]) => void;
   isSaving?: boolean;
   onBack?: () => void;
+  compPage: number
+  compTotalPages: number
+  compTotal: number
+  compPageSize: number
+  compLoading: boolean
+  onCompPageChange: (page: number) => void
+
 };
 
 type ApplicabilityType = "CLASS" | "STUDENT";
@@ -581,6 +588,12 @@ export function FeeStructureBuilder({
   onSave,
   isSaving = false,
   onBack,
+  compPage,           // ← add karo
+  compTotalPages,     // ← add karo
+  compTotal,          // ← add karo
+  compPageSize,       // ← add karo
+  compLoading,        // ← add karo
+  onCompPageChange,
 }: Props) {
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>(form.watch("studentIds") || []);
 
@@ -736,63 +749,127 @@ export function FeeStructureBuilder({
         <div className="flex gap-6">
           {/* Available Components */}
           <div className="flex-1 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="mb-4 text-base font-semibold text-slate-800">
-              Available Components
-            </h2>
-            <div className="space-y-3">
-              {feeComponentOptions.length > 0 ? (
-                feeComponentOptions.map((component) => {
-                  const selected = isComponentSelected(component._id);
-                  return (
-                    <label
-                      key={component._id}
-                      className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 transition hover:bg-slate-50"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selected}
-                        onChange={() => {
-                          
-                          onToggleComponent(SECTION_INDEX, {
-                            feeComponentId: component._id,
-                            componentName: component.name,
-                            amount: component.defaultAmount,
-                            isOptional: component.isOptional,
-                          })
-                        }
-                        }
-                        className="h-4 w-4 rounded border-slate-300 accent-blue-600"
-                      />
-                      <div className="flex flex-1 items-center justify-between">
-                        <div>
-                          <p className="text-sm font-medium text-slate-800">
-                            {component.name}
-                          </p>
-                          {component.category && (
-                            <p className="text-xs text-slate-400">
-                              {component.category}
-                            </p>
-                          )}
-                        </div>
-                        <div className="text-right">
-                          <p className="text-sm font-semibold text-slate-800">
-                            {formatCurrency(component.defaultAmount)}
-                          </p>
-                          <p className="text-xs text-slate-400">
-                            {component.frequency ?? "Yearly"}
-                          </p>
-                        </div>
-                      </div>
-                    </label>
-                  );
+  <h2 className="mb-4 text-base font-semibold text-slate-800">
+    Available Components
+  </h2>
+
+  {/* List */}
+  <div className="space-y-3">
+    {compLoading ? (
+      <div className="flex items-center justify-center py-10">
+        <svg className="h-5 w-5 animate-spin text-blue-500" fill="none" viewBox="0 0 24 24">
+          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
+          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+        </svg>
+      </div>
+    ) : feeComponentOptions.length > 0 ? (
+      feeComponentOptions.map((component) => {
+        const selected = isComponentSelected(component._id)
+        return (
+          <label
+            key={component._id}
+            className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 transition hover:bg-slate-50"
+          >
+            <input
+              type="checkbox"
+              checked={selected}
+              onChange={() =>
+                onToggleComponent(SECTION_INDEX, {
+                  feeComponentId: component._id,
+                  componentName: component.name,
+                  amount: component.defaultAmount,
+                  isOptional: component.isOptional,
                 })
-              ) : (
-                <p className="text-sm text-slate-400">
-                  No components available
+              }
+              className="h-4 w-4 rounded border-slate-300 accent-blue-600"
+            />
+            <div className="flex flex-1 items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-slate-800">{component.name}</p>
+                {component.category && (
+                  <p className="text-xs text-slate-400">{component.category}</p>
+                )}
+              </div>
+              <div className="text-right">
+                <p className="text-sm font-semibold text-slate-800">
+                  {formatCurrency(component.defaultAmount)}
                 </p>
-              )}
+                <p className="text-xs text-slate-400">
+                  {component.frequency ?? 'Yearly'}
+                </p>
+              </div>
             </div>
-          </div>
+          </label>
+        )
+      })
+    ) : (
+      <p className="text-sm text-slate-400">No components available</p>
+    )}
+  </div>
+
+  {/* ── Pagination ─────────────────────────────────────────── */}
+  {!compLoading && compTotal > 0 && (
+    <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+      <p className="text-xs text-slate-500">
+        Showing{' '}
+        <span className="font-medium text-slate-700">
+          {(compPage - 1) * compPageSize + 1}–
+          {Math.min(compPage * compPageSize, compTotal)}
+        </span>{' '}
+        of{' '}
+        <span className="font-medium text-slate-700">{compTotal}</span>{' '}
+        components
+      </p>
+
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => onCompPageChange(compPage - 1)}
+          disabled={compPage === 1}
+          className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Previous
+        </button>
+
+        {(() => {
+          const delta = 2
+          const range: number[] = []
+          for (
+            let i = Math.max(1, compPage - delta);
+            i <= Math.min(compTotalPages, compPage + delta);
+            i++
+          ) {
+            range.push(i)
+          }
+          return range.map((p) => (
+            <button
+              key={p}
+              type="button"
+              onClick={() => onCompPageChange(p)}
+              className={[
+                'h-7 w-7 rounded-lg text-xs font-medium transition',
+                compPage === p
+                  ? 'bg-blue-600 text-white'
+                  : 'border border-slate-200 text-slate-600 hover:bg-slate-50',
+              ].join(' ')}
+            >
+              {p}
+            </button>
+          ))
+        })()}
+
+        <button
+          type="button"
+          onClick={() => onCompPageChange(compPage + 1)}
+          disabled={compPage >= compTotalPages}
+          className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Next
+        </button>
+      </div>
+    </div>
+  )}
+</div>
 
           {/* Selected Components + Save */}
           <div className="w-72 shrink-0">

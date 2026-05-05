@@ -46,6 +46,8 @@ export type UseStudentFormReturn = {
   mode: 'create' | 'edit'
 }
 
+
+
 export function useStudentForm({
   mode = 'create',
   initialValues,
@@ -119,6 +121,10 @@ export function useStudentForm({
   }, [])
 
   useEffect(() => {
+  void refreshClasses()
+}, []);
+
+  useEffect(() => {
     form.reset(mergedDefaultValues)
   }, [mergedDefaultValues, form])
 
@@ -126,8 +132,14 @@ export function useStudentForm({
 
   // Reset section when class changes
   useEffect(() => {
-    form.setValue('section', '')
-  }, [selectedClassId])
+  form.setValue('section', '')
+  form.setValue('studentId', '') // ID reset on class change
+  setGeneratedStudentId('')
+
+  if (selectedClassId) {
+    void refreshGeneratedStudentId(selectedClassId)
+  }
+}, [selectedClassId])
 
   useEffect(() => {
     if (!transportOpted) {
@@ -135,26 +147,37 @@ export function useStudentForm({
     }
   }, [transportOpted, form])
 
-  const refreshGeneratedStudentId = async (): Promise<void> => {
-    if (mode !== 'create') return
-
-    try {
-      setGeneratedStudentIdLoading(true)
-      const nextStudentId = await fetchNextStudentId()
-      setGeneratedStudentId(nextStudentId)
-      form.setValue('studentId', nextStudentId)
-    } catch (error) {
-      console.error('Failed to fetch next student ID:', error)
-      setGeneratedStudentId('')
-      form.setValue('studentId', '')
-    } finally {
-      setGeneratedStudentIdLoading(false)
-    }
+  const refreshGeneratedStudentId = async (classId?: string): Promise<void> => {
+  if (mode !== 'create') return
+  if (!classId) {
+    setGeneratedStudentId('')
+    form.setValue('studentId', '')
+    return
   }
 
-  useEffect(() => {
-    void refreshGeneratedStudentId()
-  }, [mode])
+  try {
+    setGeneratedStudentIdLoading(true)
+   
+
+    
+   
+
+    // Backend se next sequence number lo (just a number, e.g. 72)
+    const formattedId = await fetchNextStudentId(classId)  // already "C1-001" hai
+setGeneratedStudentId(formattedId)
+form.setValue('studentId', formattedId)
+  } catch (error) {
+    console.error('Failed to fetch next student ID:', error)
+    setGeneratedStudentId('')
+    form.setValue('studentId', '')
+  } finally {
+    setGeneratedStudentIdLoading(false)
+  }
+}
+
+  // useEffect(() => {
+  //   void refreshGeneratedStudentId()
+  // }, [mode])
 
   const submitForm = async (values: StudentFormValues): Promise<void> => {
     try {
