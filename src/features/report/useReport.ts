@@ -79,7 +79,7 @@ export function usePendingFeesReport(params: ReportFilterParams) {
 console.log('Defaulters data:', data);
       
       const totalPendingAmount = data.defaulters?.reduce((s, d) => s + d.amountDue, 0)
-      const studentsFullyPaid =data.counts[0].fullyPaid;
+      const studentsFullyPaid =data.counts[0]?.fullyPaid;
       setState({
         loading: false,
         error: null,

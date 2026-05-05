@@ -14,7 +14,6 @@ import {
 import { useClasses } from "../features/classes/useClasses";
 import { AddClassModal } from "../components/classes/AddClassModal";
 import { AddSectionModal } from "../components/classes/AddSectionModal";
-import axiosInstance from "../services/axiosInstance";
 import {
   classApi,
   type ClassItem,
@@ -22,51 +21,48 @@ import {
 } from "../features/classes/classApi";
 import { ConfirmDeleteModal } from "../components/classes/ConfirmDeleteModal";
 import DashboardLayout from "../components/layout/DashboardLayout";
+import { AcademicYearSetupModal } from "../components/academicSessions/AcademicYearSetupModal";
+import { useAcademicSessions } from "../features/academicSessions/useAcademicSessions";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-interface AcademicSession {
-  _id: string;
-  name: string;
-  isCurrent: boolean;
-}
 
 // ─── Hook: useAcademicSessions ────────────────────────────────────────────────
 
-function useAcademicSessions() {
-  const [sessions, setSessions] = useState<AcademicSession[]>([]);
-  const [activeSessionId, setActiveSessionId] = useState<string | undefined>(
-    undefined,
-  );
-  const [isLoading, setIsLoading] = useState(false);
+// function useAcademicSessions() {
+//   const [sessions, setSessions] = useState<AcademicSession[]>([]);
+//   const [activeSessionId, setActiveSessionId] = useState<string | undefined>(
+//     undefined,
+//   );
+//   const [isLoading, setIsLoading] = useState(false);
 
-  useEffect(() => {
-    const fetch = async () => {
-      setIsLoading(true);
-      try {
-        const res = await axiosInstance.get("/academic-sessions", {
-          params: { limit: 100 },
-        });
-        const data: AcademicSession[] = res.data.data || [];
-        setSessions(data);
+//   useEffect(() => {
+//     const fetch = async () => {
+//       setIsLoading(true);
+//       try {
+//         const res = await axiosInstance.get("/academic-sessions", {
+//           params: { limit: 100 },
+//         });
+//         const data: AcademicSession[] = res.data.data || [];
+//         setSessions(data);
 
-        console.log("Fetched sessions:", data); // Debug log
+//         console.log("Fetched sessions:", data); // Debug log
 
-        // auto-select the active session
-        const active = data.find((s) => s.isCurrent === true);
-        if (active) setActiveSessionId(active._id);
-        else if (data.length > 0) setActiveSessionId(data[0]._id);
-      } catch {
-        // silently fail — sessions are optional for display
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetch();
-  }, []);
+//         // auto-select the active session
+//         const active = data.find((s) => s.isCurrent === true);
+//         if (active) setActiveSessionId(active._id);
+//         else if (data.length > 0) setActiveSessionId(data[0]._id);
+//       } catch {
+//         // silently fail — sessions are optional for display
+//       } finally {
+//         setIsLoading(false);
+//       }
+//     };
+//     fetch();
+//   }, []);
 
-  return { sessions, activeSessionId, setActiveSessionId, isLoading };
-}
+//   return { sessions, activeSessionId, setActiveSessionId, isLoading };
+// }
 
 // ─── Skeleton ─────────────────────────────────────────────────────────────────
 
@@ -294,31 +290,35 @@ const ClassRow = ({
 
 const ExtraButtons = ({
   addNewClass,
+  openAcademicYearSetup, // ← add
 }: {
   addNewClass: () => void;
   addDivision: () => void;
-}) => {
-  return (
-    <div className="flex items-center gap-2 flex-wrap">
-      <button className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
-        <Calendar size={15} className="text-gray-400" />
-        Academic Year Setup
-      </button>
-      <button
-        className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
-        onClick={() => addNewClass()}
-      >
-        <Plus size={15} /> Add New Class
-      </button>
-    </div>
-  );
-};
+  openAcademicYearSetup: () => void; // ← add
+}) => (
+  <div className="flex items-center gap-2 flex-wrap">
+    <button
+      className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+      onClick={openAcademicYearSetup} // ← was no-op before
+    >
+      <Calendar size={15} className="text-gray-400" />
+      Academic Year Setup
+    </button>
+    <button
+      className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
+      onClick={addNewClass}
+    >
+      <Plus size={15} /> Add New Class
+    </button>
+  </div>
+);
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 const ClassManagement: React.FC = () => {
   const [search, setSearch] = useState("");
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [academicYearSetupOpen, setAcademicYearSetupOpen] = useState(false);
 
   // ── Academic Sessions (fetched internally) ───────────────────────────────
   const { sessions, activeSessionId, setActiveSessionId } =
@@ -439,17 +439,18 @@ const ClassManagement: React.FC = () => {
       title="Class Management"
       subtitle="Manage classes, divisions, sections, and academic year master data"
       ExtraButtons={
-        <ExtraButtons
-          addNewClass={() => {
-            setEditClassTarget(null);
-            setAddClassOpen(true);
-          }}
-          addDivision={() => {
-            setSectionTargetClass(null);
-            setEditSectionTarget(null);
-            setAddSectionOpen(true);
-          }}
-        />
+       <ExtraButtons
+  addNewClass={() => {
+    setEditClassTarget(null);
+    setAddClassOpen(true);
+  }}
+  addDivision={() => {
+    setSectionTargetClass(null);
+    setEditSectionTarget(null);
+    setAddSectionOpen(true);
+  }}
+  openAcademicYearSetup={() => setAcademicYearSetupOpen(true)} // ← add this
+/>
       }
     >
       <div className="p-6 space-y-6">
@@ -660,6 +661,16 @@ const ClassManagement: React.FC = () => {
           description={`Are you sure you want to delete "${deleteTarget?.label}"? This action cannot be undone.`}
         />
       </div>
+      <AcademicYearSetupModal
+  isOpen={academicYearSetupOpen}
+  onClose={() => setAcademicYearSetupOpen(false)}
+  onSessionsChanged={() => {
+    // Re-fetch sessions in the parent so the dropdown updates
+    // The useAcademicSessions hook is internal, so trigger via a key or lift state
+    // Simplest: call setParams to re-trigger useClasses
+    if (activeSessionId) setParams({ academicSessionId: activeSessionId, page: 1 });
+  }}
+/>
     </DashboardLayout>
   );
 };
