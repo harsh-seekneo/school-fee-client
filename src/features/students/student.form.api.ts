@@ -92,6 +92,7 @@ export async function fetchNextStudentId(): Promise<string> {
 export function mapStudentFormToPayload(values: StudentFormValues): StudentCreatePayload {
   return {
     fullName: values.fullName.trim(),
+    studentId: values.studentId?.trim(),
     dateOfBirth: values.dateOfBirth,
     admissionDate: values.admissionDate,
     academicSessionId: values.academicSessionId,

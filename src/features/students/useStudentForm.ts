@@ -125,7 +125,6 @@ export function useStudentForm({
   useEffect(() => {
     void refreshClasses(academicSessionId)
     // Reset section when class session changes
-    form.setValue('section', '')
   }, [academicSessionId])
 
   // Reset section when class changes
