@@ -73,7 +73,7 @@ export function useStudentForm({
     mode: 'onChange',
   })
 
-  const academicSessionId = form.watch('academicSessionId')
+  
   const selectedClassId = form.watch('classId')
   const transportOpted = form.watch('transportOpted')
 
@@ -88,10 +88,10 @@ export function useStudentForm({
       .map((s) => ({ label: s.name, value: s.name })) ?? []
   )
 }, [classOptions, selectedClassId])
-  const refreshClasses = async (sessionId?: string): Promise<void> => {
+  const refreshClasses = async (): Promise<void> => {
     try {
       setClassesLoading(true)
-      const options = await fetchStudentClassOptions(sessionId)
+      const options = await fetchStudentClassOptions()
       setClassOptions(options)
     } catch (error) {
       console.error('Failed to fetch class options:', error)
@@ -122,10 +122,7 @@ export function useStudentForm({
     form.reset(mergedDefaultValues)
   }, [mergedDefaultValues, form])
 
-  useEffect(() => {
-    void refreshClasses(academicSessionId)
-    // Reset section when class session changes
-  }, [academicSessionId])
+
 
   // Reset section when class changes
   useEffect(() => {
