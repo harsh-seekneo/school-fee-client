@@ -78,6 +78,7 @@ export function useStudentForm({
   
   const selectedClassId = form.watch('classId')
   const transportOpted = form.watch('transportOpted')
+  const selectedSessionId = form.watch('academicSessionId')
 
   // Derive section options from the currently selected class
  const sectionOptions = useMemo<SectionOption[]>(() => {
@@ -90,39 +91,50 @@ export function useStudentForm({
       .map((s) => ({ label: s.name, value: s.name })) ?? []
   )
 }, [classOptions, selectedClassId])
-  const refreshClasses = async (): Promise<void> => {
+
+
+  const refreshClasses = async (academicSessionId?: string): Promise<void> => {
+  try {
+    setClassesLoading(true)
+    // Use passed sessionId, else fallback to form value
+    const sessionId = academicSessionId ?? form.getValues('academicSessionId')
+    const options = await fetchStudentClassOptions(sessionId)
+    setClassOptions(options)
+  } catch (error) {
+    console.error('Failed to fetch class options:', error)
+    setClassOptions([])
+  } finally {
+    setClassesLoading(false)
+  }
+}
+
+  useEffect(() => {
+  const loadSessions = async (): Promise<void> => {
     try {
-      setClassesLoading(true)
-      const options = await fetchStudentClassOptions()
-      setClassOptions(options)
+      setSessionsLoading(true)
+      const options = await fetchAcademicSessionOptions()
+      setSessionOptions(options)
+
+      if (mode === 'create' && !initialValues?.academicSessionId) {
+        const currentSession = options.find((s) => s.isCurrent) ?? options[0]
+        if (currentSession) {
+          form.setValue('academicSessionId', currentSession.value)
+        }
+      }
     } catch (error) {
-      console.error('Failed to fetch class options:', error)
-      setClassOptions([])
+      console.error('Failed to fetch academic sessions:', error)
+      setSessionOptions([])
     } finally {
-      setClassesLoading(false)
+      setSessionsLoading(false)
     }
   }
+  void loadSessions()
+}, []) 
 
   useEffect(() => {
-    const loadSessions = async (): Promise<void> => {
-      try {
-        setSessionsLoading(true)
-        const options = await fetchAcademicSessionOptions()
-        setSessionOptions(options)
-      } catch (error) {
-        console.error('Failed to fetch academic sessions:', error)
-        setSessionOptions([])
-      } finally {
-        setSessionsLoading(false)
-      }
-    }
-
-    void loadSessions()
-  }, [])
-
-  useEffect(() => {
-  void refreshClasses()
-}, []);
+  if (!selectedSessionId) return
+  void refreshClasses(selectedSessionId)
+}, [selectedSessionId])
 
   useEffect(() => {
     form.reset(mergedDefaultValues)
@@ -133,7 +145,7 @@ export function useStudentForm({
   // Reset section when class changes
   useEffect(() => {
   form.setValue('section', '')
-  form.setValue('studentId', '') // ID reset on class change
+  form.setValue('studentId', '')
   setGeneratedStudentId('')
 
   if (selectedClassId) {

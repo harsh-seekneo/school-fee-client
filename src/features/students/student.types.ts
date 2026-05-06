@@ -85,6 +85,7 @@ export const defaultStudentsFilters: StudentsListFilters = {
 export type AcademicSessionOption = {
   label: string
   value: string
+  isCurrent?: boolean
 }
 
 export type GenderOption = 'MALE' | 'FEMALE' | 'OTHER'

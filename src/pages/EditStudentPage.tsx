@@ -105,6 +105,7 @@ export default function EditStudentPage() {
           <StudentForm
             {...form}
             onCancel={() => navigate(`/students/${studentId}`)}
+            mode='edit'
           />
         </div>
       </div>

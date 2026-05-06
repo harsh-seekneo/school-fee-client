@@ -109,8 +109,10 @@ export default function DiscountsPage() {
 
   const query = buildQuery();
 
-  const { data, isLoading, isError } = useDiscountList(query);
-  const deleteMutation = useDeleteDiscount();
+  const { data, isLoading, isError,refetch } = useDiscountList(query);
+  const deleteMutation = useDeleteDiscount(() => {
+  refetch(); // ✅ delete hone ke baad list refresh
+});
 
   // ─── Handlers ──────────────────────────────────────────────────
   function handleView(discount: IDiscount) {

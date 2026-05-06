@@ -24,6 +24,7 @@ export default function StudentForm({
   onCancel,
   mode,
 }: StudentFormProps) {
+
   return (
     <form onSubmit={handleSubmit(submitForm)} className="space-y-5">
       <StudentSectionCard

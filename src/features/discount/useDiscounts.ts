@@ -219,7 +219,7 @@ export function useUpdateDiscount() {
 // ─────────────────────────────────────────────────────────────────
 // useDeleteDiscount
 // ─────────────────────────────────────────────────────────────────
-export function useDeleteDiscount() {
+export function useDeleteDiscount(onSuccess?: () => void) {
   const [state, setState] = useState<UseMutationState<null>>({
     data: null,
     isPending: false,
@@ -233,12 +233,13 @@ export function useDeleteDiscount() {
     try {
       await deleteDiscount(discountId);
       setState({ data: null, isPending: false, isError: false, errorMessage: '' });
+      onSuccess?.(); // ✅ success pe callback fire karo
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to delete discount';
       setState({ data: null, isPending: false, isError: true, errorMessage: message });
       throw err;
     }
-  }, []);
+  }, [onSuccess]); // ✅ dependency mein add karo
 
   return { ...state, mutateAsync };
 }

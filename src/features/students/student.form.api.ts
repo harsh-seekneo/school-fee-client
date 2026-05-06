@@ -12,11 +12,11 @@ function toNumberValue(value: string, fallback = 0) {
 }
 
 export async function fetchStudentClassOptions(
-  // academicSessionId?: string,
+  academicSessionId?: string,
 ): Promise<StudentClassOption[]> {
   const response = await axiosInstance.get('/classes', {
     params: {
-      // academicSessionId: academicSessionId || undefined,
+      academicSessionId: academicSessionId || undefined,
       isActive: true,
     },
   })
