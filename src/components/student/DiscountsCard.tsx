@@ -15,7 +15,7 @@ export default function DiscountsCard({ items }: { items: StudentDiscountItem[] 
           items.map((item, index) => (
             <div key={index} className="grid gap-5 md:grid-cols-2">
               <InfoItem label="Applied To" value={item.appliedTo} />
-              <InfoItem label="Discount Type & Value" value={`${item.discountValue}% ${item.discountType}`} />
+              <InfoItem label="Discount Type & Value" value={`${item.discountValue} ${item.discountType}`} />
               <InfoItem label="Applied Date" value={formateDate(item.appliedDate)} />
               <InfoItem label="Applied By" value={item.appliedBy} />
             </div>

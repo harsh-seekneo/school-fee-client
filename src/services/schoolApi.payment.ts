@@ -50,7 +50,7 @@ export interface CreatePaymentPayload {
 export interface PaymentTransactionRecord {
   _id: string
   receiptNumber: string
-  studentId: string | { _id: string; fullName?: string }
+  studentId:  { _id: string; fullName?: string; parentName?:string }
   academicSessionId: string | { _id: string; name?: string }
   classId: string | { _id: string; name?: string }
   paymentDate: string

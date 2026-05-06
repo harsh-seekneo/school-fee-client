@@ -13,6 +13,7 @@ import DashboardLayout from '../components/layout/DashboardLayout';
 import { useCurrentSession } from '../features/discount/useStudentsAndClasses';
 import { permissions } from '../features/auth/permissions';
 import { useCan } from '../features/auth/useCan';
+import { useClassOptions } from '../features/feeStructure/useClassOptions';
 
 
 // ─── Pagination Controls ──────────────────────────────────────────
@@ -106,7 +107,7 @@ export default function DiscountsPage() {
     setDiscountType,
     setPage,
   } = useDiscountFilters(sessionId);
-
+const { data:classOptions }= useClassOptions();
   const query = buildQuery();
 
   const { data, isLoading, isError,refetch } = useDiscountList(query);
@@ -166,15 +167,24 @@ export default function DiscountsPage() {
 
           {/* Class filter — text input for now, swap with Select component */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500 font-medium">Class</label>
-            <input
-              type="text"
-              placeholder="Select Class"
-              value={filters.classId}
-              onChange={(e) => setClassId(e.target.value)}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 placeholder:text-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
-          </div>
+  <label className="text-xs text-gray-500 font-medium">Class</label>
+  <select
+    value={filters.classId}
+    onChange={(e) => {
+      setClassId(e.target.value);
+      setPage(1); // reset to page 1 on filter change
+    }}
+    className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+  >
+    <option value="">All Classes</option>
+    {classOptions?.map((option) => (
+      <option key={option._id} value={option._id}>
+        {option.name}
+      </option>
+    ))}
+  </select>
+</div>
+
 
           {/* Discount Type */}
           <div className="flex flex-col gap-1">

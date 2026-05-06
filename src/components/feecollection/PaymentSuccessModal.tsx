@@ -17,7 +17,7 @@ interface Props {
   studentName: string
   studentDisplayId: string
   classSection: string
-  fatherName: string
+    fatherName: string
   transaction: PaymentTransactionRecord
   remainingBalance: number
   onClose: () => void
@@ -89,7 +89,7 @@ export default function PaymentSuccessModal({
     schoolEmail: 'aksharapublicschool@gmail.com',
     schoolWebsite: 'aksharapublicschool.in',
     schoolLogoUrl: '/logo.png',          // apna logo path
-    sessionTitle: 'School Fee 25-26',
+    sessionTitle: 'School Fee 26-27',
 
     // Student
     receiptNumber: transaction.receiptNumber,

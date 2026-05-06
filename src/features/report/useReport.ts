@@ -99,7 +99,7 @@ console.log('Defaulters data:', data);
 
   useEffect(() => {
     void load()
-  }, [load, params.classId, params.status])
+  }, [load, params.classId, params.status, params.studentName])
 
   return { ...state, reload: load }
 }

@@ -68,6 +68,7 @@ export default function ReportsPage() {
   const [successStudentDisplayId, setSuccessStudentDisplayId] = useState('')
   const [successClassSection, setSuccessClassSection] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
+  const [successFatherName, setSuccessFatherName] = useState('')
 
   const activeTabLabel = TABS.find((tab) => tab.id === activeTab)?.label ?? 'Report'
 
@@ -94,6 +95,8 @@ export default function ReportsPage() {
   }
 
   const handlePaymentSuccess = (transaction: PaymentTransactionRecord) => {
+console.log(selectedAssignment, transaction)
+
     const previousBalance = selectedAssignment?.amountDue ?? 0
     setSuccessStudentName(selectedAssignment?.studentName ?? '')
     setSuccessStudentDisplayId(selectedAssignment?.admissionNumber ?? '')
@@ -105,6 +108,7 @@ export default function ReportsPage() {
     setRemainingAfterPayment(
       Math.max(0, previousBalance - transaction.amountAllocated - (transaction.discountAmount ?? 0)),
     )
+    setSuccessFatherName(transaction?.studentId?.parentName ?? '')
     setCompletedTransaction(transaction)
     setSelectedAssignment(null)
     setRefreshKey((value) => value + 1)
@@ -167,7 +171,7 @@ export default function ReportsPage() {
         studentName={successStudentName}
         studentDisplayId={successStudentDisplayId}
         classSection={successClassSection}
-        fatherName=""
+        fatherName={successFatherName}
         transaction={completedTransaction}
         remainingBalance={remainingAfterPayment}
         onClose={() => setCompletedTransaction(null)}

@@ -10,6 +10,7 @@ export interface ReportFilterParams {
   academicSessionId?: string
   classId?: string
   studentId?: string
+  studentName?: string 
   fromDate?: string
   toDate?: string
   status?: AssignmentStatus
