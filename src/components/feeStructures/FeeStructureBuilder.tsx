@@ -85,18 +85,20 @@ const TRANSPORT_OPTIONS = [
   { label: "T1", value: "T1" },
   { label: "T2", value: "T2" },
   { label: "T3", value: "T3" },
+  { label: "T4", value: "T4" },
+  { label: "T5", value: "T5" },
 ];
 
 const GENDER_OPTIONS = [
-  { label: "Boys", value: "Male" },
-  { label: "Girls", value: "Female" },
+  { label: "Boys", value: "MALE" },
+  { label: "Girls", value: "FEMALE" },
 ];
 
-const BATCH_OPTIONS = [
-  { label: "25/26", value: "25/26" },
-  { label: "24/25", value: "24/25" },
-  { label: "23/24", value: "23/24" },
-];
+// const BATCH_OPTIONS = [
+//   { label: "25/26", value: "25/26" },
+//   { label: "24/25", value: "24/25" },
+//   { label: "23/24", value: "23/24" },
+// ];
 
 function StudentSelector({
   classOptions,
@@ -329,7 +331,7 @@ function StudentSelector({
               </div>
 
               {/* Batch */}
-              <div>
+              {/* <div>
                 <label className="mb-1.5 block text-xs font-medium text-slate-500 uppercase tracking-wide">
                   Batch
                 </label>
@@ -362,7 +364,7 @@ function StudentSelector({
                     />
                   </svg>
                 </div>
-              </div>
+              </div> */}
             </div>
           </div>
         </div>

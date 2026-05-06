@@ -218,6 +218,8 @@ export default function StudentForm({
                   <option value="T-1">T-1</option>
                   <option value="T-2">T-2</option>
                   <option value="T-3">T-3</option>
+                  <option value="T-4">T-4</option>
+                  <option value="T-5">T-5</option>
                 </select>
               )}
             />
