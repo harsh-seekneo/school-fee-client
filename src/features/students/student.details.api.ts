@@ -33,6 +33,15 @@ export async function fetchStudentDetails(studentId: string): Promise<StudentDet
       city: toStringValue(data?.student?.city),
       state: toStringValue(data?.student?.state),
       postalCode: toStringValue(data?.student?.postalCode),
+      admissionNumber: '',
+      rollNumber: '',
+      academicSessionId: '',
+      classId: '',
+      gender: '',
+      lastYearBalance: 0,
+      batchYear: '',
+      transportOpted: false,
+      isActive: false
     },
     feeSummary: {
       lastYearBalance: toNumberValue(data?.feeSummary?.lastYearBalance),

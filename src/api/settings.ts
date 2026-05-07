@@ -34,7 +34,6 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    // Prevent infinite retry loop
     if (error.response?.status === 401 && !originalRequest?._retry) {
       originalRequest._retry = true;
 
@@ -47,34 +46,29 @@ api.interceptors.response.use(
           { withCredentials: true }
         );
 
-        // ✅ Handle BOTH possible response shapes
         const newAccessToken =
           refreshRes.data?.data?.accessToken ||
           refreshRes.data?.accessToken;
 
         if (!newAccessToken) {
-          console.error("❌ No access token in refresh response");
           return Promise.reject(error);
         }
 
-        console.log("✅ NEW TOKEN:", newAccessToken);
-
-        // ✅ Store new token
         localStorage.setItem("accessToken", newAccessToken);
 
-        // ✅ Set default header
         api.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`;
 
-        // ✅ Retry original request
         if (!originalRequest.headers) {
           originalRequest.headers = {};
         }
 
-originalRequest.headers.set("Authorization", `Bearer ${newAccessToken}`);
+        originalRequest.headers.set(
+          "Authorization",
+          `Bearer ${newAccessToken}`
+        );
+
         return api(originalRequest);
       } catch (refreshError) {
-        console.error("❌ REFRESH FAILED:", refreshError);
-
         localStorage.removeItem("accessToken");
         return Promise.reject(refreshError);
       }
@@ -95,19 +89,14 @@ export const loginRequest = async (credentials: any) => {
 
   if (accessToken) {
     localStorage.setItem("accessToken", accessToken);
-  } else {
-    console.error("❌ No access token received on login");
   }
 
   return res.data;
 };
 
-
 // ==========================
 // 🏫 SETTINGS
 // ==========================
-
-
 export const getSettings = async () => {
   const res = await api.get(`/api/v1/settings`);
   return res.data.data;
@@ -123,48 +112,40 @@ export const patchSettings = async (data: { autoLogout: boolean }) => {
   return res.data.data;
 };
 
-
-
-
 // ==========================
 // 🔐 PERMISSIONS
 // ==========================
-
-
 export const getPermissions = async () => {
   const res = await api.get(`/api/v1/settings/permissions`);
   return res.data.data;
 };
-
 
 export const updatePermissions = async (data: any) => {
   const res = await api.put(`/api/v1/settings/permissions`, data);
   return res.data.data;
 };
 
-
 // ==========================
-// 👤 USERS
+// 👤 USERS (FINAL FIXED)
 // ==========================
 
-
+// 🔥 NO CACHE FIX
 export const getUsers = async () => {
-  const res = await api.get(`/api/v1/users`);
+  const res = await api.get(`/api/v1/users?_t=${Date.now()}`);
   return res.data.data;
 };
-
 
 export const getRoles = async () => {
   const res = await api.get(`/api/v1/roles`);
   return res.data.data;
 };
 
-
 export const createUser = async (data: any) => {
   const res = await api.post(`/api/v1/users`, data);
   return res.data.data;
 };
 
+// ✅ UPDATE PERMISSION
 export const updateUser = async (
   id: string,
   data: { permission: Permission }
@@ -173,9 +154,14 @@ export const updateUser = async (
   return res.data.data;
 };
 
-
+// ✅ DELETE USER (FIXED)
 export const deleteUser = async (id: string) => {
-  const res = await api.delete(`/api/v1/users/${id}`);
+  return api.delete(`/api/v1/users/${id}`);
+};
+
+// ✅ EDIT USER (FIXED)
+export const editUser = async (id: string, data: any) => {
+  const res = await api.put(`/api/v1/users/${id}`, data);
   return res.data.data;
 };
 

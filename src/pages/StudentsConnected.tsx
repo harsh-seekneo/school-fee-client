@@ -289,7 +289,7 @@ export default function StudentsConnected() {
                   </tr>
                 ) : paginatedStudents.length > 0 ? (
                   paginatedStudents.map((student) => {
-                    const routeId = student.id || student.studentId
+                    const routeId = student._id || student.studentId
 
                     return (
                       <tr

@@ -19,6 +19,8 @@ import CreateFeeStructurePage  from './pages/CreateFeeStructurePage'
 import  EditFeeStructurePage  from './pages/EditFeeStructurePage'
 import { EditFeeComponentPage } from './pages/EditFeeComponentPage'
 import { PermissionProvider } from './context/PermissionContext';
+import UserList from "./pages/UserList"; // adjust path if needed
+
 
 <PermissionProvider>
   <App />

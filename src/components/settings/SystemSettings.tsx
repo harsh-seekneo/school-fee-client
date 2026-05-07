@@ -116,7 +116,7 @@ export default function SystemSettings() {
 
         <div className="grid md:grid-cols-2 gap-4">
           {/* School Name */}
-          <div>
+          <div className="md:col-span-2">
             <label className="text-sm text-gray-600 block mb-1">
               School Name
             </label>
@@ -128,18 +128,7 @@ export default function SystemSettings() {
             />
           </div>
 
-          {/* School Code */}
-          <div>
-            <label className="text-sm text-gray-600 block mb-1">
-              School Code
-            </label>
-            <input
-              name="schoolCode"
-              value={form.schoolCode}
-              onChange={handleChange}
-              className="w-full border rounded-md px-3 py-2 text-sm"
-            />
-          </div>
+
 
           {/* Upload Logo (🔥 UPDATED UI) */}
           <div className="md:col-span-2">
@@ -151,7 +140,7 @@ export default function SystemSettings() {
               {/* Icon box */}
               <div className="w-10 h-10 flex items-center justify-center border rounded-md bg-gray-50">
                 <svg
-                  xmlns="http://www.w3.org/2000/svg"
+                  xmlns="file:///Users/personal/Downloads/download.svg"
                   className="h-5 w-5 text-gray-400"
                   fill="none"
                   viewBox="0 0 24 24"
@@ -169,7 +158,7 @@ export default function SystemSettings() {
               {/* Button */}
               <label className="flex items-center gap-2 px-4 py-2 border rounded-md text-sm cursor-pointer hover:bg-gray-50">
                 <svg
-                  xmlns="http://www.w3.org/2000/svg"
+                  xmlns="file:///Users/personal/Downloads/download.svg"
                   className="h-4 w-4 text-gray-500"
                   fill="none"
                   viewBox="0 0 24 24"
@@ -218,9 +207,9 @@ export default function SystemSettings() {
 
         <div className="grid md:grid-cols-2 gap-4 items-center">
           {/* Timeout */}
-          <div>
+          <div className="md:col-span-2">
             <label className="text-sm text-gray-600 block mb-1">
-              Session Timeout
+              Session Timeout 
             </label>
             <select
               name="sessionTimeout"
@@ -233,33 +222,35 @@ export default function SystemSettings() {
               <option value={60}>60 mins</option>
             </select>
           </div>
-          
-          <br/>
 
-          {/* Toggle */}
-          <div className="flex justify-between items-center border rounded-lg p-4 mt-6 md:mt-0">
-            <div>
-              <p className="text-sm font-medium">Auto Logout</p>
-              <p className="text-xs text-gray-500">
-                Automatically log out inactive users
-              </p>
-            </div>
 
-            <div
-              onClick={handleToggle}
-              className={`w-12 h-6 flex items-center rounded-full p-1 cursor-pointer transition ${
-                form.autoLogout ? "bg-green-500" : "bg-gray-300"
-              }`}
-            >
-              <div
-                className={`bg-white w-4 h-4 rounded-full shadow transform transition ${
-                  form.autoLogout ? "translate-x-6" : ""
-                }`}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
+
+    {/* Toggle */}
+<div className="flex items-center justify-between w-full gap-4">
+
+  {/* LEFT Text */}
+  <div className="flex flex-col">
+    <p className="text-sm font-medium">Auto Logout</p>
+    <span className="text-sm text-gray-500">
+      Automatically log out inactive users
+    </span>
+  </div>
+
+  {/* RIGHT Toggle */}
+  <button
+    onClick={handleToggle}
+    className={`w-12 h-6 flex items-center rounded-full p-1 cursor-pointer transition ${
+      form.autoLogout ? "bg-green-500" : "bg-gray-300"
+    }`}
+  >
+    <div
+      className={`bg-white w-4 h-4 rounded-full shadow transform transition ${
+        form.autoLogout ? "translate-x-6" : ""
+      }`}
+    />
+  </button>
+</div>
+</div>
 
            {/* SAVE */} 
 <div className="flex items-center justify-between mt-4">
@@ -278,6 +269,7 @@ export default function SystemSettings() {
     {loading ? "Saving..." : "Save Changes"}
   </button>
 </div>
+    </div>
     </div>
   );
 }

@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
-import PermissionToggle, {
-  type Permission,
-} from "./PermissionToggle";
-
-import { getUsers, updateUser } from "../../api/settings";
+import PermissionToggle, { type Permission } from "./PermissionToggle";
+import {
+  getUsers,
+  updateUser,
+  deleteUser,
+  editUser,
+} from "../../api/settings";
+import EditUserModal from "./EditUserModal";
 
 type User = {
   _id: string;
@@ -15,15 +18,14 @@ type User = {
 function UserManagement() {
   const [users, setUsers] = useState<User[]>([]);
   const [loadingIndex, setLoadingIndex] = useState<number | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState("");
+  const [editingUser, setEditingUser] = useState<User | null>(null);
 
-  // =========================
-  // 🔁 Fetch Users
-  // =========================
+  // ================= FETCH USERS =================
   const fetchUsers = async () => {
     try {
       const res = await getUsers();
-      setUsers(res.data.data || []);
+      setUsers(res || []);
     } catch (err) {
       console.error("❌ Failed to fetch users", err);
     }
@@ -33,122 +35,209 @@ function UserManagement() {
     fetchUsers();
   }, []);
 
-  // =========================
-  // 🔁 Handle Permission Change (AUTO SAVE)
-  // =========================
-const handlePermissionChange = async (
-  index: number,
-  value: Permission
-) => {
-  const updatedUsers = [...users];
+  // ================= DEBUG HANDLERS =================
+const handleEdit = (user: User) => {
+  setSelectedUser(user);
+  setIsEditing(true);
+};
 
-  // ✅ IMPORTANT: deep-safe update
-  updatedUsers[index] = {
-    ...updatedUsers[index],
-    permission: value,
-  };
-
-  setUsers(updatedUsers);
-
+const handleDelete = async (id: string) => {
   try {
-    setLoadingIndex(index);
-
-    await updateUser(updatedUsers[index]._id, {
-      permission: value,
+    await fetch(`http://localhost:8080/users/${id}`, {
+      method: "DELETE",
     });
-  } catch (err) {
-    console.error("❌ Failed to update permission", err);
-    fetchUsers(); // rollback
-  } finally {
-    setLoadingIndex(null);
+
+    // refresh UI
+    setUsers(prev => prev.filter(user => user._id !== id));
+  } catch (error) {
+    console.error("Delete failed", error);
   }
 };
 
-  // =========================
-  // 💾 Manual Save Button (optional sync refresh)
-  // =========================
-  const handleSave = async () => {
+  // ================= UPDATE PERMISSION =================
+  const handlePermissionChange = async (
+    index: number,
+    value: Permission
+  ) => {
+    const updatedUsers = [...users];
+
+    updatedUsers[index] = {
+      ...updatedUsers[index],
+      permission: value,
+    };
+
+    setUsers(updatedUsers);
+
     try {
-      setSaving(true);
-      await fetchUsers(); // just re-sync from server
-      console.log("✅ Data synced");
+      setLoadingIndex(index);
+
+      await updateUser(updatedUsers[index]._id, {
+        permission: value,
+      });
     } catch (err) {
-      console.error("❌ Save failed", err);
+      console.error("❌ Failed to update permission", err);
+      fetchUsers();
     } finally {
-      setSaving(false);
+      setLoadingIndex(null);
     }
   };
 
-  // =========================
-  // 🧾 UI
-  // =========================
+  // ================= SAVE EDIT =================
+  const handleUpdateUser = async (data: any) => {
+    if (!editingUser) return;
+
+    try {
+      const updated = await editUser(editingUser._id, {
+        name: data.name,
+        email: data.email,
+        role: data.role,
+        password: data.password,
+        status: data.status,
+      });
+
+      setUsers((prev) =>
+        prev.map((u) =>
+          u._id === editingUser._id ? { ...u, ...updated } : u
+        )
+      );
+
+      setEditingUser(null);
+    } catch (err) {
+      console.error("❌ Edit failed", err);
+    }
+  };
+
+  // ================= FILTER =================
+  const filteredUsers = users.filter(
+    (user) =>
+      user.name.toLowerCase().includes(search.toLowerCase()) ||
+      user.email.toLowerCase().includes(search.toLowerCase())
+  );
+
   return (
-  <div className="p-6 relative">
-    <h2 className="text-lg font-semibold mb-4">
-      User Management
-    </h2>
+    <div className="bg-gray-50 min-h-screen p-6">
+      <div className="max-w-6xl mx-auto bg-white rounded-xl shadow-sm p-6 space-y-6">
 
-    {/* TABLE WRAPPER */}
-    <div className="border rounded-lg overflow-hidden pb-16">
-      <div className="overflow-x-auto">
-        <table className="w-full">
+        {/* HEADER */}
+        <div>
+          <h1 className="text-xl font-semibold text-gray-800">Settings</h1>
+          <p className="text-sm text-gray-500">
+            Manage system configuration and user access
+          </p>
+        </div>
 
-          <thead className="bg-gray-100">
-            <tr>
-              <th className="p-3 text-left">Name</th>
-              <th className="p-3 text-left">Email</th>
-              <th className="p-3 text-center">Permission</th>
-            </tr>
-          </thead>
+        {/* TOP BAR */}
+        <div className="flex items-center justify-between">
+          <input
+            type="text"
+            placeholder="Search by name or email"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-1/3 px-4 py-2 border border-gray-300 rounded-md text-sm"
+          />
 
-          <tbody>
-            {users.map((user, index) => (
-              <tr key={user._id} className="border-t">
-                <td className="p-3">{user.name}</td>
-                <td className="p-3">{user.email}</td>
+          <button className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm">
+            + Add User
+          </button>
+        </div>
 
-                <td className="p-3 text-center">
-                  <PermissionToggle
-                    value={user.permission || "none"}
-                    disabled={loadingIndex === index}
-                    onChange={(val) =>
-                      handlePermissionChange(index, val)
-                    }
-                  />
-                </td>
+        {/* TABLE */}
+        <div className="border border-gray-200 rounded-lg overflow-hidden">
+          <table className="w-full text-sm">
+
+            <thead className="bg-gray-50 text-gray-600">
+              <tr>
+                <th className="px-6 py-3 text-left">Name</th>
+                <th className="px-6 py-3 text-left">Email</th>
+                <th className="px-6 py-3 text-center">Permission</th>
+                <th className="px-6 py-3 text-center">Actions</th>
               </tr>
-            ))}
-          </tbody>
+            </thead>
 
-        </table>
+            <tbody>
+              {filteredUsers.map((user, index) => (
+                <tr key={user._id} className="border-t hover:bg-gray-50">
+
+                  <td className="px-6 py-4 text-gray-800">
+                    {user.name}
+                  </td>
+
+                  <td className="px-6 py-4 text-gray-600">
+                    {user.email}
+                  </td>
+
+                  <td className="px-6 py-4 text-center">
+                    <PermissionToggle
+                      value={user.permission || "none"}
+                      disabled={loadingIndex === index}
+                      onChange={(val) =>
+                        handlePermissionChange(index, val)
+                      }
+                    />
+                  </td>
+
+                  {/* ACTIONS */}
+                  <td className="px-6 py-4 text-center relative z-10">
+                    <div className="flex justify-center gap-3">
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleEdit(user);
+                        }}
+                        className="text-blue-500 hover:text-blue-700 cursor-pointer"
+                      >
+                        ✏️
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDelete(user._id);
+                        }}
+                        className="text-red-500 hover:text-red-700 cursor-pointer"
+                      >
+                        🗑️
+                      </button>
+
+                    </div>
+                  </td>
+
+                </tr>
+              ))}
+            </tbody>
+
+          </table>
+        </div>
+
+        {/* EMPTY */}
+        {filteredUsers.length === 0 && (
+          <div className="text-center text-gray-500 py-6">
+            No users found
+          </div>
+        )}
+
+        {/* EDIT MODAL */}
+        {editingUser && (
+          <EditUserModal
+            user={editingUser}
+            onClose={() => setEditingUser(null)}
+            onSave={handleUpdateUser}
+          />
+        )}
+
       </div>
     </div>
-
-    {/* 🔥 ABSOLUTE FOOTER (THIS IS THE FIX) */}
-    <div className="fixed bottom-0 left-0 w-full bg-white border-t px-6 py-3 flex justify-between items-center">
-
-      <span className="text-sm text-gray-500">
-        Changes are saved automatically
-      </span>
-
-      <button
-        onClick={handleSave}
-        disabled={saving}
-        className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-md text-sm disabled:opacity-50"
-      >
-        {saving ? "Saving..." : "Save Changes"}
-      </button>
-
-    </div>
-
-    {/* EMPTY STATE */}
-    {users.length === 0 && (
-      <div className="text-center p-4 text-gray-500">
-        No users found
-      </div>
-    )}
-  </div>
-);
+  );
 }
 
 export default UserManagement;
+
+function setIsEditing(arg0: boolean) {
+  throw new Error("Function not implemented.");
+}
+function setSelectedUser(user: User) {
+  throw new Error("Function not implemented.");
+}

@@ -3,6 +3,7 @@ import DashboardLayout from "../components/layout/DashboardLayout";
 import SystemSettings from "../components/settings/SystemSettings";
 import RolesPermissions from "../components/settings/RolesPermissions";
 import AddUserModal from "../components/settings/AddUserModal";
+
 import {
   getHealth,
   listUsers,
@@ -10,7 +11,13 @@ import {
   type UserRecord,
 } from "../services/schoolApi";
 
-import { Users, ShieldCheck, Settings as SettingsIcon } from "lucide-react";
+import {
+  Users,
+  ShieldCheck,
+  Settings as SettingsIcon,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 
 export default function SettingsConnected() {
   const [health, setHealth] = useState<HealthStatus | null>(null);
@@ -22,40 +29,70 @@ export default function SettingsConnected() {
     "users" | "roles" | "system"
   >("users");
 
-  // ✅ MODAL STATE
   const [showModal, setShowModal] = useState(false);
+  const [saving, setSaving] = useState(false);
 
+  // ================= FETCH USERS =================
+  const fetchUsers = async () => {
+    try {
+      setIsLoading(true);
+      const data = await listUsers();
+      setUsers(data);
+    } catch (err) {
+      console.error("❌ Failed to fetch users", err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // ================= INITIAL LOAD =================
   useEffect(() => {
     const loadData = async () => {
       try {
-        setIsLoading(true);
         setError(null);
 
-        const [healthStatus, userList] = await Promise.all([
+        const [healthStatus] = await Promise.all([
           getHealth(),
-          listUsers(),
+          fetchUsers(),
         ]);
 
         setHealth(healthStatus);
-        setUsers(userList);
       } catch (err: unknown) {
         setError(
           err instanceof Error
             ? err.message
             : "Unable to load backend settings data."
         );
-      } finally {
-        setIsLoading(false);
       }
     };
 
     void loadData();
   }, []);
 
+  // ================= ACTIONS =================
+  const onEdit = (id: string) => {
+    console.log("Edit user:", id);
+  };
+
+  const onDelete = (id: string) => {
+    console.log("Delete user:", id);
+  };
+
+  const handleSave = async () => {
+    try {
+      setSaving(true);
+      await fetchUsers(); // refresh
+    } catch (err) {
+      console.error("❌ Save failed", err);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <DashboardLayout
       title="Settings"
-      subtitle="Manage users and system configuration"
+      subtitle="Manage system configuration and user"
     >
       <div className="space-y-6">
         {/* ================= TABS ================= */}
@@ -85,9 +122,11 @@ export default function SettingsConnected() {
         {/* ================= USERS ================= */}
         {activeTab === "users" && (
           <section className="bg-white border rounded-2xl shadow-sm">
-<div className="flex justify-between items-center px-5 py-4 border-b-[0.5px] border-gray-300">  <h2 className="font-semibold text-gray-800">Users</h2>
 
-              {/* ✅ OPEN MODAL */}
+            {/* HEADER */}
+            <div className="flex justify-between items-center px-6 py-4 border-b">
+              <h2 className="font-semibold text-gray-800">Users</h2>
+
               <button
                 onClick={() => setShowModal(true)}
                 className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm"
@@ -96,89 +135,118 @@ export default function SettingsConnected() {
               </button>
             </div>
 
-            <div className="p-5">
+            <div className="p-6">
               {error && (
                 <div className="mb-4 text-sm text-red-600">
                   {error}
                 </div>
               )}
 
+              {/* SEARCH */}
               <input
                 placeholder="Search users..."
-                className="w-full mb-4 px-3 py-2 border rounded-lg text-sm"
+                className="w-full mb-4 px-4 py-2 border rounded-lg text-sm"
               />
 
+              {/* TABLE */}
               <div className="overflow-x-auto">
                 <table className="min-w-full text-sm">
-                  <thead className="text-gray-500 text-xs border-b">
+
+                  {/* HEADER */}
+                  <thead className="bg-gray-50 border-b">
                     <tr>
-                      <th className="py-3 text-left">Name</th>
-                      <th>Email</th>
-                      <th>Role</th>
-                      <th>Status</th>
-                      <th>Last Login</th>
-                      <th>Actions</th>
+                      <th className="px-6 py-3 text-left text-gray-500">Name</th>
+                      <th className="px-6 py-3 text-left text-gray-500">Email</th>
+                      <th className="px-6 py-3 text-left text-gray-500">Role</th>
+                      <th className="px-6 py-3 text-left text-gray-500">Status</th>
+                      <th className="px-6 py-3 text-left text-gray-500">Last Login</th>
+                      <th className="px-6 py-3 text-right text-gray-500">Actions</th>
                     </tr>
                   </thead>
 
+                  {/* BODY */}
                   <tbody>
                     {isLoading ? (
                       <TableMessage message="Loading users..." colSpan={6} />
                     ) : users.length > 0 ? (
                       users.map((user) => (
-                        <tr
-  key={user.id}
-  className="border-b hover:bg-gray-50"
->
-  <td className="py-3">{user.name}</td>
-  <td>{user.email}</td>
-  <td>{user.role}</td>
+                        <tr key={user.id} className="border-b hover:bg-gray-50">
 
-  <td>
-    <span
-      className={`px-2 py-1 text-xs rounded ${
-        user.status.toLowerCase() === "active"
-          ? "bg-green-100 text-green-600"
-          : "bg-gray-100 text-gray-500"
-      }`}
-    >
-      {user.status}
-    </span>
-  </td>
+                          <td className="px-6 py-4">{user.name}</td>
+                          <td className="px-6 py-4">{user.email}</td>
+                          <td className="px-6 py-4">{user.role}</td>
 
-  <td>{user.lastLogin || "—"}</td>
-  {/* ✅ FIXED ACTION COLUMN */}
-  <td className="text-right pr-4">
+                          <td className="px-6 py-4">
+                            <span
+                              className={`px-2 py-1 text-xs rounded ${
+                                user.status.toLowerCase() === "active"
+                                  ? "bg-green-100 text-green-600"
+                                  : "bg-gray-100 text-gray-500"
+                              }`}
+                            >
+                              {user.status}
+                            </span>
+                          </td>
 
-    <div className="flex justify-end gap-3">
-      <button className="text-gray-500 hover:text-blue-600">
-        ✎
-      </button>
-      <button className="text-gray-500 hover:text-red-600">
-        🗑️
-      </button>
-    </div>
-  </td>
-</tr>                   ))
+                          <td className="px-6 py-4">
+                            {user.lastLogin || "—"}
+                          </td>
+
+                          <td className="px-6 py-4 text-right">
+                            <div className="flex justify-end gap-2">
+                              <button
+                                onClick={() => onEdit(user.id)}
+                                className="h-9 w-9 flex items-center justify-center rounded-lg border text-blue-600 hover:bg-blue-50"
+                              >
+                                <Pencil size={16} />
+                              </button>
+
+                              <button
+                                onClick={() => onDelete(user.id)}
+                                className="h-9 w-9 flex items-center justify-center rounded-lg border text-red-600 hover:bg-red-50"
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            </div>
+                          </td>
+
+                        </tr>
+                      ))
                     ) : (
                       <TableMessage message="No users found." colSpan={6} />
                     )}
                   </tbody>
                 </table>
+
+                {/* FOOTER (ALIGNED PERFECTLY) */}
+                <div className="flex items-center justify-between w-full px-6 py-4 border-t">
+                  <span className="text-sm text-gray-500">
+                    Changes are saved automatically
+                  </span>
+
+                  <button
+                    onClick={handleSave}
+                    disabled={saving}
+                    className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-md text-sm disabled:opacity-50"
+                  >
+                    {saving ? "Saving..." : "Save Changes"}
+                  </button>
+                </div>
               </div>
             </div>
           </section>
         )}
 
-        {/* ================= ROLES ================= */}
+        {/* ================= OTHER TABS ================= */}
         {activeTab === "roles" && <RolesPermissions />}
-
-        {/* ================= SYSTEM ================= */}
         {activeTab === "system" && <SystemSettings />}
 
         {/* ================= MODAL ================= */}
         {showModal && (
-          <AddUserModal onClose={() => setShowModal(false)} />
+          <AddUserModal
+            onClose={() => setShowModal(false)}
+            onSuccess={fetchUsers} // ✅ THIS FIXES YOUR ISSUE
+          />
         )}
       </div>
     </DashboardLayout>
@@ -201,7 +269,7 @@ function TabButton({
   return (
     <button
       onClick={onClick}
-      className={`flex items-center gap-2 pb-3 text-sm transition ${
+      className={`flex items-center gap-2 pb-3 text-sm ${
         active
           ? "border-b-2 border-blue-600 text-blue-600"
           : "text-gray-500 hover:text-gray-700"

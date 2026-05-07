@@ -444,8 +444,11 @@ const normalizeUser = (value: unknown): UserRecord => {
       (record.isActive === false ? 'Inactive' : 'Active'),
 
     // ✅ ADD THIS
-    lastLogin: pickString(record, ['lastLogin', 'lastLoginAt']),
-  }
+lastLogin:
+  pickString(record, ['lastLogin']) ||
+  (record.lastLoginAt
+    ? new Date(record.lastLoginAt as string).toLocaleString()
+    : "—"),  }
 }
 
 const normalizeClass = (value: unknown): ClassRecord => {
@@ -595,6 +598,23 @@ export const listUsers = async () => {
   return extractCollection(data).map(normalizeUser)
 }
 
+// ================= USERS =================
+
+export const createUser = async (payload: {
+  fullName: string;
+  email: string;
+  password: string;
+  roleId: string;
+  isActive: boolean; // ✅ added
+}) => {
+  const { data } = await axiosInstance.post("/users", payload);
+
+  return normalizeUser(data);
+};
+
+
+
+
 export const listClasses = async () => {
   const { data } = await axiosInstance.get('/classes')
   return extractCollection(data).map(normalizeClass)
@@ -610,4 +630,4 @@ export const listAcademicSessions = async () => {
 export const getAvatarInitials = (value: string) => titleFromName(value)
 export const formatCurrency = (value: number) => `Rs. ${value.toLocaleString('en-IN')}`
 export const formatApiDate = toApiDate
-export const formatDisplayDate = toDisplayDate
+export const formatDisplayDate = toDisplayDate 
