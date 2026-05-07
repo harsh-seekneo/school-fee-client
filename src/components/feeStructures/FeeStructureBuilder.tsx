@@ -84,6 +84,7 @@ type StudentSelectorProps = {
     transport: string;
     gender: string;
     batch: string;
+    admissionYear: string;
   }) => void;
 };
 
@@ -709,6 +710,7 @@ export function FeeStructureBuilder({
     transport: "",
     gender: "",
     batch: "",
+    admissionYear: '',
   });
 
   const applicabilityType = form.watch("applicabilityType") as ApplicabilityType;
