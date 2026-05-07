@@ -1,4 +1,4 @@
-import { Bell, BookOpen, ChevronDown, FileText,  IndianRupee, LayoutDashboard, LogOut, Menu, ReceiptIndianRupee, Search, Settings, Tag, UsersRound } from 'lucide-react'
+import { Bell, BookOpen, ChevronDown, FileText,  IndianRupee, LayoutDashboard, LogOut, Menu, ReceiptIndianRupee,  Settings, Tag, UsersRound } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../../app/hooks'
@@ -8,9 +8,9 @@ import { getAvatarInitials } from '../../services/schoolApi'
 
 const navItems = [
   { label: 'Dashboard', path: '/dashboard', icon: <LayoutDashboard />, permission: permissions.reports.read },
-  { label: 'Students', path: '/students', icon: <UsersRound />, permission: permissions.students.read },
   { label: 'Class Management', path: '/class-management', icon: <BookOpen />, permission: permissions.classes.read },
   { label: 'Fee Structure', path: '/fee-components', icon: <IndianRupee />, permission: permissions.feeComponents.read },
+  { label: 'Students', path: '/students', icon: <UsersRound />, permission: permissions.students.read },
   { label: 'Fee Collection', path: '/fee-collection', icon: <ReceiptIndianRupee />, permission: permissions.payments.create },
   { label: 'Discounts', path: '/discounts', icon: <Tag />, permission: permissions.discounts.read },
   { label: 'Reports', path: '/reports', icon: <FileText />, permission: permissions.reports.read },
@@ -107,13 +107,13 @@ export default function DashboardLayout({
                 <Menu className="h-4 w-4" />
               </button>
 
-              <div className="relative hidden sm:block">
+              {/* <div className="relative hidden sm:block">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9ca3af]" />
                 <input
                   placeholder="Search anything..."
                   className="h-9 w-[220px] rounded-md border border-[#e5e7eb] bg-white pl-9 pr-3 text-[12px] outline-none placeholder:text-[#9ca3af] focus:border-[#2f66e0]"
                 />
-              </div>
+              </div> */}
             </div>
 
             <div className="flex items-center gap-3">

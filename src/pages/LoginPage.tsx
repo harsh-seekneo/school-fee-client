@@ -160,16 +160,7 @@ const LoginPage = () => {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <input
-                  id="remember"
-                  type="checkbox"
-                  className="h-4 w-4 rounded border-[#d1d5db] text-[#2563eb] focus:ring-[#2563eb]"
-                />
-                <label htmlFor="remember" className="text-sm text-[#6b7280]">
-                  Remember me
-                </label>
-              </div>
+              
 
               <button
                 type="submit"
