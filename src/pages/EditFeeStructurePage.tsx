@@ -7,6 +7,7 @@ import { useFeeComponentOptions } from '../features/feeStructure/useFeeComponent
 import { useFeeStructureForm } from '../features/feeStructure/useFeeStructureForm'
 import { useFeeStructureDetail } from '../features/feeStructure/useFeeStructures'
 import { useClassOptions } from '../features/feeStructure/useClassOptions'
+import type { StudentSelectionPayload } from '../features/feeStructure/feeStructure.types'
 
 export default function EditFeeStructurePage() {
   const navigate = useNavigate()
@@ -76,7 +77,7 @@ export default function EditFeeStructurePage() {
         onToggleComponent={toggleComponent}
         onRemoveComponent={removeComponent}
         totalFee={totalFee}
-        onSave={(selectedStudentIds) => void submit(selectedStudentIds)}
+        onSave={(selection: StudentSelectionPayload) => void submit(selection)}
         isSaving={isSubmitting}
         onBack={() => navigate('/fee-structures')}
         // ← ye sab add karo

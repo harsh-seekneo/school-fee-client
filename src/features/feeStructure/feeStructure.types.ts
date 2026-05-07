@@ -34,6 +34,26 @@ export type FeeStructureListItem = {
   components: FeeStructureComponentItem[]
 }
 
+export type StudentSelectionPayload =
+  | {
+      mode: "IDS";
+      studentIds: string[];
+    }
+  | {
+      mode: "FILTER";
+      filters: {
+        search: string;
+        classId: string;
+        transport: string;
+        gender: string;
+        batch: string;
+        admissionYear: string;
+      };
+      excludedStudentIds: string[];
+      selectedCount: number;
+    };
+
+
 export type metaType = {
     page: number
     limit: number
@@ -98,7 +118,7 @@ export type FeeStructureBuilderFormValues = {
   status: string
   sections: FeeStructureSectionFormData[]
   notes?: string
-  studentIds?: string[]
+  studentSelection?: StudentSelectionPayload
 }
 
 export type FeeStructureComponentDetail = {

@@ -215,11 +215,11 @@ export default function StudentForm({
               render={({ field }) => (
                 <select {...field} className="input-style">
                   <option value="">Select route</option>
-                  <option value="T-1">T-1</option>
-                  <option value="T-2">T-2</option>
-                  <option value="T-3">T-3</option>
-                  <option value="T-4">T-4</option>
-                  <option value="T-5">T-5</option>
+                  <option value="T1">T-1</option>
+                  <option value="T2">T-2</option>
+                  <option value="T3">T-3</option>
+                  <option value="T4">T-4</option>
+                  <option value="T5">T-5</option>
                 </select>
               )}
             />

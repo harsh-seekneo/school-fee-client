@@ -1,4 +1,17 @@
-import { Bell, BookOpen, ChevronDown, FileText,  IndianRupee, LayoutDashboard, LogOut, Menu, ReceiptIndianRupee,  Settings, Tag, UsersRound } from 'lucide-react'
+import {
+  Bell,
+  BookOpen,
+  ChevronDown,
+  FileText,
+  IndianRupee,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  ReceiptIndianRupee,
+  Settings,
+  Tag,
+  UsersRound,
+} from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../../app/hooks'
@@ -7,14 +20,65 @@ import { permissions } from '../../features/auth/permissions'
 import { getAvatarInitials } from '../../services/schoolApi'
 
 const navItems = [
-  { label: 'Dashboard', path: '/dashboard', icon: <LayoutDashboard />, permission: permissions.reports.read },
-  { label: 'Class Management', path: '/class-management', icon: <BookOpen />, permission: permissions.classes.read },
-  { label: 'Fee Structure', path: '/fee-components', icon: <IndianRupee />, permission: permissions.feeComponents.read },
-  { label: 'Students', path: '/students', icon: <UsersRound />, permission: permissions.students.read },
-  { label: 'Fee Collection', path: '/fee-collection', icon: <ReceiptIndianRupee />, permission: permissions.payments.create },
-  { label: 'Discounts', path: '/discounts', icon: <Tag />, permission: permissions.discounts.read },
-  { label: 'Reports', path: '/reports', icon: <FileText />, permission: permissions.reports.read },
-  { label: 'Settings', path: '/settings', icon: <Settings />, permission: permissions.settings.read },
+  {
+    label: 'Dashboard',
+    path: '/dashboard',
+    icon: <LayoutDashboard />,
+    permission: permissions.reports.read,
+  },
+  {
+    label: 'Class Management',
+    path: '/class-management',
+    icon: <BookOpen />,
+    permission: permissions.classes.read,
+  },
+  {
+    label: 'Fee Management',
+    icon: <IndianRupee />,
+    permission: permissions.feeComponents.read,
+    children: [
+      {
+        label: 'Fee Components',
+        path: '/fee-components',
+        permission: permissions.feeComponents.read,
+      },
+      {
+        label: 'Fee Structures',
+        path: '/fee-structures',
+        permission: permissions.feeComponents.read,
+      },
+    ],
+  },
+  {
+    label: 'Students',
+    path: '/students',
+    icon: <UsersRound />,
+    permission: permissions.students.read,
+  },
+  {
+    label: 'Fee Collection',
+    path: '/fee-collection',
+    icon: <ReceiptIndianRupee />,
+    permission: permissions.payments.create,
+  },
+  {
+    label: 'Discounts',
+    path: '/discounts',
+    icon: <Tag />,
+    permission: permissions.discounts.read,
+  },
+  {
+    label: 'Reports',
+    path: '/reports',
+    icon: <FileText />,
+    permission: permissions.reports.read,
+  },
+  {
+    label: 'Settings',
+    path: '/settings',
+    icon: <Settings />,
+    permission: permissions.settings.read,
+  },
 ]
 
 export default function DashboardLayout({
@@ -30,17 +94,25 @@ export default function DashboardLayout({
 }) {
   const [open, setOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
+  const [feeDropdownOpen, setFeeDropdownOpen] = useState(false)
+
   const profileRef = useRef<HTMLDivElement>(null)
 
   const dispatch = useAppDispatch()
+
   const user = useAppSelector((state) => state.auth.user)
+
   const userName = user?.name || 'User'
   const userEmail = user?.email || ''
   const userRole = user?.role || 'User'
   const userPermissions = user?.permissions ?? []
+
   const initials = getAvatarInitials(userName || userEmail) || 'U'
+
   const visibleNavItems = navItems.filter(
-    (item) => userPermissions.includes('*') || userPermissions.includes(item.permission),
+    (item) =>
+      userPermissions.includes('*') ||
+      userPermissions.includes(item.permission),
   )
 
   useEffect(() => {
@@ -51,6 +123,7 @@ export default function DashboardLayout({
     }
 
     document.addEventListener('mousedown', handleClickOutside)
+
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
@@ -66,26 +139,87 @@ export default function DashboardLayout({
             <div className="flex h-[64px] items-center border-b border-[#eef0f4] px-5 text-[14px] font-semibold text-[#111827]">
               SchoolFee Admin
             </div>
+
             <nav className="flex-1 space-y-1 px-3 py-4">
-              {visibleNavItems.map((item) => (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  onClick={() => setOpen(false)}
-                  className={({ isActive }) =>
-                    `flex h-9 items-center gap-3 rounded-md px-3 text-[12px] font-medium transition ${
-                      isActive
-                        ? 'bg-[#edf3ff] text-[#2f66e0]'
-                        : 'text-[#4b5563] hover:bg-[#f3f4f6] hover:text-[#111827]'
-                    }`
-                  }
-                >
-                  <span className="flex h-4 w-4 items-center justify-center text-[11px]">
-                    {item.icon}
-                  </span>
-                  <span>{item.label}</span>
-                </NavLink>
-              ))}
+              {visibleNavItems.map((item) => {
+                if (item.children) {
+                  const visibleChildren = item.children.filter(
+                    (child) =>
+                      userPermissions.includes('*') ||
+                      userPermissions.includes(child.permission),
+                  )
+
+                  if (!visibleChildren.length) return null
+
+                  return (
+                    <div key={item.label}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFeeDropdownOpen((prev) => !prev)
+                        }
+                        className="flex h-9 w-full items-center justify-between rounded-md px-3 text-[12px] font-medium text-[#4b5563] transition hover:bg-[#f3f4f6] hover:text-[#111827]"
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-4 w-4 items-center justify-center text-[11px]">
+                            {item.icon}
+                          </span>
+
+                          <span>{item.label}</span>
+                        </div>
+
+                        <ChevronDown
+                          className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                            feeDropdownOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+
+                      {feeDropdownOpen && (
+                        <div className="mt-1 space-y-1 pl-6">
+                          {visibleChildren.map((child) => (
+                            <NavLink
+                              key={child.path}
+                              to={child.path}
+                              onClick={() => setOpen(false)}
+                              className={({ isActive }) =>
+                                `flex h-8 items-center rounded-md px-3 text-[11px] font-medium transition ${
+                                  isActive
+                                    ? 'bg-[#edf3ff] text-[#2f66e0]'
+                                    : 'text-[#6b7280] hover:bg-[#f3f4f6] hover:text-[#111827]'
+                                }`
+                              }
+                            >
+                              {child.label}
+                            </NavLink>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )
+                }
+
+                return (
+                  <NavLink
+                    key={item.path}
+                    to={item.path!}
+                    onClick={() => setOpen(false)}
+                    className={({ isActive }) =>
+                      `flex h-9 items-center gap-3 rounded-md px-3 text-[12px] font-medium transition ${
+                        isActive
+                          ? 'bg-[#edf3ff] text-[#2f66e0]'
+                          : 'text-[#4b5563] hover:bg-[#f3f4f6] hover:text-[#111827]'
+                      }`
+                    }
+                  >
+                    <span className="flex h-4 w-4 items-center justify-center text-[11px]">
+                      {item.icon}
+                    </span>
+
+                    <span>{item.label}</span>
+                  </NavLink>
+                )
+              })}
             </nav>
           </div>
         </aside>
@@ -106,19 +240,12 @@ export default function DashboardLayout({
               >
                 <Menu className="h-4 w-4" />
               </button>
-
-              {/* <div className="relative hidden sm:block">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9ca3af]" />
-                <input
-                  placeholder="Search anything..."
-                  className="h-9 w-[220px] rounded-md border border-[#e5e7eb] bg-white pl-9 pr-3 text-[12px] outline-none placeholder:text-[#9ca3af] focus:border-[#2f66e0]"
-                />
-              </div> */}
             </div>
 
             <div className="flex items-center gap-3">
               <button className="relative flex h-9 w-9 items-center justify-center rounded-md text-[#6b7280] transition hover:bg-[#f3f4f6]">
                 <Bell className="h-4 w-4" />
+
                 <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#ef4444]" />
               </button>
 
@@ -131,9 +258,11 @@ export default function DashboardLayout({
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#7c5cff] text-[10px] font-semibold text-white">
                     {initials}
                   </span>
+
                   <span className="hidden text-[12px] font-medium text-[#111827] sm:block">
                     {userName}
                   </span>
+
                   <ChevronDown
                     className={`h-3.5 w-3.5 text-[#9ca3af] transition-transform duration-200 ${
                       profileOpen ? 'rotate-180' : ''
@@ -148,15 +277,18 @@ export default function DashboardLayout({
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#7c5cff] text-[11px] font-semibold text-white">
                           {initials}
                         </span>
+
                         <div className="min-w-0">
                           <p className="truncate text-[12px] font-semibold text-[#111827]">
                             {userName}
                           </p>
+
                           <p className="truncate text-[11px] text-[#9ca3af]">
                             {userEmail}
                           </p>
                         </div>
                       </div>
+
                       <div className="mt-2.5">
                         <span className="inline-flex items-center rounded-full bg-[#edf3ff] px-2 py-0.5 text-[10px] font-medium text-[#2f66e0]">
                           {userRole}
@@ -174,6 +306,7 @@ export default function DashboardLayout({
                         className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[12px] font-medium text-[#dc2626] transition hover:bg-[#fef2f2]"
                       >
                         <LogOut className="h-3.5 w-3.5" />
+
                         Sign out
                       </button>
                     </div>
@@ -189,12 +322,17 @@ export default function DashboardLayout({
                 <h1 className="text-[28px] font-semibold leading-none tracking-[-0.02em] text-[#111827]">
                   {title}
                 </h1>
+
                 {subtitle && (
-                  <p className="mt-2 text-[11px] text-[#9ca3af]">{subtitle}</p>
+                  <p className="mt-2 text-[11px] text-[#9ca3af]">
+                    {subtitle}
+                  </p>
                 )}
               </div>
+
               <div>{ExtraButtons}</div>
             </div>
+
             {children}
           </main>
         </div>

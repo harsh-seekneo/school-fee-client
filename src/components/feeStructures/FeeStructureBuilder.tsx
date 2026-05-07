@@ -1,6 +1,4 @@
-// src/components/feeStructures/FeeStructureBuilder.tsx
-
-import {  useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Eye, Save } from "lucide-react";
 import type {
   UseFormRegister,
@@ -14,18 +12,19 @@ import type { ClassOption } from "../../features/feeStructure/useClassOptions";
 import type {
   FeeStructureBuilderFormValues,
   FeeStructureFormComponentSelection,
+  StudentSelectionPayload,
 } from "../../features/feeStructure/feeStructure.types";
 import { useNavigate } from "react-router-dom";
+import { useAdmissionYears } from "../../features/feeStructure/useAdmissionYears";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-// ✅ UseFormReturn import nahi — sirf jo methods chahiye unhe individually import karo
 type FormApi = {
   register: UseFormRegister<FeeStructureBuilderFormValues>;
   watch: UseFormWatch<FeeStructureBuilderFormValues>;
   getValues: UseFormGetValues<FeeStructureBuilderFormValues>;
   setValue: UseFormSetValue<FeeStructureBuilderFormValues>;
 };
+
+
 
 type Props = {
   feeComponentOptions: FeeComponentOption[];
@@ -37,16 +36,15 @@ type Props = {
   ) => void;
   onRemoveComponent: (sectionIndex: number, componentId: string) => void;
   totalFee: number;
-  onSave: (selectedStudentIds: string[]) => void;
+  onSave: (selection: StudentSelectionPayload) => void;
   isSaving?: boolean;
   onBack?: () => void;
-  compPage: number
-  compTotalPages: number
-  compTotal: number
-  compPageSize: number
-  compLoading: boolean
-  onCompPageChange: (page: number) => void
-
+  compPage: number;
+  compTotalPages: number;
+  compTotal: number;
+  compPageSize: number;
+  compLoading: boolean;
+  onCompPageChange: (page: number) => void;
 };
 
 type ApplicabilityType = "CLASS" | "STUDENT";
@@ -63,8 +61,6 @@ type Section = {
   components: SectionComponent[];
 };
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
 function formatCurrency(amount: number) {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -73,12 +69,22 @@ function formatCurrency(amount: number) {
   }).format(amount);
 }
 
-// ─── StudentSelector — Fully Self-Contained ───────────────────────────────────
-
 type StudentSelectorProps = {
   classOptions: ClassOption[];
   selectedStudentIds: string[];
-  onToggleStudent: (id: string) => void;
+  setSelectedStudentIds: React.Dispatch<React.SetStateAction<string[]>>;
+  selectionMode: "IDS" | "FILTER";
+  setSelectionMode: React.Dispatch<React.SetStateAction<"IDS" | "FILTER">>;
+  excludedStudentIds: string[];
+  setExcludedStudentIds: React.Dispatch<React.SetStateAction<string[]>>;
+  onSelectionCountChange: (count: number) => void;
+  onFilterPayloadChange: (filters: {
+    search: string;
+    classId: string;
+    transport: string;
+    gender: string;
+    batch: string;
+  }) => void;
 };
 
 const TRANSPORT_OPTIONS = [
@@ -94,40 +100,37 @@ const GENDER_OPTIONS = [
   { label: "Girls", value: "FEMALE" },
 ];
 
-// const BATCH_OPTIONS = [
-//   { label: "25/26", value: "25/26" },
-//   { label: "24/25", value: "24/25" },
-//   { label: "23/24", value: "23/24" },
-// ];
-
 function StudentSelector({
   classOptions,
   selectedStudentIds,
-  onToggleStudent,
+  setSelectedStudentIds,
+  selectionMode,
+  setSelectionMode,
+  excludedStudentIds,
+  setExcludedStudentIds,
+  onSelectionCountChange,
+  onFilterPayloadChange,
 }: StudentSelectorProps) {
   const navigator = useNavigate();
-  // ── Filter State — sab yahan ─────────────────────────────────────────────
   const [search, setSearch] = useState("");
   const [classId, setClassId] = useState("");
   const [transport, setTransport] = useState("");
   const [gender, setGender] = useState("");
   const [batch, setBatch] = useState("");
   const [page, setPage] = useState(1);
+  const [admissionYear, setAdmissionYear] = useState('')
   const pageSize = 10;
 
-  // Reset page when any filter changes
   const handleFilterChange = (setter: (v: string) => void) => (v: string) => {
     setter(v);
     setPage(1);
   };
 
- 
+  const { years: admissionYearOptions } = useAdmissionYears()
 
-// update ref manually (but NOT causing re-render)
- const prioritizedIds = useMemo(() => {
-  return selectedStudentIds.join(",");
-}, [selectedStudentIds]);
-
+  const prioritizedIds = useMemo(() => {
+    return selectedStudentIds.join(",");
+  }, [selectedStudentIds]);
 
   const { data, isLoading } = useStudentOptions({
     enabled: true,
@@ -135,44 +138,170 @@ function StudentSelector({
     classId,
     transport,
     gender,
+    admissionYear,
     batch,
     page,
     limit: pageSize,
     prioritizedIds,
   });
 
- 
   const students = data?.students ?? [];
   const total = data?.total ?? 0;
   const totalPages = data?.totalPages ?? 1;
 
+  const currentFilters = useMemo(
+    () => ({ search, classId, transport, gender, batch, admissionYear }),
+    [search, classId, transport, gender, batch, admissionYear],
+  );
+
+  useEffect(() => {
+    onFilterPayloadChange(currentFilters);
+  }, [currentFilters, onFilterPayloadChange]);
+
+  const isStudentChecked = (studentId: string) => {
+    if (selectionMode === "FILTER") {
+      return !excludedStudentIds.includes(studentId);
+    }
+    return selectedStudentIds.includes(studentId);
+  };
+
   const allOnPageSelected =
-    students.length > 0 &&
-    students.every((s) => selectedStudentIds.includes(s.value));
+    students.length > 0 && students.every((s) => isStudentChecked(s.value));
 
-  const handleToggleAll = () =>
-    students.forEach((s) => onToggleStudent(s.value));
+  const someOnPageSelected = students.some((s) => isStudentChecked(s.value));
 
-  // Active filter count — badge ke liye
-  const activeFilterCount = [transport, gender, batch].filter(Boolean).length;
+  const activeFilterCount = [transport, gender, batch, classId, search, admissionYear]
+    .filter((value) => value && value.trim() !== "")
+    .length;
+
+  const effectiveSelectedCount =
+    selectionMode === "FILTER"
+      ? Math.max(total - excludedStudentIds.length, 0)
+      : selectedStudentIds.length;
+
+  useEffect(() => {
+    onSelectionCountChange(effectiveSelectedCount);
+  }, [effectiveSelectedCount, onSelectionCountChange]);
+
+  const clearAllSelection = () => {
+    setSelectionMode("IDS");
+    setSelectedStudentIds([]);
+    setExcludedStudentIds([]);
+  };
+
+  const selectAllMatching = () => {
+    setSelectionMode("FILTER");
+    setSelectedStudentIds([]);
+    setExcludedStudentIds([]);
+  };
+
+  const handleToggleAllOnPage = () => {
+    if (selectionMode === "FILTER") {
+      if (allOnPageSelected) {
+        const idsToAdd = students
+          .map((s) => s.value)
+          .filter((id) => !excludedStudentIds.includes(id));
+        setExcludedStudentIds((prev) => [...new Set([...prev, ...idsToAdd])]);
+      } else {
+        const pageIds = new Set(students.map((s) => s.value));
+        setExcludedStudentIds((prev) => prev.filter((id) => !pageIds.has(id)));
+      }
+      return;
+    }
+
+    if (allOnPageSelected) {
+      const pageIds = new Set(students.map((s) => s.value));
+      setSelectedStudentIds((prev) => prev.filter((id) => !pageIds.has(id)));
+    } else {
+      const idsToAdd = students.map((s) => s.value);
+      setSelectedStudentIds((prev) => [...new Set([...prev, ...idsToAdd])]);
+    }
+  };
+
+  const handleToggleStudent = (studentId: string) => {
+    if (selectionMode === "FILTER") {
+      setExcludedStudentIds((prev) => {
+        if (prev.includes(studentId)) {
+          return prev.filter((id) => id !== studentId);
+        }
+        return [...prev, studentId];
+      });
+      return;
+    }
+
+    setSelectedStudentIds((prev) =>
+      prev.includes(studentId)
+        ? prev.filter((id) => id !== studentId)
+        : [...prev, studentId],
+    );
+  };
+
+  const showSelectAllBanner =
+    selectionMode === "IDS" && allOnPageSelected && total > students.length;
 
   return (
     <div className="space-y-4">
-      {/* ── Header ──────────────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold text-slate-800">
           Select Students
         </h2>
-        {selectedStudentIds.length > 0 && (
+        {effectiveSelectedCount > 0 && (
           <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">
-            {selectedStudentIds.length} selected
+            {effectiveSelectedCount} selected
           </span>
         )}
       </div>
 
-      {/* ── Search + Class Filter (Top Bar) ─────────────────────────────────── */}
+      {selectionMode === "FILTER" && effectiveSelectedCount > 0 && (
+        <div className="flex items-center justify-between rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
+          <div>
+            <p className="text-sm font-medium text-blue-800">
+              All {effectiveSelectedCount} matching students are selected
+            </p>
+            <p className="text-xs text-blue-700">
+              Selection is applied across all pages for the current filters.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={clearAllSelection}
+            className="rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-medium text-blue-700 transition hover:bg-blue-100"
+          >
+            Clear selection
+          </button>
+        </div>
+      )}
+
+      {showSelectAllBanner && (
+        <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+          <div>
+            <p className="text-sm font-medium text-amber-800">
+              All {students.length} students on this page are selected
+            </p>
+            <p className="text-xs text-amber-700">
+              Select all {total} students matching the current filters.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={selectAllMatching}
+              className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700"
+            >
+              Select all {total}
+            </button>
+            <button
+              type="button"
+              onClick={clearAllSelection}
+              className="rounded-lg border border-amber-200 bg-white px-3 py-1.5 text-xs font-medium text-amber-700 transition hover:bg-amber-100"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="flex gap-3">
-        {/* Search */}
         <div className="flex-1">
           <div className="relative">
             <svg
@@ -201,7 +330,6 @@ function StudentSelector({
           </div>
         </div>
 
-        {/* Class Filter */}
         <div className="w-40">
           <div className="relative">
             <select
@@ -233,22 +361,23 @@ function StudentSelector({
         </div>
       </div>
 
-      {/* ── Main Layout: Filters (Left) + Table (Right) ──────────────────────── */}
       <div className="flex gap-4">
-        {/* ── Filters Panel ──────────────────────────────────────────────────── */}
         <div className="w-44 shrink-0">
           <div className="rounded-xl border border-slate-200 bg-white p-4">
-            {/* Panel Header */}
             <div className="mb-4 flex items-center justify-between">
               <p className="text-sm font-semibold text-slate-700">Filters</p>
               {activeFilterCount > 0 && (
                 <button
                   type="button"
                   onClick={() => {
+                    setSearch("");
+                    setClassId("");
                     setTransport("");
                     setGender("");
+                    setAdmissionYear('') 
                     setBatch("");
                     setPage(1);
+                    clearAllSelection();
                   }}
                   className="text-xs text-blue-600 hover:underline"
                 >
@@ -258,9 +387,8 @@ function StudentSelector({
             </div>
 
             <div className="space-y-4">
-              {/* Transport */}
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-500 uppercase tracking-wide">
+                <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate-500">
                   Transport
                 </label>
                 <div className="relative">
@@ -294,9 +422,8 @@ function StudentSelector({
                 </div>
               </div>
 
-              {/* Gender */}
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-500 uppercase tracking-wide">
+                <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate-500">
                   Gender
                 </label>
                 <div className="relative">
@@ -329,47 +456,38 @@ function StudentSelector({
                   </svg>
                 </div>
               </div>
-
-              {/* Batch */}
-              {/* <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-500 uppercase tracking-wide">
-                  Batch
-                </label>
-                <div className="relative">
-                  <select
-                    value={batch}
-                    onChange={(e) =>
-                      handleFilterChange(setBatch)(e.target.value)
-                    }
-                    className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-7 text-sm text-slate-700 outline-none focus:border-blue-500"
-                  >
-                    <option value="">All</option>
-                    {BATCH_OPTIONS.map((o) => (
-                      <option key={o.value} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
-                  <svg
-                    className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      d="M6 9l6 6 6-6"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </div>
-              </div> */}
             </div>
+
+            <div>
+  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate-500">
+    Admission Year
+  </label>
+  <div className="relative">
+    <select
+      value={admissionYear}
+      onChange={(e) => handleFilterChange(setAdmissionYear)(e.target.value)}
+      className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-7 text-sm text-slate-700 outline-none focus:border-blue-500"
+    >
+      <option value="">All Years</option>
+      {admissionYearOptions.map((year) => (
+        <option key={year} value={String(year)}>
+          {year}
+        </option>
+      ))}
+    </select>
+    <svg
+      className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path d="M6 9l6 6 6-6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  </div>
+</div>
           </div>
         </div>
 
-        {/* ── Table ──────────────────────────────────────────────────────────── */}
         <div className="flex-1 overflow-hidden rounded-xl border border-slate-200 bg-white">
           {isLoading ? (
             <div className="flex items-center justify-center py-16">
@@ -393,9 +511,7 @@ function StudentSelector({
                     d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
                   />
                 </svg>
-                <span className="text-xs text-slate-400">
-                  Loading students...
-                </span>
+                <span className="text-xs text-slate-400">Loading students...</span>
               </div>
             </div>
           ) : (
@@ -406,7 +522,10 @@ function StudentSelector({
                     <input
                       type="checkbox"
                       checked={allOnPageSelected}
-                      onChange={handleToggleAll}
+                      ref={(el) => {
+                        if (el) el.indeterminate = !allOnPageSelected && someOnPageSelected;
+                      }}
+                      onChange={handleToggleAllOnPage}
                       className="h-4 w-4 rounded border-slate-300 accent-blue-600"
                     />
                   </th>
@@ -426,8 +545,8 @@ function StudentSelector({
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {students.map((student) => {
-                  const isChecked = selectedStudentIds.includes(student.value);
-                  
+                  const isChecked = isStudentChecked(student.value);
+
                   return (
                     <tr
                       key={student.value}
@@ -440,18 +559,14 @@ function StudentSelector({
                         <input
                           type="checkbox"
                           checked={isChecked}
-                          onChange={() => onToggleStudent(student.value)}
+                          onChange={() => handleToggleStudent(student.value)}
                           className="h-4 w-4 rounded border-slate-300 accent-blue-600"
                         />
                       </td>
                       <td className="px-4 py-3.5">
-                        <p className="font-medium text-slate-800">
-                          {student.label}
-                        </p>
+                        <p className="font-medium text-slate-800">{student.label}</p>
                         {student.code && (
-                          <p className="text-xs text-slate-400">
-                            {student.code}
-                          </p>
+                          <p className="text-xs text-slate-400">{student.code}</p>
                         )}
                       </td>
                       <td className="px-4 py-3.5 text-slate-600">
@@ -465,9 +580,7 @@ function StudentSelector({
                       <td className="px-4 py-3.5">
                         <button
                           type="button"
-                          onClick={() =>
-                            navigator(`/students/${student.value}`)
-                          }
+                          onClick={() => navigator(`/students/${student.value}`)}
                           className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100"
                         >
                           <Eye className="h-3.5 w-3.5" />
@@ -495,9 +608,7 @@ function StudentSelector({
                             d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"
                           />
                         </svg>
-                        <p className="text-sm text-slate-400">
-                          No students found
-                        </p>
+                        <p className="text-sm text-slate-400">No students found</p>
                         {activeFilterCount > 0 && (
                           <p className="text-xs text-slate-400">
                             Try clearing some filters
@@ -511,16 +622,10 @@ function StudentSelector({
             </table>
           )}
 
-          {/* ── Pagination ───────────────────────────────────────────────────── */}
           {!isLoading && total > 0 && (
             <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3">
               <p className="text-xs text-slate-500">
-                Showing{" "}
-                <span className="font-medium text-slate-700">
-                  {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)}
-                </span>{" "}
-                of <span className="font-medium text-slate-700">{total}</span>{" "}
-                students
+                Showing <span className="font-medium text-slate-700">{(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)}</span> of <span className="font-medium text-slate-700">{total}</span> students
               </p>
               <div className="flex items-center gap-1">
                 <button
@@ -532,7 +637,6 @@ function StudentSelector({
                   Previous
                 </button>
 
-                {/* Page numbers — smart windowing */}
                 {(() => {
                   const delta = 2;
                   const range: number[] = [];
@@ -578,8 +682,6 @@ function StudentSelector({
   );
 }
 
-// ─── Main FeeStructureBuilder ─────────────────────────────────────────────────
-
 export function FeeStructureBuilder({
   feeComponentOptions,
   classOptions,
@@ -590,46 +692,48 @@ export function FeeStructureBuilder({
   onSave,
   isSaving = false,
   onBack,
-  compPage,           // ← add karo
-  compTotalPages,     // ← add karo
-  compTotal,          // ← add karo
-  compPageSize,       // ← add karo
-  compLoading,        // ← add karo
+  compPage,
+  compTotalPages,
+  compTotal,
+  compPageSize,
+  compLoading,
   onCompPageChange,
 }: Props) {
-  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>(form.watch("studentIds") || []);
+  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
+  const [selectionMode, setSelectionMode] = useState<"IDS" | "FILTER">("IDS");
+  const [excludedStudentIds, setExcludedStudentIds] = useState<string[]>([]);
+  const [selectedStudentCount, setSelectedStudentCount] = useState(0);
+  const [studentFilters, setStudentFilters] = useState({
+    search: "",
+    classId: "",
+    transport: "",
+    gender: "",
+    batch: "",
+  });
 
-
-  console.log("Selected Student IDs:", form.watch("studentIds"));
-
-
-  const applicabilityType = form.watch(
-    "applicabilityType",
-  ) as ApplicabilityType;
+  const applicabilityType = form.watch("applicabilityType") as ApplicabilityType;
   const sections = form.watch("sections") as Section[];
 
   const SECTION_INDEX = 0;
   const currentComponents = sections[SECTION_INDEX]?.components ?? [];
 
+  // useEffect(() => {
+  //   if (selectionMode === "IDS") {
+  //     form.setValue("studentIds", selectedStudentIds);
+  //   } else {
+  //     form.setValue("studentIds", []);
+  //   }
+  // }, [selectionMode, selectedStudentIds, form]);
+
   const displayTotalFee = useMemo(() => {
-  // agar components selected hain → calculate karo
-  if (currentComponents.length > 0) {
-    return currentComponents.reduce((sum, comp) => {
-      return sum + (Number(comp.amount) || 0)
-    }, 0)
-  }
+    if (currentComponents.length > 0) {
+      return currentComponents.reduce((sum, comp) => {
+        return sum + (Number(comp.amount) || 0);
+      }, 0);
+    }
 
-  // warna edit case me backend wala use karo
-  return totalFee || 0
-}, [currentComponents, totalFee])
-
-  const handleToggleStudent = (studentId: string) => {
-    setSelectedStudentIds((prev) =>
-      prev.includes(studentId)
-        ? prev.filter((id) => id !== studentId)
-        : [...prev, studentId],
-    );
-  };
+    return totalFee || 0;
+  }, [currentComponents, totalFee]);
 
   const isComponentSelected = (componentId: string) =>
     currentComponents.some((c) => c.feeComponentId === componentId);
@@ -637,14 +741,38 @@ export function FeeStructureBuilder({
   const canSave = (() => {
     if (currentComponents.length === 0) return false;
     if (applicabilityType === "CLASS") return true;
-    if (applicabilityType === "STUDENT") return selectedStudentIds.length > 0;
+    if (applicabilityType === "STUDENT") return selectedStudentCount > 0;
     return false;
   })();
+
+  const handleSave = () => {
+    if (applicabilityType === "CLASS") {
+      onSave({
+        mode: "IDS",
+        studentIds: [],
+      });
+      return;
+    }
+
+    if (selectionMode === "FILTER") {
+      onSave({
+        mode: "FILTER",
+        filters: studentFilters,
+        excludedStudentIds,
+        selectedCount: selectedStudentCount,
+      });
+      return;
+    }
+
+    onSave({
+      mode: "IDS",
+      studentIds: selectedStudentIds,
+    });
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 px-6 py-8">
       <div className="mx-auto max-w-5xl">
-        {/* ── Assign To ──────────────────────────────────────────────────────── */}
         <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="mb-4 text-base font-semibold text-slate-800">
             Assign To
@@ -696,7 +824,6 @@ export function FeeStructureBuilder({
           </div>
         </div>
 
-        {/* ── CLASS: Class Dropdown ───────────────────────────────────────────── */}
         {applicabilityType === "CLASS" && (
           <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <h2 className="mb-4 text-base font-semibold text-slate-800">
@@ -736,144 +863,156 @@ export function FeeStructureBuilder({
           </div>
         )}
 
-        {/* ── STUDENT: Student Table ───────────────────────────────── */}
         {applicabilityType === "STUDENT" && (
           <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <StudentSelector
               classOptions={classOptions}
               selectedStudentIds={selectedStudentIds}
-              onToggleStudent={handleToggleStudent}
+              setSelectedStudentIds={setSelectedStudentIds}
+              selectionMode={selectionMode}
+              setSelectionMode={setSelectionMode}
+              excludedStudentIds={excludedStudentIds}
+              setExcludedStudentIds={setExcludedStudentIds}
+              onSelectionCountChange={setSelectedStudentCount}
+              onFilterPayloadChange={setStudentFilters}
             />
           </div>
         )}
 
-        {/* ── Components Panel ───────────────────────────────────────────────── */}
         <div className="flex gap-6">
-          {/* Available Components */}
           <div className="flex-1 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-  <h2 className="mb-4 text-base font-semibold text-slate-800">
-    Available Components
-  </h2>
+            <h2 className="mb-4 text-base font-semibold text-slate-800">
+              Available Components
+            </h2>
 
-  {/* List */}
-  <div className="space-y-3">
-    {compLoading ? (
-      <div className="flex items-center justify-center py-10">
-        <svg className="h-5 w-5 animate-spin text-blue-500" fill="none" viewBox="0 0 24 24">
-          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
-          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-        </svg>
-      </div>
-    ) : feeComponentOptions.length > 0 ? (
-      feeComponentOptions.map((component) => {
-        const selected = isComponentSelected(component._id)
-        return (
-          <label
-            key={component._id}
-            className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 transition hover:bg-slate-50"
-          >
-            <input
-              type="checkbox"
-              checked={selected}
-              onChange={() =>
-                onToggleComponent(SECTION_INDEX, {
-                  feeComponentId: component._id,
-                  componentName: component.name,
-                  amount: component.defaultAmount,
-                  isOptional: component.isOptional,
+            <div className="space-y-3">
+              {compLoading ? (
+                <div className="flex items-center justify-center py-10">
+                  <svg
+                    className="h-5 w-5 animate-spin text-blue-500"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    />
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                    />
+                  </svg>
+                </div>
+              ) : feeComponentOptions.length > 0 ? (
+                feeComponentOptions.map((component) => {
+                  const selected = isComponentSelected(component._id);
+                  return (
+                    <label
+                      key={component._id}
+                      className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 transition hover:bg-slate-50"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selected}
+                        onChange={() =>
+                          onToggleComponent(SECTION_INDEX, {
+                            feeComponentId: component._id,
+                            componentName: component.name,
+                            amount: component.defaultAmount,
+                            isOptional: component.isOptional,
+                          })
+                        }
+                        className="h-4 w-4 rounded border-slate-300 accent-blue-600"
+                      />
+                      <div className="flex flex-1 items-center justify-between">
+                        <div>
+                          <p className="text-sm font-medium text-slate-800">
+                            {component.name}
+                          </p>
+                          {component.category && (
+                            <p className="text-xs text-slate-400">
+                              {component.category}
+                            </p>
+                          )}
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-semibold text-slate-800">
+                            {formatCurrency(component.defaultAmount)}
+                          </p>
+                          <p className="text-xs text-slate-400">
+                            {component.frequency ?? "Yearly"}
+                          </p>
+                        </div>
+                      </div>
+                    </label>
+                  );
                 })
-              }
-              className="h-4 w-4 rounded border-slate-300 accent-blue-600"
-            />
-            <div className="flex flex-1 items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-slate-800">{component.name}</p>
-                {component.category && (
-                  <p className="text-xs text-slate-400">{component.category}</p>
-                )}
-              </div>
-              <div className="text-right">
-                <p className="text-sm font-semibold text-slate-800">
-                  {formatCurrency(component.defaultAmount)}
-                </p>
-                <p className="text-xs text-slate-400">
-                  {component.frequency ?? 'Yearly'}
-                </p>
-              </div>
+              ) : (
+                <p className="text-sm text-slate-400">No components available</p>
+              )}
             </div>
-          </label>
-        )
-      })
-    ) : (
-      <p className="text-sm text-slate-400">No components available</p>
-    )}
-  </div>
 
-  {/* ── Pagination ─────────────────────────────────────────── */}
-  {!compLoading && compTotal > 0 && (
-    <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-      <p className="text-xs text-slate-500">
-        Showing{' '}
-        <span className="font-medium text-slate-700">
-          {(compPage - 1) * compPageSize + 1}–
-          {Math.min(compPage * compPageSize, compTotal)}
-        </span>{' '}
-        of{' '}
-        <span className="font-medium text-slate-700">{compTotal}</span>{' '}
-        components
-      </p>
+            {!compLoading && compTotal > 0 && (
+              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+                <p className="text-xs text-slate-500">
+                  Showing <span className="font-medium text-slate-700">{(compPage - 1) * compPageSize + 1}–{Math.min(compPage * compPageSize, compTotal)}</span> of <span className="font-medium text-slate-700">{compTotal}</span> components
+                </p>
 
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          onClick={() => onCompPageChange(compPage - 1)}
-          disabled={compPage === 1}
-          className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          Previous
-        </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => onCompPageChange(compPage - 1)}
+                    disabled={compPage === 1}
+                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Previous
+                  </button>
 
-        {(() => {
-          const delta = 2
-          const range: number[] = []
-          for (
-            let i = Math.max(1, compPage - delta);
-            i <= Math.min(compTotalPages, compPage + delta);
-            i++
-          ) {
-            range.push(i)
-          }
-          return range.map((p) => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => onCompPageChange(p)}
-              className={[
-                'h-7 w-7 rounded-lg text-xs font-medium transition',
-                compPage === p
-                  ? 'bg-blue-600 text-white'
-                  : 'border border-slate-200 text-slate-600 hover:bg-slate-50',
-              ].join(' ')}
-            >
-              {p}
-            </button>
-          ))
-        })()}
+                  {(() => {
+                    const delta = 2;
+                    const range: number[] = [];
+                    for (
+                      let i = Math.max(1, compPage - delta);
+                      i <= Math.min(compTotalPages, compPage + delta);
+                      i++
+                    ) {
+                      range.push(i);
+                    }
+                    return range.map((p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => onCompPageChange(p)}
+                        className={[
+                          "h-7 w-7 rounded-lg text-xs font-medium transition",
+                          compPage === p
+                            ? "bg-blue-600 text-white"
+                            : "border border-slate-200 text-slate-600 hover:bg-slate-50",
+                        ].join(" ")}
+                      >
+                        {p}
+                      </button>
+                    ));
+                  })()}
 
-        <button
-          type="button"
-          onClick={() => onCompPageChange(compPage + 1)}
-          disabled={compPage >= compTotalPages}
-          className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          Next
-        </button>
-      </div>
-    </div>
-  )}
-</div>
+                  <button
+                    type="button"
+                    onClick={() => onCompPageChange(compPage + 1)}
+                    disabled={compPage >= compTotalPages}
+                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
 
-          {/* Selected Components + Save */}
           <div className="w-72 shrink-0">
             <div className="sticky top-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <h2 className="mb-4 text-base font-semibold text-slate-800">
@@ -926,24 +1065,27 @@ export function FeeStructureBuilder({
 
               <div className="border-t border-slate-100 pt-4">
                 <div className="mb-4 flex items-center justify-between">
-                  <p className="text-sm font-medium text-slate-700">
-                    Total Fee
-                  </p>
+                  <p className="text-sm font-medium text-slate-700">Total Fee</p>
                   <p className="text-base font-bold text-blue-600">
                     {formatCurrency(displayTotalFee)}
                   </p>
                 </div>
 
-                {applicabilityType === "STUDENT" &&
-                  selectedStudentIds.length === 0 && (
-                    <p className="mb-3 text-xs text-amber-600">
-                      Please select at least one student to save
-                    </p>
-                  )}
+                {applicabilityType === "STUDENT" && selectedStudentCount === 0 && (
+                  <p className="mb-3 text-xs text-amber-600">
+                    Please select at least one student to save
+                  </p>
+                )}
+
+                {applicabilityType === "STUDENT" && selectedStudentCount > 0 && (
+                  <p className="mb-3 text-xs text-slate-500">
+                    {selectedStudentCount} student{selectedStudentCount > 1 ? "s" : ""} selected
+                  </p>
+                )}
 
                 <button
                   type="button"
-                  onClick={() => onSave(selectedStudentIds)}
+                  onClick={handleSave}
                   disabled={isSaving || !canSave}
                   className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >

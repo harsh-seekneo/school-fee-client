@@ -8,6 +8,7 @@ import type {
   FeeStructureDetails,
   FeeStructureFormComponentSelection,
   FeeStructureSectionFormData,
+  StudentSelectionPayload,
 } from "./feeStructure.types";
 
 type Params = {
@@ -41,7 +42,6 @@ function mapDetails(data: FeeStructureDetails): FeeStructureBuilderFormValues {
     dueDate: data.dueDate,
     status: data.status,
     notes: data.notes,
-    studentIds: data.studentIds ? Array.isArray(data.studentIds) ? data.studentIds.map(s => typeof s === 'string' ? s : s._id) : [] : [],
     sections: [
       {
         name: "General Fees",
@@ -84,66 +84,66 @@ export function useFeeStructureForm({
   }, [formDefaults, form]);
 
   // selectedStudentIds — caller (Builder) se aayega
-  const submit = async (selectedStudentIds: string[] = []) => {
-    const values = form.getValues();
+  const submit = async (selection: StudentSelectionPayload) => {
+  const values = form.getValues()
 
-    // Validation guards
-    if (values.applicabilityType === "CLASS" && !values.classId) return;
-    if (
-      values.applicabilityType === "STUDENT" &&
-      selectedStudentIds.length === 0
-    )
-      return;
-    if (values.sections.every((s) => s.components.length === 0)) return;
+  // Validation guards
+  if (values.applicabilityType === 'CLASS' && !values.classId) return
+  if (values.applicabilityType === 'STUDENT' && (
+    selection.mode === 'IDS'
+      ? selection.studentIds.length === 0
+      : selection.selectedCount === 0
+  )) return
+  if (values.sections.every((s) => s.components.length === 0)) return
 
-    const components = values.sections.flatMap((section) =>
-      section.components.map((c, index) => ({
-        feeComponentId: c.feeComponentId,
-        amount: c.amount,
-        isOptional: c.isOptional,
-        displayOrder: index,
-      })),
-    );
+  const components = values.sections.flatMap((section) =>
+    section.components.map((c, index) => ({
+      feeComponentId: c.feeComponentId,
+      amount:         c.amount,
+      isOptional:     c.isOptional,
+      displayOrder:   index,
+    }))
+  )
 
-    const payload =
-      values.applicabilityType === "STUDENT"
-        ? {
-            applicabilityType: values.applicabilityType,
-            studentIds: selectedStudentIds,
-            frequency: values.frequency,
-            installmentAllowed: values.installmentAllowed,
-            installmentCount: values.installmentCount,
-            dueDate: values.dueDate,
-            status: values.status,
-            components,
-            notes: values.notes,
-          }
-        : {
-            applicabilityType: values.applicabilityType,
-            classId: values.classId,
-            frequency: values.frequency,
-            installmentAllowed: values.installmentAllowed,
-            installmentCount: values.installmentCount,
-            dueDate: values.dueDate,
-            status: values.status,
-            components,
-            notes: values.notes,
-          };
+  const payload =
+    values.applicabilityType === 'STUDENT'
+      ? {
+          applicabilityType:  values.applicabilityType,
+          studentSelection:   selection,          // ← CHANGED
+          frequency:          values.frequency,
+          installmentAllowed: values.installmentAllowed,
+          installmentCount:   values.installmentCount,
+          dueDate:            values.dueDate,
+          status:             values.status,
+          components,
+          notes:              values.notes,
+        }
+      : {
+          applicabilityType:  values.applicabilityType,
+          classId:            values.classId,
+          frequency:          values.frequency,
+          installmentAllowed: values.installmentAllowed,
+          installmentCount:   values.installmentCount,
+          dueDate:            values.dueDate,
+          status:             values.status,
+          components,
+          notes:              values.notes,
+        }
 
-    try {
-      setIsSubmitting(true);
-      if (mode === "create") {
-        const res = await createFeeStructure(payload);
-        onSuccess?.(res);
-      } else {
-        if (!feeStructureId) throw new Error("feeStructureId required");
-        const res = await updateFeeStructure(feeStructureId, payload);
-        onSuccess?.(res);
-      }
-    } finally {
-      setIsSubmitting(false);
+  try {
+    setIsSubmitting(true)
+    if (mode === 'create') {
+      const res = await createFeeStructure(payload)
+      onSuccess?.(res)
+    } else {
+      if (!feeStructureId) throw new Error('feeStructureId required')
+      const res = await updateFeeStructure(feeStructureId, payload)
+      onSuccess?.(res)
     }
-  };
+  } finally {
+    setIsSubmitting(false)
+  }
+}
 
   const toggleComponent = (
     sectionIndex: number,

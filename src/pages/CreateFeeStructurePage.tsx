@@ -6,6 +6,7 @@ import { FeeStructureBuilder } from '../components/feeStructures/FeeStructureBui
 import { useFeeComponentOptions } from '../features/feeStructure/useFeeComponents'
 import { useFeeStructureForm } from '../features/feeStructure/useFeeStructureForm'
 import { useClassOptions } from '../features/feeStructure/useClassOptions'
+import type { StudentSelectionPayload } from '../features/feeStructure/feeStructure.types'
 
 export default function CreateFeeStructurePage() {
   const navigate = useNavigate()
@@ -51,7 +52,7 @@ export default function CreateFeeStructurePage() {
         onToggleComponent={toggleComponent}
         onRemoveComponent={removeComponent}
         totalFee={totalFee}
-        onSave={(selectedStudentIds) => void submit(selectedStudentIds)}
+        onSave={(selection: StudentSelectionPayload) => void submit(selection)}
         isSaving={isSubmitting}
       />
     </DashboardLayout>

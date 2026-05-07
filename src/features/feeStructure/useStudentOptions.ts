@@ -50,6 +50,7 @@ type UseStudentOptionsParams = {
   page?: number
   limit?: number
   prioritizedIds?: string
+  admissionYear?: string
 }
 
 // --------------------
@@ -61,6 +62,7 @@ const mapStudentToOption = (s: StudentApi): StudentOption => ({
   code: s.admissionNumber ?? s.rollNumber,
   className: s.className ?? s.class?.name,
   totalFees: s.totalFees,
+  
 })
 
 // --------------------
@@ -72,6 +74,7 @@ export function useStudentOptions({
   search,
   transport,
   gender,
+  admissionYear,
   batch,
   page = 1,
   limit = 10,
@@ -124,6 +127,7 @@ export function useStudentOptions({
         if (transport) params.transport = transport
         if (gender) params.gender = gender
         if (batch) params.batch = batch
+         if (admissionYear) params.admissionYear = admissionYear
 
         const res = await axiosInstance.get<StudentsApiResponse>(
           "/students",
@@ -185,6 +189,7 @@ export function useStudentOptions({
     batch,
     page,
     limit, // dependency fix
+    admissionYear
   ])
 
   return { data, isLoading, error }
