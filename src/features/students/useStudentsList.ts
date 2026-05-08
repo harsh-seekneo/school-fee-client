@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { fetchStudentClassOptions, fetchStudentsList } from './student.api'
+import { fetchStudentClassOptions, fetchStudentsList, fetchFeeComponentOptions } from './student.api'
 import {
   defaultStudentsFilters,
   type StudentClassOption,
@@ -16,6 +16,7 @@ type UseStudentsListReturn = {
   loading: boolean
   error: string
   classesLoading: boolean
+  feecomponentOptions: { _id: string; name: string }[]
   setFilters: React.Dispatch<React.SetStateAction<StudentsListFilters>>
   handleRetry: () => Promise<void>
   handleResetFilters: () => void
@@ -25,6 +26,7 @@ export function useStudentsList(): UseStudentsListReturn {
   const [students, setStudents] = useState<StudentListItem[]>([])
   const [classOptions, setClassOptions] = useState<StudentClassOption[]>([])
   const [filters, setFilters] = useState<StudentsListFilters>(defaultStudentsFilters)
+  const [feecomponentOptions, setFeeComponentOptions] = useState<{ _id: string; name: string }[]>([])
   const [pagination, setPagination] = useState<StudentsPagination>({
     page: 1,
     limit: 10,
@@ -68,6 +70,20 @@ export function useStudentsList(): UseStudentsListReturn {
     }
   }, [filters.academicSessionId])
 
+  const loadFeeComponentOptions = useCallback(async () => {
+    try {
+      const response = await fetchFeeComponentOptions();
+      setFeeComponentOptions(response)
+    } catch (err) {
+      console.error('Failed to load fee component options:', err);
+      setFeeComponentOptions([]);
+    }
+  }, [filters]);
+
+  useEffect(() => {
+    void loadFeeComponentOptions()
+  }, [loadFeeComponentOptions])
+
   useEffect(() => {
     void loadStudents()
   }, [loadStudents])
@@ -95,6 +111,7 @@ export function useStudentsList(): UseStudentsListReturn {
     loading,
     error,
     classesLoading,
+    feecomponentOptions,
     setFilters,
     handleRetry,
     handleResetFilters,

@@ -36,6 +36,8 @@ export default function StudentsTable({
   canUpdate = false,
   canDelete = false,
 }: StudentsTableProps) {
+
+  console.log(rows)
   return (
     <div className="overflow-hidden rounded-[14px] border border-[#e6e8ee] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
       <div className="overflow-x-auto">
@@ -45,7 +47,7 @@ export default function StudentsTable({
               <th className="px-4 py-4 text-left text-[12px] font-semibold text-[#6b7280]">Student ID</th>
               <th className="px-4 py-4 text-left text-[12px] font-semibold text-[#6b7280]">Name</th>
               <th className="px-4 py-4 text-left text-[12px] font-semibold text-[#6b7280]">Class</th>
-              <th className="px-4 py-4 text-left text-[12px] font-semibold text-[#6b7280]">Section</th>
+              <th className="px-4 py-4 text-left text-[12px] font-semibold text-[#6b7280]">Parent Name</th>
               <th className="px-4 py-4 text-left text-[12px] font-semibold text-[#6b7280]">Contact Number</th>
               <th className="px-4 py-4 text-left text-[12px] font-semibold text-[#6b7280]">Fee Status</th>
               <th className="px-4 py-4 text-left text-[12px] font-semibold text-[#6b7280]">Actions</th>
@@ -61,7 +63,7 @@ export default function StudentsTable({
                   </td>
                   <td className="px-4 py-4 text-[13px] text-[#111827]">{student.fullName}</td>
                   <td className="px-4 py-4 text-[13px] text-[#4b5563]">{student.className}</td>
-                  <td className="px-4 py-4 text-[13px] text-[#4b5563]">{student.section}</td>
+                  <td className="px-4 py-4 text-[13px] text-[#4b5563]">{student.parentName}</td>
                   <td className="px-4 py-4 text-[13px] text-[#4b5563]">{student.parentContact}</td>
                   <td className="px-4 py-4">
                     <span

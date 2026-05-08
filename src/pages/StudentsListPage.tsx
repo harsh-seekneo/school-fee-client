@@ -72,6 +72,7 @@ export default function StudentsListPage() {
     setFilters,
     handleRetry,
     handleResetFilters,
+    feecomponentOptions,
   } = useStudentsList()
 
   const navigate = useNavigate();
@@ -98,7 +99,7 @@ export default function StudentsListPage() {
       'Student ID',
       'Name',
       'Class',
-      'Section',
+      'Parent Name',
       'Contact Number',
       'Fee Status',
       'Amount Paid',
@@ -115,7 +116,7 @@ export default function StudentsListPage() {
           student.studentId,
           student.fullName,
           student.className,
-          student.section,
+          student.parentName,
           student.parentContact,
           student.feeStatus,
           student.amountPaid,
@@ -163,6 +164,7 @@ export default function StudentsListPage() {
             filters={filters}
             classOptions={classOptions}
             onFilterChange={handleFilterChange}
+            feeComponentOptions={feecomponentOptions}
             onReset={handleResetFilters}
           />
 {loading ? (

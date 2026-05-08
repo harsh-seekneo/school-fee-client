@@ -24,6 +24,12 @@ function normalizeFeeStatus(value: unknown): StudentListItem['feeStatus'] {
   return 'PENDING'
 }
 
+export function formatClassName(className?: string) {
+  if (!className) return 'N/A'
+
+  return className.replace(/^Class\s*/i, '').trim()
+}
+
 function normalizeStudentItems(items: unknown): StudentListItem[] {
   if (!Array.isArray(items)) return []
 
@@ -31,9 +37,10 @@ function normalizeStudentItems(items: unknown): StudentListItem[] {
     id: toStringValue(student?._id || student?.id, `student-${index}`),
     studentId: toStringValue(student?.studentId, 'N/A'),
     fullName: toStringValue(student?.fullName, 'Unknown Student'),
-    className: toStringValue(student?.className || student?.classId?.name, 'N/A'),
+    className: toStringValue(formatClassName(student?.className || student?.classId?.name), 'N/A'),
     section: toStringValue(student?.section || student?.classId?.section, 'N/A'),
     parentContact: toStringValue(student?.parentContact, 'N/A'),
+    parentName:toStringValue(student.parentName, 'N/A'),
     feeStatus: normalizeFeeStatus(student?.feeStatus),
     transportOpted: Boolean(student?.transportOpted),
     lastYearBalance: toNumberValue(student?.lastYearBalance, 0),
@@ -83,6 +90,7 @@ export async function fetchStudentsList(
       academicSessionId: filters.academicSessionId || undefined,
       classId: filters.classId || undefined,
       feeStatus: filters.feeStatus || undefined,
+      feeComponentId: filters.feeComponentId || undefined,
       transportOpted: filters.transportOpted || undefined,
       page: filters.page,
       limit: filters.limit,
@@ -112,4 +120,11 @@ export async function fetchStudentClassOptions(
 
 export async function deleteStudent(studentId: string): Promise<void> {
   await axiosInstance.delete(`/students/${studentId}`)
+}
+
+
+export async function fetchFeeComponentOptions(): Promise<{ _id: string; name: string }[]> {
+  const response = await axiosInstance.get('/fee-components')
+  console.log('Fee Component Options Response:', response.data)
+  return Array.isArray(response.data?.data) ? response.data.data : []
 }

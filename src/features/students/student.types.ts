@@ -8,6 +8,7 @@ export type StudentListItem = {
   className: string
   section: string
   parentContact: string
+  parentName: string
   feeStatus: StudentFeeStatus
   transportOpted: boolean
   lastYearBalance: number
@@ -46,6 +47,7 @@ export type StudentsListFilters = {
   sortBy: string
   sortOrder: SortOrder
   searchValue?: string
+  feeComponentId?: string
 }
 
 export type StudentsPagination = {

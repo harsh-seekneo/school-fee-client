@@ -10,7 +10,7 @@ export const studentFormSchema = z
     admissionDate: z.string().trim().min(1, 'Admission date is required'),
     academicSessionId: z.string().trim().min(1, 'Academic session is required'),
     classId: z.string().trim().min(1, 'Class is required'),
-    section: z.string().trim().min(1, 'Section is required'),
+    section: z.string().trim().optional(),
     gender: z
       .string()
       .trim()
@@ -20,9 +20,9 @@ export const studentFormSchema = z
       }),
     lastYearBalance: z.string().trim(),
     parentName: z.string().trim().min(2, 'Parent/Guardian name is required'),
-    motherName: z.string().trim().min(2, 'Mother name is required'), 
+    motherName: z.string().trim().optional(), 
     parentContact: z.string().trim().min(10, 'Parent contact is required'),
-    motherContact: z.string().trim().min(10, 'Mother contact is required'),
+    motherContact: z.string().trim().optional(),
     addressLine: z.string().trim().min(5, 'Address is required'),
     city: z.string().trim().min(2, 'City is required'),
     state: z.string().trim().min(2, 'State is required'),
