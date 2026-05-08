@@ -7,6 +7,7 @@ import {
   fetchClassWiseCollection,
   fetchDashboardSummary,
   fetchDefaulters,
+  fetchTrashReport,
 } from './reportApi'
 import type {
   ClassWiseCollectionItem,
@@ -14,6 +15,7 @@ import type {
   DashboardSummaryResponse,
   DefaulterItem,
   ReportFilterParams,
+  TrashReportItem,
 } from './report.types'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -190,6 +192,50 @@ export function useClassWiseReport(params: ReportFilterParams) {
   useEffect(() => {
     void load()
   }, [load])
+
+  return { ...state, reload: load }
+}
+
+export interface TrashReportState {
+  loading: boolean
+  error: string | null
+  items: TrashReportItem[]
+  totalDeleted: number
+}
+
+export function useTrashReport(params: ReportFilterParams & { entityType?: string }) {
+  const [state, setState] = useState<TrashReportState>({
+    loading: true,
+    error: null,
+    items: [],
+    totalDeleted: 0,
+  })
+
+  const paramsRef = useRef(params)
+  paramsRef.current = params
+
+  const load = useCallback(async () => {
+    setState((prev) => ({ ...prev, loading: true, error: null }))
+    try {
+      const data = await fetchTrashReport(paramsRef.current)
+      setState({
+        loading: false,
+        error: null,
+        items: data,
+        totalDeleted: data.length,
+      })
+    } catch (err) {
+      setState((prev) => ({
+        ...prev,
+        loading: false,
+        error: err instanceof Error ? err.message : 'Failed to load data',
+      }))
+    }
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load, params.entityType, params.fromDate, params.toDate])
 
   return { ...state, reload: load }
 }

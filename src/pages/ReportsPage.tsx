@@ -6,6 +6,7 @@ import { useState } from 'react'
 import PendingFeesReport from '../components/reports/PendingFeesReport'
 import TotalCollectionReport from './TotalCollectionReport'
 import ClassWiseReport from './ClassWiseReport'
+import TrashReport from './TrashReport'
 import DashboardLayout from '../components/layout/DashboardLayout'
 import PaymentEntryModal from '../components/feecollection/PaymentEntryModal'
 import PaymentSuccessModal from '../components/feecollection/PaymentSuccessModal'
@@ -13,12 +14,13 @@ import type { DefaulterItem } from '../features/report/report.types'
 import type { PaymentTransactionRecord } from '../services/schoolApi.payment'
 import { exportElementToPdf, exportTablesToCsv } from '../utils/exportUtils'
 
-type ReportTab = 'pending' | 'collection' | 'classwise'
+type ReportTab = 'pending' | 'collection' | 'classwise' | 'trash'
 
 const TABS: { id: ReportTab; label: string }[] = [
   { id: 'pending', label: 'Pending Fees' },
   { id: 'collection', label: 'Total Collection' },
   { id: 'classwise', label: 'Class-wise' },
+  { id: 'trash', label: 'Deleted Items' }
 ]
 
 
@@ -150,6 +152,7 @@ console.log(selectedAssignment, transaction)
         )}
         {activeTab === 'collection' && <TotalCollectionReport key={`collection-${refreshKey}`} />}
         {activeTab === 'classwise' && <ClassWiseReport key={`classwise-${refreshKey}`} />}
+        {activeTab === 'trash' && <TrashReport key={`trash-${refreshKey}`} />}
       </div>
     </div>
 

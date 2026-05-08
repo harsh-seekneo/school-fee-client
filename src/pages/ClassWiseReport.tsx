@@ -173,7 +173,7 @@ const overallPercent =
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-200 bg-gray-50">
-                  {['Class', 'Total Students', 'Total Fee Expected', 'Total Collected', 'Total Pending', 'Collection %', 'Action'].map((col) => (
+                  {['Class', 'Total Students', 'Total Fee Expected', 'Total Collected', 'Total Pending', 'Collection %'].map((col) => (
                     <th key={col} className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">
                       {col}
                     </th>
@@ -215,14 +215,14 @@ const overallPercent =
                       <td className="px-4 py-3 min-w-[140px]">
                         <CollectionBar percent={row.collectionPercent} />
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      {/* <td className="px-4 py-3 whitespace-nowrap">
                         <button className="text-sm text-blue-600 hover:text-blue-700 font-medium flex items-center gap-0.5 transition-colors">
                           View Details
                           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                           </svg>
                         </button>
-                      </td>
+                      </td> */}
                     </tr>
                   )
                 })}

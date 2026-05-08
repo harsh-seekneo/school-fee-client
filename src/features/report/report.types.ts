@@ -116,6 +116,25 @@ export interface ClassWiseRow {
   collectionPercent: number | null
 }
 
+export interface TrashReportItem {
+  _id: string
+  entityType: string
+  entityId: string
+  displayName: string
+  academicSessionId?: string | null
+  classId?: string | null
+  className?: string
+  section?: string
+  deletedBy?: {
+    _id: string
+    fullName?: string
+    email?: string
+  } | null
+  deletedAt: string
+  snapshot?: unknown
+  relatedSnapshots?: unknown
+}
+
 // ── API wrapper ───────────────────────────────────────────────────────────────
 
 export interface ApiSuccess<T> {

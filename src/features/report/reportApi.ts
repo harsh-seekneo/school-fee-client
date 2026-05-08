@@ -8,6 +8,7 @@ import type {
   DashboardSummaryResponse,
   ClassWiseCollectionItem,
   DefaulerItemResponse,
+  TrashReportItem,
 } from './report.types'
 
 function buildQueryParams(
@@ -47,6 +48,16 @@ export async function fetchClassWiseCollection(
 ): Promise<ClassWiseCollectionItem[]> {
   const res = await axiosInstance.get<{ success: true; data: ClassWiseCollectionItem[] }>(
     '/reports/class-wise-collection',
+    { params: buildQueryParams(params) },
+  )
+  return res.data.data
+}
+
+export async function fetchTrashReport(
+  params: ReportFilterParams & { entityType?: string } = {},
+): Promise<TrashReportItem[]> {
+  const res = await axiosInstance.get<{ success: true; data: TrashReportItem[] }>(
+    '/trash',
     { params: buildQueryParams(params) },
   )
   return res.data.data
