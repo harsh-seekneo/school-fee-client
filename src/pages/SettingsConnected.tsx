@@ -19,18 +19,38 @@ import {
   Trash2,
 } from "lucide-react";
 
+import EditUserModal from "../components/settings/EditUserModal";
+
+import {
+  updateUser,
+  deleteUser,
+} from "../api/settings";
+
 export default function SettingsConnected() {
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
+  const [saving, setSaving] = useState(false);
+  
   const [activeTab, setActiveTab] = useState<
     "users" | "roles" | "system"
   >("users");
 
+
   const [showModal, setShowModal] = useState(false);
-  const [saving, setSaving] = useState(false);
+
+  const [editingUser, setEditingUser] =
+  useState<UserRecord | null>(null);
+  function SettingsConnected() {
+
+  const onEdit = (id: string) => {
+  const selected = users.find((u) => u.id === id);
+  if (!selected) return;
+
+  setEditingUser(selected);
+};
+}
 
   // ================= FETCH USERS =================
   const fetchUsers = async () => {
@@ -70,13 +90,78 @@ export default function SettingsConnected() {
   }, []);
 
   // ================= ACTIONS =================
-  const onEdit = (id: string) => {
-    console.log("Edit user:", id);
-  };
+const onEdit = (id: string) => {
 
-  const onDelete = (id: string) => {
-    console.log("Delete user:", id);
-  };
+  const user = users.find(
+    (u) => u.id === id
+  );
+
+  if (user) {
+    setEditingUser(user);
+  }
+};
+
+const onDelete = async (
+  id: string
+) => {
+
+  try {
+
+    await deleteUser(id);
+
+    setUsers((prev) =>
+      prev.filter(
+        (user) => user.id !== id
+      )
+    );
+
+  } catch (err) {
+
+    console.error(
+      "Delete failed",
+      err
+    );
+  }
+};
+const handleUpdateUser = async (
+  data: any
+) => {
+
+  if (!editingUser) return;
+
+  try {
+
+    const updated = await updateUser(
+      editingUser.id,
+      {
+        name: data.name,
+        email: data.email,
+        role: data.role,
+        status: data.status,
+        permission: data.permission,
+      }
+    );
+
+    setUsers((prev) =>
+      prev.map((u) =>
+        u.id === editingUser.id
+          ? { ...u, ...updated }
+          : u
+      )
+    );
+
+    setEditingUser(null);
+
+  } catch (err) {
+
+    console.error(
+      "Edit failed",
+      err
+    );
+  }
+};
+
+
 
   const handleSave = async () => {
     try {
@@ -241,6 +326,16 @@ export default function SettingsConnected() {
         {activeTab === "roles" && <RolesPermissions />}
         {activeTab === "system" && <SystemSettings />}
 
+          {/* ================= EDIT MODAL ================= */}
+{editingUser && (
+  <EditUserModal
+    user={editingUser}
+    onClose={() =>
+      setEditingUser(null)
+    }
+    onSave={handleUpdateUser}
+  />
+)}
         {/* ================= MODAL ================= */}
         {showModal && (
           <AddUserModal

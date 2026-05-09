@@ -1,5 +1,7 @@
 import axiosInstance from './axiosInstance'
 import { API_ROOT_URL } from './apiConfig'
+import api from '../api/settings'
+
 
 type UnknownRecord = Record<string, unknown>
 
@@ -100,6 +102,11 @@ export type AcademicSessionRecord = {
   startDate: string
   endDate: string
 }
+export type Role = {
+  _id: string;
+  name: string;
+};
+
 
 const isRecord = (value: unknown): value is UnknownRecord =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -588,10 +595,10 @@ export const updateStudent = async (studentId: string, payload: StudentPayload) 
   return normalizeStudent(data)
 }
 
-export const listRoles = async () => {
-  const { data } = await axiosInstance.get('/roles')
-  return extractCollection(data).map(normalizeRole)
-}
+export const listRoles = async (): Promise<any[]> => {
+  const res = await api.get("/roles");
+  return res.data.data; // or res.data depending on backend
+};
 
 export const listUsers = async () => {
   const { data } = await axiosInstance.get('/users')

@@ -86,7 +86,6 @@ export default function SystemSettings() {
 
       const formData = new FormData();
       formData.append("schoolName", form.schoolName);
-      formData.append("schoolCode", form.schoolCode || "");
       formData.append("contactEmail", form.contactEmail);
       formData.append("sessionTimeout", String(form.sessionTimeout));
       formData.append("autoLogout", String(form.autoLogout));
@@ -107,8 +106,8 @@ export default function SystemSettings() {
   };
 
   return (
-    <div className="bg-white p-6 rounded-xl border max-w-4xl">
-      <h2 className="text-xl font-semibold mb-6">System Settings</h2>
+<div className="bg-white p-6 rounded-xl border w-full">    
+    <h2 className="text-xl font-semibold mb-6">System Settings</h2>
 
       {/* ================= GENERAL ================= */}
       <div className="mb-8">
