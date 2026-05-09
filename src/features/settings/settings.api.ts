@@ -8,6 +8,7 @@ import type {
   SchoolSetting,
   UpsertSchoolSettingPayload,
   PatchSchoolSettingPayload,
+  PublicSchoolBranding,
   UpdatePermissionsPayload,
   RolePermission,
 } from './settings.types';
@@ -18,6 +19,13 @@ import type {
 // --------------------------
 export const getSchoolSettings = async (): Promise<SchoolSetting> => {
   const res = await axiosInstance.get<ApiResponse<SchoolSetting>>('/settings');
+  return res.data.data;
+};
+
+export const getPublicSchoolBranding = async (): Promise<PublicSchoolBranding> => {
+  const res = await axiosInstance.get<ApiResponse<PublicSchoolBranding>>(
+    '/settings/public-branding'
+  );
   return res.data.data;
 };
 
@@ -46,6 +54,19 @@ export const patchSchoolSettings = async (
     '/settings',
     payload
   );
+  return res.data.data;
+};
+
+export const uploadSchoolLogo = async (file: File): Promise<SchoolSetting> => {
+  const formData = new FormData();
+  formData.append('logo', file);
+
+  const res = await axiosInstance.post<ApiResponse<SchoolSetting>>(
+    '/settings/logo',
+    formData,
+    { headers: { 'Content-Type': 'multipart/form-data' } }
+  );
+
   return res.data.data;
 };
 

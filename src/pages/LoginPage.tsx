@@ -3,6 +3,7 @@ import { GraduationCap, Eye, EyeOff } from 'lucide-react'
 import { useAppDispatch, useAppSelector } from '../app/hooks'
 import { clearError, loginUser } from '../features/auth/authSlice'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { useSchoolBranding } from '../features/settings/schoolBranding'
 
 type LoginRole = 'admin' | 'staff'
 
@@ -16,6 +17,7 @@ const LoginPage = () => {
 
   const [selectedRole, setSelectedRole] = useState<LoginRole>('admin')
   const [showPassword, setShowPassword] = useState(false)
+  const { schoolName, logoUrl } = useSchoolBranding()
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -55,8 +57,8 @@ const LoginPage = () => {
           <div className="flex flex-col items-center justify-center">
             <div className="mb-8 flex items-center justify-center">
               <img
-                src="/akahsara-logo.png"
-                alt="QIRA Public School"
+                src={logoUrl}
+                alt={schoolName || 'School logo'}
                 className="h-[170px] w-[170px] object-contain"
               />
             </div>

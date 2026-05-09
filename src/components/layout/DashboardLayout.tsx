@@ -13,11 +13,33 @@ import {
   UsersRound,
 } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../../app/hooks'
 import { logoutUser } from '../../features/auth/authSlice'
 import { permissions } from '../../features/auth/permissions'
 import { getAvatarInitials } from '../../services/schoolApi'
+import axiosInstance from '../../services/axiosInstance'
+import { useSchoolBranding } from '../../features/settings/schoolBranding'
+
+type PartialPaymentReminder = {
+  assignmentId: string
+  studentName: string
+  admissionNumber: string
+  className: string
+  section: string
+  amountDue: number
+  paymentProgressPercent: number
+  daysSinceLastPayment: number
+}
+
+type PartialPaymentReminderResponse = {
+  success?: boolean
+  data?: {
+    items?: Partial<PartialPaymentReminder>[]
+    count?: number
+    reminderDays?: number
+  }
+}
 
 const navItems = [
   {
@@ -95,10 +117,17 @@ export default function DashboardLayout({
   const [open, setOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [feeDropdownOpen, setFeeDropdownOpen] = useState(false)
+  const [reminderOpen, setReminderOpen] = useState(false)
+  const [reminderItems, setReminderItems] = useState<PartialPaymentReminder[]>([])
+  const [reminderCount, setReminderCount] = useState(0)
+  const [reminderDays, setReminderDays] = useState(30)
 
   const profileRef = useRef<HTMLDivElement>(null)
+  const reminderRef = useRef<HTMLDivElement>(null)
 
   const dispatch = useAppDispatch()
+  const navigate = useNavigate()
+  const { schoolName, logoUrl } = useSchoolBranding()
 
   const user = useAppSelector((state) => state.auth.user)
 
@@ -115,10 +144,18 @@ export default function DashboardLayout({
       userPermissions.includes(item.permission),
   )
 
+  const canReadReports =
+    userPermissions.includes('*') ||
+    userPermissions.includes(permissions.reports.read)
+
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
         setProfileOpen(false)
+      }
+
+      if (reminderRef.current && !reminderRef.current.contains(e.target as Node)) {
+        setReminderOpen(false)
       }
     }
 
@@ -126,6 +163,55 @@ export default function DashboardLayout({
 
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
+
+  useEffect(() => {
+    if (!canReadReports) {
+      setReminderItems([])
+      setReminderCount(0)
+      return
+    }
+
+    let ignore = false
+
+    async function loadReminders() {
+      try {
+        const response = await axiosInstance.get<PartialPaymentReminderResponse>(
+          '/reports/partial-payment-reminders',
+          { params: { limit: 10 } },
+        )
+        if (ignore) return
+
+        const payload = response.data.data
+        const items = Array.isArray(payload?.items)
+          ? payload.items.map((item, index) => ({
+              assignmentId: String(item.assignmentId || `reminder-${index}`),
+              studentName: String(item.studentName || 'Unknown Student'),
+              admissionNumber: String(item.admissionNumber || ''),
+              className: String(item.className || 'N/A'),
+              section: String(item.section || ''),
+              amountDue: Number(item.amountDue || 0),
+              paymentProgressPercent: Number(item.paymentProgressPercent || 0),
+              daysSinceLastPayment: Number(item.daysSinceLastPayment || 0),
+            }))
+          : []
+
+        setReminderItems(items)
+        setReminderCount(Number(payload?.count || items.length))
+        setReminderDays(Number(payload?.reminderDays || 30))
+      } catch {
+        if (!ignore) {
+          setReminderItems([])
+          setReminderCount(0)
+        }
+      }
+    }
+
+    void loadReminders()
+
+    return () => {
+      ignore = true
+    }
+  }, [canReadReports])
 
   return (
     <div className="h-screen overflow-hidden bg-[#f7f7f8] text-[#111827]">
@@ -136,8 +222,15 @@ export default function DashboardLayout({
           }`}
         >
           <div className="flex h-full flex-col">
-            <div className="flex h-[64px] items-center border-b border-[#eef0f4] px-5 text-[14px] font-semibold text-[#111827]">
-              SchoolFee Admin
+            <div className="flex h-[64px] items-center gap-3 border-b border-[#eef0f4] px-4 text-[14px] font-semibold text-[#111827]">
+              <img
+                src={logoUrl}
+                alt={schoolName || 'School logo'}
+                className="h-10 w-10 shrink-0 object-contain"
+              />
+              <span className="min-w-0 truncate">
+                {schoolName || 'SchoolFee Admin'}
+              </span>
             </div>
 
             <nav className="flex-1 space-y-1 px-3 py-4">
@@ -240,14 +333,99 @@ export default function DashboardLayout({
               >
                 <Menu className="h-4 w-4" />
               </button>
+
+              <div className="flex items-center gap-2 lg:hidden">
+                <img
+                  src={logoUrl}
+                  alt={schoolName || 'School logo'}
+                  className="h-9 w-9 object-contain"
+                />
+              </div>
             </div>
 
             <div className="flex items-center gap-3">
-              <button className="relative flex h-9 w-9 items-center justify-center rounded-md text-[#6b7280] transition hover:bg-[#f3f4f6]">
-                <Bell className="h-4 w-4" />
+              <div className="relative" ref={reminderRef}>
+                <button
+                  type="button"
+                  onClick={() => setReminderOpen((value) => !value)}
+                  className="relative flex h-9 w-9 items-center justify-center rounded-md text-[#6b7280] transition hover:bg-[#f3f4f6]"
+                  aria-label="Partial payment reminders"
+                >
+                  <Bell className="h-4 w-4" />
 
-                <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#ef4444]" />
-              </button>
+                  {reminderCount > 0 && (
+                    <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[#ef4444] px-1 text-[9px] font-semibold leading-none text-white">
+                      {reminderCount > 9 ? '9+' : reminderCount}
+                    </span>
+                  )}
+                </button>
+
+                {reminderOpen && (
+                  <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-[340px] overflow-hidden rounded-xl border border-[#e5e7eb] bg-white shadow-lg shadow-black/[0.08]">
+                    <div className="border-b border-[#f0f0f0] px-4 py-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-[12px] font-semibold text-[#111827]">
+                            Partial Payment Reminders
+                          </p>
+                          <p className="mt-1 text-[10px] text-[#9ca3af]">
+                            No payment for {reminderDays} days
+                          </p>
+                        </div>
+                        {reminderCount > 0 && (
+                          <span className="rounded-full bg-[#fff0d4] px-2 py-1 text-[10px] font-semibold text-[#b45309]">
+                            {reminderCount}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="max-h-[320px] overflow-y-auto p-2">
+                      {reminderItems.length > 0 ? (
+                        reminderItems.map((item) => (
+                          <button
+                            key={item.assignmentId}
+                            type="button"
+                            onClick={() => {
+                              setReminderOpen(false)
+                              navigate('/fee-collection')
+                            }}
+                            className="block w-full rounded-lg px-3 py-2.5 text-left transition hover:bg-[#f9fafb]"
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <p className="truncate text-[12px] font-semibold text-[#111827]">
+                                  {item.studentName}
+                                </p>
+                                <p className="mt-1 truncate text-[10px] text-[#9ca3af]">
+                                  {item.admissionNumber || 'No ID'} | {item.className}
+                                  {item.section ? `-${item.section}` : ''}
+                                </p>
+                              </div>
+                              <span className="shrink-0 text-[10px] font-semibold text-[#ef4444]">
+                                Rs {item.amountDue.toLocaleString('en-IN')}
+                              </span>
+                            </div>
+                            <div className="mt-2 flex items-center justify-between text-[10px] text-[#9ca3af]">
+                              <span>{item.paymentProgressPercent.toFixed(1)}% paid</span>
+                              <span>{item.daysSinceLastPayment} days silent</span>
+                            </div>
+                          </button>
+                        ))
+                      ) : (
+                        <div className="px-4 py-8 text-center">
+                          <p className="text-[12px] font-medium text-[#111827]">
+                            No reminders right now
+                          </p>
+                          <p className="mt-1 text-[10px] text-[#9ca3af]">
+                            Partial payments are inside the current reminder window.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
 
               <div className="relative" ref={profileRef}>
                 <button

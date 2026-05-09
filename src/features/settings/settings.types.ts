@@ -46,6 +46,12 @@ export interface SchoolSetting {
   updatedAt: string;
 }
 
+export interface PublicSchoolBranding {
+  schoolName: string;
+  schoolCode: string;
+  logoUrl: string;
+}
+
 // --------------------------
 // 📝 Upsert Payload
 // --------------------------

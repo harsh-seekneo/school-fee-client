@@ -100,13 +100,13 @@ export type StudentCreatePayload = {
   admissionDate: string
   academicSessionId: string
   classId: string
-  section: string
+  section?: string
   gender: 'MALE' | 'FEMALE' | 'OTHER'
   lastYearBalance: number
   parentName: string
-  motherName: string
+  motherName?: string
   parentContact: string
-  motherContact: string
+  motherContact?: string
   addressLine: string
   city: string
   state: string

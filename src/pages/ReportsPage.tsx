@@ -13,6 +13,7 @@ import PaymentSuccessModal from '../components/feecollection/PaymentSuccessModal
 import type { DefaulterItem } from '../features/report/report.types'
 import type { PaymentTransactionRecord } from '../services/schoolApi.payment'
 import { exportElementToPdf, exportTablesToCsv } from '../utils/exportUtils'
+import { useLocation } from 'react-router-dom'
 
 type ReportTab = 'pending' | 'collection' | 'classwise' | 'trash'
 
@@ -62,7 +63,11 @@ function ExtraButtons({
 }
 
 export default function ReportsPage() {
-  const [activeTab, setActiveTab] = useState<ReportTab>('pending');
+  const location = useLocation()
+
+const [activeTab, setActiveTab] = useState<ReportTab>(
+  (location.state?.activeTab as ReportTab) || 'pending'
+)
   const [selectedAssignment, setSelectedAssignment] = useState<DefaulterItem | null>(null)
   const [completedTransaction, setCompletedTransaction] = useState<PaymentTransactionRecord | null>(null)
   const [remainingAfterPayment, setRemainingAfterPayment] = useState(0)

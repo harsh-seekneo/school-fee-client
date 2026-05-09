@@ -5,7 +5,8 @@
 import React, { useEffect, useState } from 'react';
 import { Save, Upload, Settings } from 'lucide-react';
 import ToggleSwitch from './ToggleSwitch';
-import { getSchoolSettings, patchSchoolSettings, upsertSchoolSettings } from '../../features/settings/settings.api';
+import { getSchoolSettings, patchSchoolSettings, uploadSchoolLogo, upsertSchoolSettings } from '../../features/settings/settings.api';
+import { FALLBACK_SCHOOL_LOGO_URL, SCHOOL_BRANDING_UPDATED_EVENT, resolveSchoolAssetUrl } from '../../features/settings/schoolBranding';
 import type {  UpsertSchoolSettingPayload } from '../../features/settings/settings.types';
 
 // --------------------------
@@ -53,6 +54,7 @@ const SystemSettings: React.FC = () => {
   const [errors, setErrors] = useState<FormErrors>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [toast, setToast] =
     useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
@@ -147,22 +149,24 @@ const SystemSettings: React.FC = () => {
   };
 
   // --------------------------
-  // Logo upload (URL simulation)
-  // In real app — upload to S3/Cloudinary and get URL back
+  // Upload logo to backend and store the returned server URL.
   // --------------------------
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Create a local blob preview URL
-    const previewUrl = URL.createObjectURL(file);
-    handleChange('logoUrl', previewUrl);
-
-    // TODO: Replace with actual upload API call:
-    // const formData = new FormData();
-    // formData.append('logo', file);
-    // const { url } = await uploadLogo(formData);
-    // handleChange('logoUrl', url);
+    setUploadingLogo(true);
+    try {
+      const updatedSettings = await uploadSchoolLogo(file);
+      handleChange('logoUrl', updatedSettings.logoUrl || '');
+      window.dispatchEvent(new Event(SCHOOL_BRANDING_UPDATED_EVENT));
+      showToast('Logo uploaded successfully');
+    } catch {
+      showToast('Failed to upload logo. Please use a JPG, PNG, WEBP, or GIF under 2 MB.', 'error');
+    } finally {
+      setUploadingLogo(false);
+      e.target.value = '';
+    }
   };
 
   // --------------------------
@@ -268,7 +272,7 @@ const SystemSettings: React.FC = () => {
               <div className="w-14 h-14 rounded-xl border border-gray-200 bg-gray-50 flex items-center justify-center overflow-hidden flex-shrink-0">
                 {form.logoUrl ? (
                   <img
-                    src={form.logoUrl}
+                    src={resolveSchoolAssetUrl(form.logoUrl) || FALLBACK_SCHOOL_LOGO_URL}
                     alt="School logo"
                     className="w-full h-full object-contain"
                   />
@@ -283,12 +287,13 @@ const SystemSettings: React.FC = () => {
                 className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors"
               >
                 <Upload size={15} />
-                Upload Logo
+                {uploadingLogo ? 'Uploading...' : 'Upload Logo'}
                 <input
                   id="logoUpload"
                   type="file"
                   accept="image/*"
                   className="hidden"
+                  disabled={uploadingLogo}
                   onChange={handleLogoUpload}
                 />
               </label>
