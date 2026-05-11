@@ -1,7 +1,5 @@
 import axiosInstance from './axiosInstance'
 import { API_ROOT_URL } from './apiConfig'
-import api from '../api/settings'
-
 
 type UnknownRecord = Record<string, unknown>
 
@@ -596,14 +594,47 @@ export const updateStudent = async (studentId: string, payload: StudentPayload) 
 }
 
 export const listRoles = async (): Promise<any[]> => {
-  const res = await api.get("/roles");
-  return res.data.data; // or res.data depending on backend
+
+  const res =
+    await axiosInstance.get("/roles");
+
+  return res.data.data;
 };
 
 export const listUsers = async () => {
   const { data } = await axiosInstance.get('/users')
   return extractCollection(data).map(normalizeUser)
 }
+// ================= SYSTEM SETTINGS =================
+
+export const getSystemSettings =
+  async () => {
+
+    const res =
+      await axiosInstance.get(
+        "/settings"
+      );
+
+    return res.data.data;
+  };
+
+export const saveSystemSettings =
+  async (data: FormData) => {
+
+    const res =
+      await axiosInstance.put(
+        "/settings",
+        data,
+        {
+          headers: {
+            "Content-Type":
+              "multipart/form-data",
+          },
+        }
+      );
+
+    return res.data.data;
+  };
 
 // ================= USERS =================
 

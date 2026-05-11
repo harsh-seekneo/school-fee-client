@@ -5,23 +5,40 @@ export type Permission = "full" | "view" | "none";
 type Props = {
   value: Permission;
   onChange: (val: Permission) => void;
-  disabled?: boolean; // optional (useful when API loading)
+  disabled?: boolean;
 };
 
+// =========================
+// PURE UI TOGGLE (NO API)
+// =========================
 const PermissionToggle: React.FC<Props> = ({
   value,
   onChange,
   disabled = false,
 }) => {
-  // 🔁 Cycle: none → full → view → none
-  const handleClick = () => {
+  // =========================
+  // CYCLE LOGIC
+  // =========================
+  const getNextValue = (current: Permission): Permission => {
+    if (current === "none") return "full";
+    if (current === "full") return "view";
+    return "none";
+  };
+
+  // =========================
+  // HANDLE CLICK
+  // =========================
+  const handleToggle = () => {
     if (disabled) return;
 
-    console.log("🔁 Toggle clicked. Current:", value);
+    const newValue = getNextValue(value);
 
-    if (value === "none") onChange("full");
-    else if (value === "full") onChange("view");
-    else onChange("none");
+    console.log("🔁 Toggle:", {
+      from: value,
+      to: newValue,
+    });
+
+    onChange(newValue);
   };
 
   const isFull = value === "full";
@@ -29,15 +46,11 @@ const PermissionToggle: React.FC<Props> = ({
 
   return (
     <div className="flex items-center justify-center gap-2">
-      
-      {/* =========================
-          3-STATE TOGGLE SWITCH
-      ========================= */}
+      {/* TOGGLE */}
       <button
-        onClick={handleClick}
+        onClick={handleToggle}
         type="button"
         disabled={disabled}
-        aria-label="Permission Toggle"
         className={`
           relative w-12 h-6 flex items-center rounded-full p-1
           transition-all duration-300 ease-in-out
@@ -51,7 +64,7 @@ const PermissionToggle: React.FC<Props> = ({
           }
         `}
       >
-        {/* Toggle Circle */}
+        {/* CIRCLE */}
         <div
           className={`
             w-4 h-4 bg-white rounded-full shadow-md
@@ -67,9 +80,7 @@ const PermissionToggle: React.FC<Props> = ({
         />
       </button>
 
-      {/* =========================
-          VIEW ONLY LABEL
-      ========================= */}
+      {/* LABEL */}
       {isView && (
         <span className="text-xs font-medium text-orange-500 whitespace-nowrap">
           View Only

@@ -10,30 +10,26 @@ const API = import.meta.env.VITE_API_URL;
 const api = axios.create({
   baseURL: API,
   withCredentials: true,
+
+  headers: {
+    "Cache-Control": "no-cache",
+  },
 });
 
 // ======================================================
 // REQUEST INTERCEPTOR
 // ======================================================
-import type { InternalAxiosRequestConfig } from "axios";
-
 api.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
-
-    const token =
-      localStorage.getItem("accessToken");
+(config) => {    const token = localStorage.getItem("accessToken");
 
     if (token) {
-
-      config.headers.set(
-        "Authorization",
-        `Bearer ${token}`
-      );
-
+      config.headers = config.headers ?? {};
+      config.headers.Authorization = `Bearer ${token}`;
     }
 
     return config;
-  }
+  },
+  (error) => Promise.reject(error)
 );
 
 // ======================================================
@@ -43,72 +39,52 @@ api.interceptors.response.use(
   (response) => response,
 
   async (error) => {
+    const originalRequest = error.config;
 
-    const originalRequest =
-      error.config;
-
-    if (
-      error.response?.status === 401 &&
-      !originalRequest?._retry
-    ) {
-
+    // ❌ prevent infinite retry loops
+    if (error.response?.status === 401 && !originalRequest?._retry) {
       originalRequest._retry = true;
 
       try {
+        console.log("🔁 Refreshing token...");
 
-        console.log(
-          "🔁 Refreshing token..."
+        const refreshRes = await axios.post(
+          `${API}/auth/refresh-token`,
+          {},
+          {
+            withCredentials: true,
+          }
         );
 
-        // ❌ REMOVED DUPLICATE /api/v1
-        const refreshRes =
-          await axios.post(
-            `${API}/auth/refresh-token`,
-            {},
-            {
-              withCredentials: true,
-            }
-          );
-
         const newAccessToken =
-          refreshRes.data?.data
-            ?.accessToken ||
+          refreshRes.data?.data?.accessToken ||
           refreshRes.data?.accessToken;
 
         if (!newAccessToken) {
-
-          return Promise.reject(error);
-
+          throw new Error("No access token returned from refresh");
         }
 
-        localStorage.setItem(
-          "accessToken",
-          newAccessToken
-        );
+        // ✅ save new token
+        localStorage.setItem("accessToken", newAccessToken);
 
+        // ✅ update default header
         api.defaults.headers.common.Authorization =
           `Bearer ${newAccessToken}`;
 
-        if (!originalRequest.headers) {
-          originalRequest.headers = {};
-        }
+        // ✅ fix retry request headers safely
+        originalRequest.headers =
+          originalRequest.headers ?? {};
 
-        originalRequest.headers.set(
-          "Authorization",
-          `Bearer ${newAccessToken}`
-        );
+        originalRequest.headers.Authorization =
+          `Bearer ${newAccessToken}`;
 
         return api(originalRequest);
-
       } catch (refreshError) {
+        console.error("❌ Refresh token failed");
 
-        localStorage.removeItem(
-          "accessToken"
-        );
+        localStorage.removeItem("accessToken");
 
-        return Promise.reject(
-          refreshError
-        );
+        return Promise.reject(refreshError);
       }
     }
 
@@ -119,26 +95,14 @@ api.interceptors.response.use(
 // ======================================================
 // AUTH
 // ======================================================
-export const loginRequest = async (
-  credentials: any
-) => {
-
-  // ❌ REMOVED /api/v1
-  const res = await api.post(
-    `/auth/login`,
-    credentials
-  );
+export const loginRequest = async (credentials: any) => {
+  const res = await api.post(`/auth/login`, credentials);
 
   const accessToken =
-    res.data?.data?.accessToken ||
-    res.data?.accessToken;
+    res.data?.data?.accessToken || res.data?.accessToken;
 
   if (accessToken) {
-
-    localStorage.setItem(
-      "accessToken",
-      accessToken
-    );
+    localStorage.setItem("accessToken", accessToken);
   }
 
   return res.data;
@@ -148,89 +112,46 @@ export const loginRequest = async (
 // SETTINGS
 // ======================================================
 export const getSettings = async () => {
-
-  const res = await api.get(
-    `/settings`
-  );
-
+  const res = await api.get(`/settings`);
   return res.data.data;
 };
 
-export const updateSettings = async (
-  data: FormData
-) => {
-
-  const res = await api.put(
-    `/settings`,
-    data
-  );
-
+export const updateSettings = async (data: FormData) => {
+  const res = await api.put(`/settings`, data);
   return res.data.data;
 };
 
-export const patchSettings = async (
-  data: {
-    autoLogout: boolean;
-  }
-) => {
-
-  const res = await api.patch(
-    `/settings`,
-    data
-  );
-
+export const patchSettings = async (data: { autoLogout: boolean }) => {
+  const res = await api.patch(`/settings`, data);
   return res.data.data;
 };
+
 
 // ======================================================
 // PERMISSIONS
 // ======================================================
-export const getPermissions =
-  async () => {
+export const getPermissions = async () => {
+  const res = await api.get(`/settings/permissions`);
+  return res.data.data;
+};
 
-    const res = await api.get(
-      `/settings/permissions`
-    );
-
-    return res.data.data;
-  };
-
-export const updatePermissions =
-  async (data: any) => {
-
-    const res = await api.put(
-      `/settings/permissions`,
-      data
-    );
-
-    return res.data.data;
-  };
+export const updatePermissions = (data: any) => {
+  return api.put(`/settings/permissions`, data);
+};
 
 // ======================================================
 // USERS
 // ======================================================
-
-// GET USERS
 export const getUsers = async () => {
-
-  const res = await api.get(
-    `/users`
-  );
-
+  const res = await api.get(`/users`);
   return res.data;
 };
 
-// GET ROLES
 export const getRoles = async () => {
-
-  const res = await api.get(
-    `/roles`
-  );
-
+  const res = await api.get(`/roles`);
   return res.data.data;
 };
 
-// CREATE USER
 export const createUser = async (data: any) => {
   const res = await api.post("/users", data);
   return res.data;
@@ -247,46 +168,26 @@ type UpdateUserPayload = {
   permission?: Permission;
 };
 
-export const updateUser = async (
-  id: string,
-  data: UpdateUserPayload
-) => {
-
-  const res = await api.put(
-    `/users/${id}`,
-    data
-  );
-
+export const updateUser = async (id: string, data: UpdateUserPayload) => {
+  const res = await api.put(`/users/${id}`, data);
   return res.data;
 };
+
+
 
 // ======================================================
 // DELETE USER
 // ======================================================
-export const deleteUser = async (
-  id: string
-) => {
-
-  const res = await api.delete(
-    `/users/${id}`
-  );
-
+export const deleteUser = async (id: string) => {
+  const res = await api.delete(`/users/${id}`);
   return res.data;
 };
 
 // ======================================================
 // EDIT USER
 // ======================================================
-export const editUser = async (
-  id: string,
-  data: any
-) => {
-
-  const res = await api.put(
-    `/users/${id}`,
-    data
-  );
-
+export const editUser = async (id: string, data: any) => {
+  const res = await api.put(`/users/${id}`, data);
   return res.data;
 };
 

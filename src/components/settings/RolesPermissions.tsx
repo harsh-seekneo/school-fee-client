@@ -3,7 +3,7 @@ import { getPermissions, updatePermissions } from "../../api/settings";
 import PermissionToggle from "./PermissionToggle";
 
 // ==========================
-// 🔑 TYPES
+// TYPES
 // ==========================
 type AccessKey =
   | "feeStructure"
@@ -11,12 +11,11 @@ type AccessKey =
   | "feeCollection"
   | "reports";
 
-  type PermissionValue = "full" | "view" | "none";
+type PermissionValue = "full" | "view" | "none";
 
-type PermissionState = {
-  admin: Record<AccessKey, PermissionValue>;
-  accounts: Record<AccessKey, PermissionValue>;
-};
+type RoleType = "admin" | "accounts";
+
+type PermissionState = Record<RoleType, Record<AccessKey, PermissionValue>>;
 
 type PermissionResponse = {
   role: string;
@@ -24,7 +23,7 @@ type PermissionResponse = {
 };
 
 // ==========================
-// 📦 MODULES
+// MODULES
 // ==========================
 const modules: { key: AccessKey; label: string }[] = [
   { key: "feeStructure", label: "Fee Structure" },
@@ -34,7 +33,7 @@ const modules: { key: AccessKey; label: string }[] = [
 ];
 
 // ==========================
-// 🧠 COMPONENT
+// COMPONENT
 // ==========================
 function RolesPermissions() {
   const [data, setData] = useState<PermissionState>({
@@ -42,19 +41,20 @@ function RolesPermissions() {
       feeStructure: "full",
       studentManagement: "full",
       feeCollection: "full",
-      reports: "full"
+      reports: "full",
     },
     accounts: {
       feeStructure: "full",
       studentManagement: "full",
       feeCollection: "full",
-      reports: "full"
+      reports: "full",
     },
   });
+
   const [loading, setLoading] = useState(false);
 
   // ==========================
-  // 🔐 FETCH PERMISSIONS
+  // FETCH PERMISSIONS
   // ==========================
   useEffect(() => {
     fetchPermissions();
@@ -66,10 +66,8 @@ function RolesPermissions() {
 
       console.log("API RESPONSE:", res.data);
 
-      // ✅ EXPECTED: res.data.data = permissions array
       const permissions: PermissionResponse[] = res.data?.data || [];
 
-      // Convert permissions array to the expected state format
       const permissionState: PermissionState = {
         admin: {
           feeStructure: "full",
@@ -86,10 +84,13 @@ function RolesPermissions() {
       };
 
       permissions.forEach((perm) => {
-        if (perm.role?.toUpperCase() === "ADMIN") {
-          permissionState.admin = { ...permissionState.admin, ...perm.access };
-        } else if (perm.role?.toUpperCase() === "ACCOUNTS") {
-          permissionState.accounts = { ...permissionState.accounts, ...perm.access };
+        const role = perm.role?.toLowerCase() as RoleType;
+
+        if (role === "admin" || role === "accounts") {
+          permissionState[role] = {
+            ...permissionState[role],
+            ...perm.access,
+          };
         }
       });
 
@@ -100,37 +101,32 @@ function RolesPermissions() {
   };
 
   // ==========================
-  // 💾 SAVE
+  // SAVE TO BACKEND
   // ==========================
-const handleSave = async () => {
-  try {
-    setLoading(true);
+  const handleSave = async () => {
+    try {
+      setLoading(true);
 
-    if (!getPermissions) return;
-
-    // 🔥 CONVERT OBJECT → ARRAY (MATCH BACKEND)
-    const payload = Object.entries(getPermissions).map(
-      ([role, access]) => ({
-        role,
+      const payload = Object.entries(data).map(([role, access]) => ({
+        role: role.toUpperCase(),
         access,
-      })
-    );
+      }));
 
-    console.log("SENDING TO SERVER:", payload);
+      console.log("SENDING TO SERVER:", payload);
 
-    await updatePermissions(payload);
+      await updatePermissions(payload);
 
-    alert("Permissions updated successfully");
-  } catch (err) {
-    console.error("SAVE ERROR:", err);
-    alert("Failed to update permissions");
-  } finally {
-    setLoading(false);
-  }
-};
+      alert("Permissions updated successfully");
+    } catch (err) {
+      console.error("SAVE ERROR:", err);
+      alert("Failed to update permissions");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // ==========================
-  // 🧠 RENDER
+  // RENDER
   // ==========================
   return (
     <div className="bg-white p-6 rounded-xl shadow-md">
@@ -153,8 +149,8 @@ const handleSave = async () => {
         >
           <div>{mod.label}</div>
 
-          {["ADMIN", "ACCOUNTS"].map((role) => {
-            const value: PermissionValue = data[role.toLowerCase() as keyof PermissionState]?.[mod.key] || "none";
+          {(["admin", "accounts"] as RoleType[]).map((role) => {
+            const value = data[role][mod.key];
 
             return (
               <div key={role} className="flex justify-center">
@@ -163,8 +159,8 @@ const handleSave = async () => {
                   onChange={(newVal) => {
                     setData((prev) => ({
                       ...prev,
-                      [role.toLowerCase()]: {
-                        ...prev[role.toLowerCase() as keyof PermissionState],
+                      [role]: {
+                        ...prev[role],
                         [mod.key]: newVal,
                       },
                     }));
@@ -176,24 +172,20 @@ const handleSave = async () => {
         </div>
       ))}
 
+      {/* SAVE */}
+      <div className="flex items-center justify-between mt-4">
+        <span className="text-sm text-gray-500">
+          Changes are saved only when you click Save
+        </span>
 
-           {/* SAVE */} 
-<div className="flex items-center justify-between mt-4">
-  
-  {/* LEFT TEXT */}
-  <span className="text-sm text-gray-500">
-    Changes are saved automatically
-  </span>
-
-  {/* RIGHT BUTTON */}
-  <button
-    onClick={handleSave}
-    disabled={loading}
-    className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-md text-sm"
-  >
-    {loading ? "Saving..." : "Save Changes"}
-  </button>
-</div>
+        <button
+          onClick={handleSave}
+          disabled={loading}
+          className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-md text-sm"
+        >
+          {loading ? "Saving..." : "Save Changes"}
+        </button>
+      </div>
     </div>
   );
 }

@@ -137,21 +137,41 @@ const handleSubmit = async () => {
             onChange={handleChange}
           />
 
-          {/* ROLE DROPDOWN */}
-          <select
-            name="roleId"
-            value={form.roleId}
-            className="w-full border px-4 py-2.5 rounded-lg"
-            onChange={handleChange}
-          >
-            <option value="">Role</option>
+{/* ROLE DROPDOWN */}
+<select
+  name="roleId"
+  value={form.roleId}
+  onChange={handleChange}
+  className="w-full border px-4 py-2.5 rounded-lg"
+>
+  <option value="">
+    Select Role
+  </option>
 
-            {roles.map((role) => (
-              <option key={role._id} value={role._id}>
-                {role.name}
-              </option>
-            ))}
-          </select>
+{roles
+  .filter((role) => {
+    const roleName =
+      role.name?.toLowerCase();
+
+    return (
+      roleName === "admin" ||
+      roleName === "accountant" ||
+      roleName === "staff"
+    );
+  })
+  .map((role) => (
+    <option
+      key={role._id}
+      value={role._id}
+    >
+      {role.name
+        .toLowerCase()
+        .replace(/\b\w/g, (c) =>
+          c.toUpperCase()
+        )}
+    </option>
+  ))}
+</select>
 
           {/* STATUS TOGGLE */}
           <div className="flex items-center justify-between pt-2">

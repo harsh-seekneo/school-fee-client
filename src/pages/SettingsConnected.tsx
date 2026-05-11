@@ -32,6 +32,7 @@ export default function SettingsConnected() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState("");
   
   const [activeTab, setActiveTab] = useState<
     "users" | "roles" | "system"
@@ -160,6 +161,25 @@ const handleUpdateUser = async (
     );
   }
 };
+const filteredUsers = users.filter((user) => {
+
+  const searchText =
+    search.toLowerCase();
+
+  return (
+    user.name
+      ?.toLowerCase()
+      .includes(searchText) ||
+
+    user.email
+      ?.toLowerCase()
+      .includes(searchText) ||
+
+    user.role
+      ?.toLowerCase()
+      .includes(searchText)
+  );
+});
 
 
 
@@ -228,10 +248,14 @@ const handleUpdateUser = async (
               )}
 
               {/* SEARCH */}
-              <input
-                placeholder="Search users..."
-                className="w-full mb-4 px-4 py-2 border rounded-lg text-sm"
-              />
+<input
+  placeholder="Search users..."
+  value={search}
+  onChange={(e) =>
+    setSearch(e.target.value)
+  }
+  className="w-full mb-4 px-4 py-2 border rounded-lg text-sm"
+/>
 
               {/* TABLE */}
               <div className="overflow-x-auto">
@@ -253,14 +277,15 @@ const handleUpdateUser = async (
                   <tbody>
                     {isLoading ? (
                       <TableMessage message="Loading users..." colSpan={6} />
-                    ) : users.length > 0 ? (
-                      users.map((user) => (
-                        <tr key={user.id} className="border-b hover:bg-gray-50">
+                    ) : filteredUsers.length > 0 ? (
+                    filteredUsers.map((user) => (
+                          <tr key={user.id} className="border-b hover:bg-gray-50">
 
                           <td className="px-6 py-4">{user.name}</td>
                           <td className="px-6 py-4">{user.email}</td>
-                          <td className="px-6 py-4">{user.role}</td>
-
+<td className="px-6 py-4">
+  <RoleBadge role={user.role || ""} />
+</td>
                           <td className="px-6 py-4">
                             <span
                               className={`px-2 py-1 text-xs rounded ${
@@ -391,5 +416,51 @@ function TableMessage({
         {message}
       </td>
     </tr>
+  );
+}
+function RoleBadge({
+  role,
+}: {
+  role: string;
+}) {
+
+  const normalized =
+    role?.toLowerCase().trim();
+
+  const roleStyles: Record<string, string> = {
+
+    admin:
+      "bg-purple-100 text-purple-700",
+
+    accountant:
+      "bg-blue-100 text-blue-700",
+
+    staff:
+      "bg-orange-100 text-orange-700",
+  };
+
+  const style =
+    roleStyles[normalized] ||
+    "bg-gray-100 text-gray-700";
+
+  return (
+    <span
+      className={`
+        inline-flex
+        items-center
+        rounded-xl
+        px-4
+        py-1.5
+        text-sm
+        font-medium
+        ${style}
+      `}
+    >
+      {role
+  .toLowerCase()
+  .replace(/\b\w/g, (c) =>
+    c.toUpperCase()
+  )}
+    </span>
   );
 }
