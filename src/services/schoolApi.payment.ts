@@ -84,6 +84,11 @@ interface ApiResponse<T> {
   message: string
 }
 
+export interface AvailableClass {
+  _id: string
+  name?: string
+}
+
 interface PaginatedApiResponse<T> {
   success: boolean
   data: T[]
@@ -93,12 +98,19 @@ interface PaginatedApiResponse<T> {
     limit: number
     total: number
     totalPages: number
+    availableClasses?: AvailableClass[]
   }
+  
 }
 
 interface CreatePaymentApiData {
   payment: PaymentTransactionRecord
   affectedAssignmentIds: string[]
+}
+
+export interface PendingFeeAssignmentsResult {
+  items: FeeAssignmentRecord[]
+  availableClasses: AvailableClass[]
 }
 
 // ── API calls ─────────────────────────────────────────────────────────────────
@@ -162,24 +174,40 @@ lastYearBalance?: number
  * GET /student-fee-assignments?status=PENDING,PARTIAL,OVERDUE&limit=200
  * Fee Collection page ke liye — live amountDue with populated student info.
  */
-export async function getPendingFeeAssignments(): Promise<FeeAssignmentRecord[]> {
-  // Fetch PENDING, PARTIAL, OVERDUE — teen alag calls ya ek call with multiple status
+export async function getPendingFeeAssignments(): Promise<PendingFeeAssignmentsResult> {
   const [pending, partial, overdue] = await Promise.all([
     axiosInstance.get<PaginatedApiResponse<FeeAssignmentRecord>>(
       '/student-fee-assignments',
       { params: { status: 'PENDING', limit: 100 } },
-    ).then(r => Array.isArray(r.data.data) ? r.data.data : []),
-
+    ),
     axiosInstance.get<PaginatedApiResponse<FeeAssignmentRecord>>(
       '/student-fee-assignments',
       { params: { status: 'PARTIAL', limit: 100 } },
-    ).then(r => Array.isArray(r.data.data) ? r.data.data : []),
-
+    ),
     axiosInstance.get<PaginatedApiResponse<FeeAssignmentRecord>>(
       '/student-fee-assignments',
       { params: { status: 'OVERDUE', limit: 100 } },
-    ).then(r => Array.isArray(r.data.data) ? r.data.data : []),
+    ),
   ])
 
-  return [...pending, ...partial, ...overdue]
+  const items = [
+    ...(Array.isArray(pending.data.data) ? pending.data.data : []),
+    ...(Array.isArray(partial.data.data) ? partial.data.data : []),
+    ...(Array.isArray(overdue.data.data) ? overdue.data.data : []),
+  ]
+
+  // availableClasses — teen responses mein se merge + deduplicate
+  const classMap = new Map<string, AvailableClass>()
+for (const res of [pending.data, partial.data, overdue.data]) {
+  for (const cls of res.meta?.availableClasses ?? []) {  // ✅ res.meta se
+    if (cls._id && !classMap.has(cls._id)) {
+      classMap.set(cls._id, cls)
+    }
+  }
+}
+
+  return {
+    items,
+    availableClasses: Array.from(classMap.values()),
+  }
 }

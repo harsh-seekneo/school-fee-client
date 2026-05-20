@@ -18,6 +18,7 @@ import {
   getPaymentsByDate,
   type FeeAssignmentRecord,
   type PaymentTransactionRecord,
+  type AvailableClass,
 } from '../services/schoolApi.payment'
 import PaymentEntryModal from '../components/feecollection/PaymentEntryModal'
 import PaymentSuccessModal from '../components/feecollection/PaymentSuccessModal'
@@ -80,6 +81,7 @@ function resolveClassName(assignment: FeeAssignmentRecord): string {
 
 export default function FeeCollectionPage() {
   const [assignments, setAssignments] = useState<FeeAssignmentRecord[]>([])
+  const [availableClasses, setAvailableClasses] = useState<AvailableClass[]>([]) 
   const [collectionsToday, setCollectionsToday] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -110,15 +112,15 @@ export default function FeeCollectionPage() {
         setIsLoading(true)
         setError(null)
         const [assignmentData, todayPayments] = await Promise.all([
-          getPendingFeeAssignments(),
-          getPaymentsByDate(todayISO()).catch(
-            () => [] as PaymentTransactionRecord[],
-          ),
-        ])
-        setAssignments(assignmentData)
-        setCollectionsToday(
-          todayPayments.reduce((sum, p) => sum + (p.amountReceived ?? 0), 0),
-        )
+  getPendingFeeAssignments(),
+  getPaymentsByDate(todayISO()).catch(() => [] as PaymentTransactionRecord[]),
+])
+        setAssignments(assignmentData.items)
+        setAvailableClasses(assignmentData.availableClasses) // ✅ new
+setCollectionsToday(
+  todayPayments.reduce((sum, p) => sum + (p.amountReceived ?? 0), 0),
+)
+
       } catch (err: unknown) {
         setError(
           err instanceof Error ? err.message : 'Unable to load fee data.',
@@ -132,20 +134,7 @@ export default function FeeCollectionPage() {
 
   // ── Derived ──────────────────────────────────────────────────────────────
 
-  const classOptions = useMemo(() => {
-    const seen = new Set<string>()
-    const options: string[] = []
-    for (const a of assignments) {
-      if (typeof a.studentId !== 'string') {
-        const cls = a.studentId?.className ?? ''
-        if (cls && !seen.has(cls)) {
-          seen.add(cls)
-          options.push(cls)
-        }
-      }
-    }
-    return options
-  }, [assignments])
+
 
   const filteredAssignments = useMemo(() => {
     return assignments.filter((a) => {
@@ -153,15 +142,17 @@ export default function FeeCollectionPage() {
         typeof a.studentId === 'string' ? '' : a.studentId?.fullName
       const displayId =
         typeof a.studentId === 'string' ? '' : a.studentId?.studentId
-      const className =
-        typeof a.studentId === 'string' ? '' : (a.studentId?.className ?? '')
+
       const transport =
         typeof a.studentId === 'string' ? '' : (a.studentId?.transport ?? '')
+
+        const assignmentClassId =
+      typeof a.classId === 'string' ? a.classId : a.classId?._id ?? ''
 
       const matchesSearch = `${name} ${displayId}`
         .toLowerCase()
         .includes(searchTerm.toLowerCase())
-      const matchesClass = classFilter ? className === classFilter : true
+      const matchesClass = classFilter ? assignmentClassId === classFilter : true
       const matchesTransport = transportFilter
         ? transport === transportFilter
         : true
@@ -400,17 +391,18 @@ export default function FeeCollectionPage() {
               </select>
 
               <select
-                value={classFilter}
-                onChange={(e) => setClassFilter(e.target.value)}
-                className="h-10 min-w-[90px] rounded-md border border-[#e5e7eb] bg-white px-3 text-[12px] text-[#374151] outline-none focus:border-[#2f66e0] transition-colors"
-              >
-                <option value="">Class</option>
-                {classOptions.map((cls) => (
-                  <option key={cls} value={cls}>
-                    {cls}
-                  </option>
-                ))}
-              </select>
+  value={classFilter}
+  onChange={(e) => setClassFilter(e.target.value)}
+                  className="h-10 min-w-[130px] rounded-md border border-[#e5e7eb] bg-white px-3 text-[12px] text-[#374151] outline-none focus:border-[#2f66e0] transition-colors"
+
+>
+  <option value="">Class</option>
+  {availableClasses.map((cls) => (   // ✅ availableClasses from state
+    <option key={cls._id} value={cls._id}>
+      {cls.name ?? cls._id}
+    </option>
+  ))}
+</select>
 
               <select
                 value={transportFilter}
