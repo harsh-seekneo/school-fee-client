@@ -103,6 +103,13 @@ interface PaginatedApiResponse<T> {
   
 }
 
+export interface FeeAssignmentFilters {
+  search?: string
+  classId?: string
+  status?: string  | string[]      // 'PENDING' | 'PARTIAL' | 'OVERDUE' | 'all'
+  transport?: string
+}
+
 interface CreatePaymentApiData {
   payment: PaymentTransactionRecord
   affectedAssignmentIds: string[]
@@ -153,7 +160,7 @@ export interface FeeAssignmentRecord {
     section?: string
     parentContact?: string
     parentName?: string
-    transport?: string
+    transportOpted?: boolean
     classId?: string | { _id: string; name?: string }
   }
   classId: string | { _id: string; name?: string }
@@ -174,40 +181,35 @@ lastYearBalance?: number
  * GET /student-fee-assignments?status=PENDING,PARTIAL,OVERDUE&limit=200
  * Fee Collection page ke liye — live amountDue with populated student info.
  */
-export async function getPendingFeeAssignments(): Promise<PendingFeeAssignmentsResult> {
-  const [pending, partial, overdue] = await Promise.all([
-    axiosInstance.get<PaginatedApiResponse<FeeAssignmentRecord>>(
-      '/student-fee-assignments',
-      { params: { status: 'PENDING', limit: 100 } },
-    ),
-    axiosInstance.get<PaginatedApiResponse<FeeAssignmentRecord>>(
-      '/student-fee-assignments',
-      { params: { status: 'PARTIAL', limit: 100 } },
-    ),
-    axiosInstance.get<PaginatedApiResponse<FeeAssignmentRecord>>(
-      '/student-fee-assignments',
-      { params: { status: 'OVERDUE', limit: 100 } },
-    ),
-  ])
+export async function getPendingFeeAssignments(
+  filters: FeeAssignmentFilters = {},
+): Promise<PendingFeeAssignmentsResult> {
+  const { search, classId, status, transport } = filters
 
-  const items = [
-    ...(Array.isArray(pending.data.data) ? pending.data.data : []),
-    ...(Array.isArray(partial.data.data) ? partial.data.data : []),
-    ...(Array.isArray(overdue.data.data) ? overdue.data.data : []),
-  ]
+  const statusParam =
+    !status || status === 'all'
+      ? ['PENDING', 'PARTIAL', 'OVERDUE']
+      : Array.isArray(status)
+        ? status
+        : [status]
 
-  // availableClasses — teen responses mein se merge + deduplicate
-  const classMap = new Map<string, AvailableClass>()
-for (const res of [pending.data, partial.data, overdue.data]) {
-  for (const cls of res.meta?.availableClasses ?? []) {  // ✅ res.meta se
-    if (cls._id && !classMap.has(cls._id)) {
-      classMap.set(cls._id, cls)
-    }
-  }
-}
+  const { data } = await axiosInstance.get<PaginatedApiResponse<FeeAssignmentRecord>>(
+    '/student-fee-assignments',
+    {
+      params: {
+        ...(search && { search }),
+        ...(classId && { classId }),
+        ...(transport && { transport }),
+        status: statusParam,
+        limit: 100,
+      },
+      // optional if needed in your axios setup
+      // paramsSerializer: (params) => qs.stringify(params, { arrayFormat: 'repeat' }),
+    },
+  )
 
   return {
-    items,
-    availableClasses: Array.from(classMap.values()),
+    items: Array.isArray(data.data) ? data.data : [],
+    availableClasses: data.meta?.availableClasses ?? [],
   }
 }

@@ -77,6 +77,15 @@ function resolveClassName(assignment: FeeAssignmentRecord): string {
   return sec ? `${cls}-${sec}` : cls
 }
 
+function useDebounce<T>(value: T, delay = 400): T {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(value), delay)
+    return () => clearTimeout(id)
+  }, [value, delay])
+  return debounced
+}
+
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export default function FeeCollectionPage() {
@@ -85,6 +94,7 @@ export default function FeeCollectionPage() {
   const [collectionsToday, setCollectionsToday] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  
 
   const [searchTerm, setSearchTerm] = useState('')
   const [classFilter, setClassFilter] = useState('')
@@ -104,69 +114,56 @@ export default function FeeCollectionPage() {
   const [successClassSection, setSuccessClassSection] = useState('')
   const [successFatherName, setSuccessFatherName] = useState('')
 
+
+  const debouncedSearch = useDebounce(searchTerm, 400)
+
   // ── Load ────────────────────────────────────────────────────────────────
 
   useEffect(() => {
-    const load = async () => {
-      try {
-        setIsLoading(true)
-        setError(null)
-        const [assignmentData, todayPayments] = await Promise.all([
-  getPendingFeeAssignments(),
-  getPaymentsByDate(todayISO()).catch(() => [] as PaymentTransactionRecord[]),
-])
-        setAssignments(assignmentData.items)
-        setAvailableClasses(assignmentData.availableClasses) // ✅ new
-setCollectionsToday(
-  todayPayments.reduce((sum, p) => sum + (p.amountReceived ?? 0), 0),
-)
+  getPaymentsByDate(todayISO())
+    .then((payments) =>
+      setCollectionsToday(
+        payments.reduce((sum, p) => sum + (p.amountReceived ?? 0), 0)
+      )
+    )
+    .catch(() => {})
+}, []) // ← empty dependency — sirf mount pe
 
-      } catch (err: unknown) {
-        setError(
-          err instanceof Error ? err.message : 'Unable to load fee data.',
-        )
-      } finally {
-        setIsLoading(false)
-      }
+// ✅ Assignments — filters ke saath, filter change pe re-fetch
+useEffect(() => {
+  const load = async () => {
+    try {
+      setIsLoading(true)
+      setError(null)
+
+      const assignmentData = await getPendingFeeAssignments({
+        search:    debouncedSearch || undefined,
+        classId:   classFilter    || undefined,
+        status:    feeStatusFilter,
+        transport: transportFilter || undefined,
+      })
+
+      setAssignments(assignmentData.items)
+      setAvailableClasses(assignmentData.availableClasses)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to load fee data.')
+    } finally {
+      setIsLoading(false)
     }
-    void load()
-  }, [])
+  }
+  void load()
+}, [debouncedSearch, classFilter, feeStatusFilter, transportFilter])
 
   // ── Derived ──────────────────────────────────────────────────────────────
 
 
 
-  const filteredAssignments = useMemo(() => {
-    return assignments.filter((a) => {
-      const name =
-        typeof a.studentId === 'string' ? '' : a.studentId?.fullName
-      const displayId =
-        typeof a.studentId === 'string' ? '' : a.studentId?.studentId
-
-      const transport =
-        typeof a.studentId === 'string' ? '' : (a.studentId?.transport ?? '')
-
-        const assignmentClassId =
-      typeof a.classId === 'string' ? a.classId : a.classId?._id ?? ''
-
-      const matchesSearch = `${name} ${displayId}`
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase())
-      const matchesClass = classFilter ? assignmentClassId === classFilter : true
-      const matchesTransport = transportFilter
-        ? transport === transportFilter
-        : true
-      const matchesStatus =
-        feeStatusFilter === 'all' ? true : a.status === feeStatusFilter
-
-      return matchesSearch && matchesClass && matchesTransport && matchesStatus
-    })
-  }, [assignments, searchTerm, classFilter, feeStatusFilter, transportFilter])
+  const filteredAssignments = assignments;
 
   const totalPendingAmount = useMemo(
-    () => filteredAssignments.reduce((sum, a) => sum + (a.amountDue ?? 0), 0),
-    [filteredAssignments],
-  )
+  () => assignments.reduce((sum, a) => sum + (a.amountDue ?? 0), 0),
+  [assignments],
+)
 
   // ── Handlers ─────────────────────────────────────────────────────────────
 
