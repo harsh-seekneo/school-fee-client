@@ -37,6 +37,7 @@ export type StudentFeeSummary = {
 }
 
 export type StudentPaymentHistoryItem = {
+  id: string
   date: string
   amount: number
   mode: string

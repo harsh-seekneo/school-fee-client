@@ -118,6 +118,7 @@ interface CreatePaymentApiData {
 export interface PendingFeeAssignmentsResult {
   items: FeeAssignmentRecord[]
   availableClasses: AvailableClass[]
+  total: number
 }
 
 // ── API calls ─────────────────────────────────────────────────────────────────
@@ -211,5 +212,6 @@ export async function getPendingFeeAssignments(
   return {
     items: Array.isArray(data.data) ? data.data : [],
     availableClasses: data.meta?.availableClasses ?? [],
+    total: data.meta?.total ?? 0,
   }
 }

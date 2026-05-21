@@ -17,6 +17,7 @@ import type {
   ReportFilterParams,
   TrashReportItem,
 } from './report.types'
+import axiosInstance from '../../services/axiosInstance'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -143,6 +144,55 @@ export function useTotalCollectionReport(params: ReportFilterParams) {
   }, [load, params.period, params.fromDate, params.toDate, params.classId])
 
   return { ...state, reload: load }
+}
+
+export interface TransactionData {
+  receiptNumber: string
+  paymentMode: string
+  paymentDate: string | Date
+
+  amountAllocated: number
+  amountReceived: number
+  remainingAmount: number
+  discountAmount?: number
+
+  transactionId?: string
+  referenceNumber?: string
+
+  studentId?: {
+    fullName: string
+    parentName?: string
+    className?: string
+    section?: string
+  }
+
+  allocations?: {
+    allocatedAmount: number
+
+    assignmentComponentId:
+      | string
+      | {
+          componentName?: string
+
+          feeComponentId?:
+            | string
+            | {
+                name?: string
+              }
+        }
+  }[]
+}
+
+export async function fetchTransactionData(id:string): Promise<TransactionData> {
+  try{
+    const data=await axiosInstance.get(`/reports/fetchTransactionData/${id}`).then(res=>res.data.data);
+
+    return data;
+
+  }catch(err){
+    console.error('Failed to fetch total collection report:', err);
+    throw err;
+  } 
 }
 
 // ── useClassWiseReport ────────────────────────────────────────────────────────

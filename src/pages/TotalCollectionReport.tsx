@@ -17,7 +17,10 @@ import type {
   ReportFilterParams,
   ReportPeriod,
 } from "../features/report/report.types";
-import { useTotalCollectionReport } from "../features/report/useReport";
+import { fetchTransactionData, useTotalCollectionReport } from "../features/report/useReport";
+import type { ReceiptData } from "../components/receipt/generateReceiptHTML";
+
+import { printReceipt } from "../components/receipt/printReceipt";
 
 function formatINR(amount: number): string {
   return "₹" + amount.toLocaleString("en-IN");
@@ -94,6 +97,62 @@ export default function TotalCollectionReport() {
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
 
+
+    const handlePrint = async (id:string) => {
+
+      const transaction=await fetchTransactionData(id);
+      const remainingBalance = transaction?.remainingAmount
+
+    const data: ReceiptData = {
+      // School Info — abhi hardcode, baad mein Settings se
+      schoolName: 'Akshara Public School',
+      schoolLocation: 'Kavadimatti',
+      schoolPhone: '8970849999',
+      schoolEmail: 'aksharapublicschool@gmail.com',
+      schoolWebsite: 'aksharapublicschool.in',
+      schoolLogoUrl: '/logo.png',          // apna logo path
+      sessionTitle: 'School Fee 26-27',
+  
+      // Student
+      receiptNumber: transaction.receiptNumber,
+      paymentMode: transaction.paymentMode,
+      classSection: `${transaction.studentId?.className}  ${transaction.studentId?.section}`|| 'N/A',
+      studentName: transaction.studentId?.fullName,
+      fatherName: transaction.studentId?.parentName || 'N/A',
+      paymentDate: transaction?.paymentDate,
+  
+      feeBreakdown: [
+        ...(transaction.allocations?.filter((allocation) => allocation.allocatedAmount > 0).map((allocation) => {
+          const component = allocation.assignmentComponentId
+          const label =
+            typeof component === 'string'
+              ? 'Fee Component'
+              : component.componentName ||
+                (typeof component.feeComponentId === 'object'
+                  ? component.feeComponentId.name
+                  : '') ||
+                'Fee Component'
+  
+          return { label, amount: allocation.allocatedAmount }
+        }) ?? []),
+        ...(transaction.discountAmount && transaction.discountAmount > 0
+          ? [{ label: 'Discount / Concession', amount: -transaction.discountAmount }]
+          : []),
+      ],
+      totalFee: transaction?.amountAllocated + (transaction.discountAmount ?? 0) + remainingBalance,
+      amountPaid: transaction.amountReceived,
+      remainingBalance: remainingBalance,
+  
+      // Transaction ref
+      transactionRef: transaction?.transactionId || transaction?.referenceNumber || '—',
+    }
+
+    
+  
+    printReceipt(data)
+  }
+
+  
   const params: ReportFilterParams = {
     period,
     ...(classFilter ? { classId: classFilter } : {}),
@@ -354,7 +413,10 @@ export default function TotalCollectionReport() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-blue-600 font-medium tabular-nums whitespace-nowrap">
-                      {txn.id.slice(-6).toUpperCase()}
+                      
+                      <button onClick={() => handlePrint(txn.id)}  className="ml-2 text-blue-500 hover:text-blue-700 cursor-pointer">
+                        {txn.id.slice(-6).toUpperCase()}
+                      </button>
                     </td>
                   </tr>
                 ))}

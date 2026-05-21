@@ -8,7 +8,7 @@ import { useStudentsList } from '../features/students/useStudentsList'
 import type { StudentListItem } from '../features/students/student.types'
 import { permissions } from '../features/auth/permissions'
 import { useCan } from '../features/auth/useCan'
-
+ 
 function StudentsErrorState({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="rounded-[14px] border border-[#f1d0d0] bg-[#fff6f6] px-5 py-6">
@@ -16,7 +16,7 @@ function StudentsErrorState({ onRetry }: { onRetry: () => void }) {
       <p className="mt-1 text-[12px] text-[#6b7280]">
         Something went wrong while fetching student records.
       </p>
-
+ 
       <button
         type="button"
         onClick={onRetry}
@@ -27,28 +27,23 @@ function StudentsErrorState({ onRetry }: { onRetry: () => void }) {
     </div>
   )
 }
-
+ 
 type ExtraButtonsProps = {
-  onExport: () => void;
-  onAddStudent: () => void;
-  canCreate: boolean;
-};
-
-const ExtraButtons: React.FC<ExtraButtonsProps> = ({
-  onExport,
-  onAddStudent,
-  canCreate,
-}) => {
+  onExport: () => void
+  onAddStudent: () => void
+  canCreate: boolean
+}
+ 
+const ExtraButtons: React.FC<ExtraButtonsProps> = ({ onExport, onAddStudent, canCreate }) => {
   return (
     <div className="flex items-center gap-3">
-      {/* Export Button */}
       <button
         onClick={onExport}
         className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg shadow-sm hover:bg-gray-50 hover:border-gray-400 transition duration-200"
       >
         Export Data
       </button>
-
+ 
       {canCreate && (
         <button
           onClick={onAddStudent}
@@ -58,9 +53,9 @@ const ExtraButtons: React.FC<ExtraButtonsProps> = ({
         </button>
       )}
     </div>
-  );
-};
-
+  )
+}
+ 
 export default function StudentsListPage() {
   const {
     students,
@@ -74,26 +69,42 @@ export default function StudentsListPage() {
     handleResetFilters,
     feecomponentOptions,
   } = useStudentsList()
-
-  const navigate = useNavigate();
+ 
+  const navigate = useNavigate()
   const canCreate = useCan(permissions.students.create)
   const canUpdate = useCan(permissions.students.update)
   const canDelete = useCan(permissions.students.delete)
-
+ 
   const handleFilterChange = (patch: Partial<typeof filters>) => {
     setFilters((previous) => ({
       ...previous,
       ...patch,
     }))
   }
-
+ 
   const handlePageChange = (page: number) => {
+    setFilters((previous) => ({ ...previous, page }))
+  }
+ 
+  // ── Dynamic limit ──────────────────────────────────────────────
+  const handleLimitChange = (limit: number) => {
+    setFilters((previous) => ({ ...previous, limit, page: 1 }))
+  }
+ 
+  // ── Sorting ────────────────────────────────────────────────────
+  type SortableField = 'studentId' | 'fullName' | 'parentName' | 'className'
+ 
+  const handleSortChange = (field: SortableField) => {
     setFilters((previous) => ({
       ...previous,
-      page,
+      sortBy: field,
+      sortOrder:
+        previous.sortBy === field && previous.sortOrder === 'asc' ? 'desc' : 'asc',
+      page: 1,
     }))
   }
-
+ 
+  // ── Export ─────────────────────────────────────────────────────
   const handleExport = (): void => {
     const headers = [
       'Student ID',
@@ -121,10 +132,12 @@ export default function StudentsListPage() {
           student.feeStatus,
           student.amountPaid,
           student.amountDue,
-        ].map(escapeCsv).join(','),
+        ]
+          .map(escapeCsv)
+          .join(','),
       ),
     ].join('\n')
-
+ 
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
@@ -132,57 +145,59 @@ export default function StudentsListPage() {
     link.download = 'students.csv'
     link.click()
     URL.revokeObjectURL(url)
-  };
-
+  }
+ 
   const handleDeleteStudent = async (student: StudentListItem): Promise<void> => {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete ${student.fullName}?`
-    )
-
+    const confirmed = window.confirm(`Are you sure you want to delete ${student.fullName}?`)
     if (!confirmed) return
-
     await deleteStudent(student.id)
     await handleRetry()
   }
-
+ 
   const handleAddStudent = (): void => {
-    navigate("/students/new");
-  };
-
-  
-
+    navigate('/students/new')
+  }
+ 
   return (
-    <DashboardLayout title="Students" subtitle="Manage your school's student records" ExtraButtons={ <ExtraButtons
-      onExport={handleExport}
-      onAddStudent={handleAddStudent}
-      canCreate={canCreate}
-    />}>
-      
-        <div className="space-y-5">
-
-          <StudentFilters
-            filters={filters}
-            classOptions={classOptions}
-            onFilterChange={handleFilterChange}
-            feeComponentOptions={feecomponentOptions}
-            onReset={handleResetFilters}
-          />
-{loading ? (
-        <StudentsPageSkeleton />
-      ) : error ? (
-        <StudentsErrorState onRetry={() => void handleRetry()} />
-      ) : (
+    <DashboardLayout
+      title="Students"
+      subtitle="Manage your school's student records"
+      ExtraButtons={
+        <ExtraButtons
+          onExport={handleExport}
+          onAddStudent={handleAddStudent}
+          canCreate={canCreate}
+        />
+      }
+    >
+      <div className="space-y-5">
+        <StudentFilters
+          filters={filters}
+          classOptions={classOptions}
+          onFilterChange={handleFilterChange}
+          feeComponentOptions={feecomponentOptions}
+          onReset={handleResetFilters}
+        />
+ 
+        {loading ? (
+          <StudentsPageSkeleton />
+        ) : error ? (
+          <StudentsErrorState onRetry={() => void handleRetry()} />
+        ) : (
           <StudentsTable
             rows={students}
             pagination={pagination}
             onPageChange={handlePageChange}
+            onLimitChange={handleLimitChange}
             onDelete={(student) => void handleDeleteStudent(student)}
+            sortBy={filters.sortBy as SortableField | undefined}
+            sortOrder={filters.sortOrder as 'asc' | 'desc' | undefined}
+            onSortChange={handleSortChange}
             canUpdate={canUpdate}
             canDelete={canDelete}
           />
-           )}
-        </div>
-     
+        )}
+      </div>
     </DashboardLayout>
   )
 }

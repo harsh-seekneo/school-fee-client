@@ -17,7 +17,7 @@ export interface ReceiptData {
   receiptNumber: string
   paymentMode: string
   classSection: string        // e.g. "10-A"
-  studentName: string
+  studentName?: string
   fatherName: string
   paymentDate: string | Date
 

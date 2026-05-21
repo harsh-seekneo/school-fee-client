@@ -112,7 +112,8 @@ export default function FeeCollectionPage() {
   const [successStudentName, setSuccessStudentName] = useState('')
   const [successStudentDisplayId, setSuccessStudentDisplayId] = useState('')
   const [successClassSection, setSuccessClassSection] = useState('')
-  const [successFatherName, setSuccessFatherName] = useState('')
+  const [successFatherName, setSuccessFatherName] = useState('');
+  const[totalPendingStudents, setTotalPendingStudents] = useState(0)
 
 
   const debouncedSearch = useDebounce(searchTerm, 400)
@@ -145,6 +146,8 @@ useEffect(() => {
 
       setAssignments(assignmentData.items)
       setAvailableClasses(assignmentData.availableClasses)
+      setTotalPendingStudents(assignmentData.total)
+      console.log('Available classes for filter dropdown:', assignmentData)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Unable to load fee data.')
     } finally {
@@ -281,7 +284,7 @@ useEffect(() => {
                 status:
                   remainingBalance === 0
                     ? ('PAID' as const)
-                    : a.status,
+                  : a.status,
               }
             : a,
         )
@@ -305,7 +308,7 @@ useEffect(() => {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <MetricCard
             title="Total Pending Students"
-            value={String(filteredAssignments.length)}
+            value={String(totalPendingStudents)}
             icon={<CircleDollarSign className="h-3.5 w-3.5 text-[#f87171]" />}
           />
           <MetricCard
@@ -514,6 +517,10 @@ function AssignmentRow({
     typeof assignment.studentId === 'string'
       ? '—'
       : assignment.studentId?.fullName
+  const fatherName =
+    typeof assignment.studentId === 'string'
+      ? '—'
+      : assignment.studentId?.parentName
 
   const displayId =
     typeof assignment.studentId === 'string'
@@ -551,6 +558,8 @@ function AssignmentRow({
           <span>{displayId}</span>
           <span className="text-[#d1d5db]">•</span>
           <span>{className}</span>
+          <span className="text-[#d1d5db]">•</span>
+          <span>{fatherName}</span>
           <span className="text-[#d1d5db]">•</span>
           <span>{contact}</span>
         </div>

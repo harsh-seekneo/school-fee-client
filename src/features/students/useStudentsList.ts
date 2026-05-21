@@ -7,7 +7,7 @@ import {
   type StudentsListFilters,
   type StudentsPagination,
 } from './student.types'
-
+ 
 type UseStudentsListReturn = {
   students: StudentListItem[]
   pagination: StudentsPagination
@@ -21,7 +21,7 @@ type UseStudentsListReturn = {
   handleRetry: () => Promise<void>
   handleResetFilters: () => void
 }
-
+ 
 export function useStudentsList(): UseStudentsListReturn {
   const [students, setStudents] = useState<StudentListItem[]>([])
   const [classOptions, setClassOptions] = useState<StudentClassOption[]>([])
@@ -36,14 +36,16 @@ export function useStudentsList(): UseStudentsListReturn {
   const [loading, setLoading] = useState(true)
   const [classesLoading, setClassesLoading] = useState(false)
   const [error, setError] = useState('')
-
+ 
   const loadStudents = useCallback(async () => {
     try {
       setLoading(true)
       setError('')
-
+ 
+      // Pass sortBy + sortOrder + limit to your API — make sure fetchStudentsList
+      // reads filters.sortBy, filters.sortOrder, and filters.limit
       const data = await fetchStudentsList(filters)
-
+ 
       setStudents(data.items)
       setPagination(data.pagination)
     } catch (err) {
@@ -54,13 +56,11 @@ export function useStudentsList(): UseStudentsListReturn {
       setLoading(false)
     }
   }, [filters])
-
+ 
   const loadClassOptions = useCallback(async () => {
     try {
       setClassesLoading(true)
-
       const options = await fetchStudentClassOptions(filters.academicSessionId)
-
       setClassOptions(options)
     } catch (err) {
       console.error('Failed to load class options:', err)
@@ -69,40 +69,40 @@ export function useStudentsList(): UseStudentsListReturn {
       setClassesLoading(false)
     }
   }, [filters.academicSessionId])
-
+ 
   const loadFeeComponentOptions = useCallback(async () => {
     try {
-      const response = await fetchFeeComponentOptions();
+      const response = await fetchFeeComponentOptions()
       setFeeComponentOptions(response)
     } catch (err) {
-      console.error('Failed to load fee component options:', err);
-      setFeeComponentOptions([]);
+      console.error('Failed to load fee component options:', err)
+      setFeeComponentOptions([])
     }
-  }, [filters]);
-
+  }, [])
+ 
   useEffect(() => {
     void loadFeeComponentOptions()
   }, [loadFeeComponentOptions])
-
+ 
   useEffect(() => {
     void loadStudents()
   }, [loadStudents])
-
+ 
   useEffect(() => {
     void loadClassOptions()
   }, [loadClassOptions])
-
+ 
   const handleRetry = useCallback(async () => {
     await Promise.all([loadStudents(), loadClassOptions()])
   }, [loadStudents, loadClassOptions])
-
+ 
   const handleResetFilters = useCallback(() => {
     setFilters((previous) => ({
       ...defaultStudentsFilters,
       academicSessionId: previous.academicSessionId,
     }))
   }, [])
-
+ 
   return {
     students,
     pagination,
