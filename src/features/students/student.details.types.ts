@@ -42,6 +42,9 @@ export type StudentPaymentHistoryItem = {
   amount: number
   mode: string
   receiptNumber: string
+  paymentStatus?: 'SUCCESS' | 'PARTIAL_ALLOCATED' | 'UNALLOCATED' | 'REVERSED' | string
+  reversalReason?: string
+  reversedAt?: string | null
 }
 
 export type StudentDiscountItem = {

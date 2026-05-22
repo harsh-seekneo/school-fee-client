@@ -66,6 +66,8 @@ export interface PaymentTransactionRecord {
   paymentStatus: PaymentStatus
   collectedBy: string | { _id: string; name?: string }
   notes: string
+  reversalReason?: string
+  reversedAt?: string | null
   createdAt: string
   allocations?: {
     _id: string
@@ -148,6 +150,17 @@ export async function getPaymentsByDate(
     { params: { paymentDate: date, limit: 100 } },
   )
   return Array.isArray(data.data) ? data.data : []
+}
+
+export async function reversePayment(
+  paymentTransactionId: string,
+  reason: string,
+): Promise<PaymentTransactionRecord> {
+  const { data } = await axiosInstance.post<ApiResponse<PaymentTransactionRecord>>(
+    `/payments/${paymentTransactionId}/reverse`,
+    { reason },
+  )
+  return data.data
 }
 
 // StudentFeeAssignment ka shape (jo Fee Collection page ko chahiye)
