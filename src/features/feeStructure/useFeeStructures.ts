@@ -50,9 +50,9 @@ export function useFeeStructures() {
   load()
 }, [query])
 
-  const deleteItem = async (id: string) => {
+  const deleteItem = async (id: string, deletionRemark: string) => {
     setIsDeleting(true)
-    await deleteFeeStructure(id)
+    await deleteFeeStructure(id, deletionRemark)
     await fetchData()
     setIsDeleting(false)
   }

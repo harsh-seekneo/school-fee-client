@@ -62,3 +62,7 @@ export async function fetchTrashReport(
   )
   return res.data.data
 }
+
+export async function restoreTrashRecord(trashRecordId: string): Promise<void> {
+  await axiosInstance.post(`/trash/${trashRecordId}/restore`)
+}

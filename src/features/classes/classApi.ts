@@ -99,8 +99,10 @@ export const classApi = {
     return response.data.data
   },
 
-  deleteSection: async (classId: string, sectionId: string): Promise<ClassItem> => {
-    const response = await axiosInstance.delete(`/classes/${classId}/sections/${sectionId}`)
+  deleteSection: async (classId: string, sectionId: string, deletionRemark: string): Promise<ClassItem> => {
+    const response = await axiosInstance.delete(`/classes/${classId}/sections/${sectionId}`, {
+      data: { deletionRemark },
+    })
     return response.data.data
   },
 }

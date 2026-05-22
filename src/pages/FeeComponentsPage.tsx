@@ -4,6 +4,7 @@ import { useFeeComponents } from '../features/feeStructure/useFeeComponents'
 import DashboardLayout from '../components/layout/DashboardLayout'
 import { permissions } from '../features/auth/permissions'
 import { useCan } from '../features/auth/useCan'
+import { requestDeletionRemark } from '../utils/deletionRemark'
 
 export default function FeeComponentsPage() {
   const navigate = useNavigate()
@@ -34,7 +35,10 @@ export default function FeeComponentsPage() {
 
     if (!confirmed) return
 
-    await deleteComponent(componentId)
+    const deletionRemark = requestDeletionRemark('this fee component')
+    if (!deletionRemark) return
+
+    await deleteComponent(componentId, deletionRemark)
   }
 
 

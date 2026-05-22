@@ -111,9 +111,12 @@ export async function updateFeeComponent(
 }
 
 export async function deleteFeeComponent(
-  componentId: string
+  componentId: string,
+  deletionRemark: string
 ): Promise<{ success: true }> {
-  await axiosInstance.delete(`/fee-components/${componentId}`)
+  await axiosInstance.delete(`/fee-components/${componentId}`, {
+    data: { deletionRemark },
+  })
 
   return { success: true }
 }

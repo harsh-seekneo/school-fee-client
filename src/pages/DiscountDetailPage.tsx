@@ -13,6 +13,7 @@ import type { IDiscount } from '../features/discount/models';
 import type { IClass, IStudent, IUser } from '../features/discount/models';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import { formateDate } from '../utils/formateDate';
+import { requestDeletionRemark } from '../utils/deletionRemark';
 
 // ─── Helpers ──────────────────────────────────────────────────────
 function formatCurrency(amount: number): string {
@@ -217,7 +218,10 @@ export default function DiscountDetailPage() {
 
     if (!confirmed) return;
 
-    await deleteMutation.mutateAsync(discount._id);
+    const deletionRemark = requestDeletionRemark(discount.name);
+    if (!deletionRemark) return;
+
+    await deleteMutation.mutateAsync(discount._id, deletionRemark);
     navigate('/discounts');
   }
 

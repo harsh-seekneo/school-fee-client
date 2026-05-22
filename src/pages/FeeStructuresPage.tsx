@@ -4,6 +4,7 @@ import { useFeeStructures } from '../features/feeStructure/useFeeStructures'
 import DashboardLayout from '../components/layout/DashboardLayout'
 import { permissions } from '../features/auth/permissions'
 import { useCan } from '../features/auth/useCan'
+import { requestDeletionRemark } from '../utils/deletionRemark'
 
 export default function FeeStructuresPage() {
   const navigate = useNavigate()
@@ -29,7 +30,10 @@ export default function FeeStructuresPage() {
 
     if (!confirmed) return
 
-    await deleteFeeStructure(feeStructureId)
+    const deletionRemark = requestDeletionRemark('this fee structure')
+    if (!deletionRemark) return
+
+    await deleteFeeStructure(feeStructureId, deletionRemark)
   }
 
 

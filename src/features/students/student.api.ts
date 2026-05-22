@@ -118,8 +118,10 @@ export async function fetchStudentClassOptions(
   return normalizeClassOptions(response.data?.data)
 }
 
-export async function deleteStudent(studentId: string): Promise<void> {
-  await axiosInstance.delete(`/students/${studentId}`)
+export async function deleteStudent(studentId: string, deletionRemark: string): Promise<void> {
+  await axiosInstance.delete(`/students/${studentId}`, {
+    data: { deletionRemark },
+  })
 }
 
 

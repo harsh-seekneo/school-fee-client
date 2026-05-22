@@ -53,6 +53,22 @@ export type StudentSelectionPayload =
       selectedCount: number;
     };
 
+export type SavedStudentSelectionPayload =
+  | StudentSelectionPayload
+  | {
+      mode: "FILTER";
+      filters: {
+        search?: string;
+        classId?: string;
+        transport?: string;
+        gender?: string;
+        batch?: string;
+        admissionYear?: string;
+      };
+      excludedStudentIds?: (string | { _id: string })[];
+      selectedCount?: number;
+    };
+
 
 export type metaType = {
     page: number
@@ -83,6 +99,7 @@ export type FeeStructureDetails = {
   notes?: string
   components: FeeStructureComponentDetail[]
   selectedStudentIds?: string[]
+  studentSelection?: SavedStudentSelectionPayload | null
 }
 
 export type FeeStructureListQuery = {
@@ -141,7 +158,7 @@ export type FeeStructureComponentPayload = {
 export type FeeStructureBuilderPayload = {
   applicabilityType: FeeStructureAssignMode
   classId?: string
-  selectedStudentIds?: string[]
+  studentSelection?: StudentSelectionPayload
   frequency: string
   installmentAllowed: boolean
   installmentCount: number

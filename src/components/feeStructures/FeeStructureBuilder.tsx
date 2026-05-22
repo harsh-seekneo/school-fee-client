@@ -12,6 +12,7 @@ import type { ClassOption } from "../../features/feeStructure/useClassOptions";
 import type {
   FeeStructureBuilderFormValues,
   FeeStructureFormComponentSelection,
+  SavedStudentSelectionPayload,
   StudentSelectionPayload,
 } from "../../features/feeStructure/feeStructure.types";
 import { useNavigate } from "react-router-dom";
@@ -45,6 +46,8 @@ type Props = {
   compPageSize: number;
   compLoading: boolean;
   onCompPageChange: (page: number) => void;
+  initialSelectedStudentIds?: string[];
+  initialStudentSelection?: SavedStudentSelectionPayload | null;
 };
 
 type ApplicabilityType = "CLASS" | "STUDENT";
@@ -86,6 +89,14 @@ type StudentSelectorProps = {
     batch: string;
     admissionYear: string;
   }) => void;
+  initialFilters?: {
+    search?: string;
+    classId?: string;
+    transport?: string;
+    gender?: string;
+    batch?: string;
+    admissionYear?: string;
+  };
 };
 
 const TRANSPORT_OPTIONS = [
@@ -101,6 +112,9 @@ const GENDER_OPTIONS = [
   { label: "Girls", value: "FEMALE" },
 ];
 
+const getStudentId = (student: string | { _id: string }) =>
+  typeof student === "string" ? student : student._id;
+
 function StudentSelector({
   classOptions,
   selectedStudentIds,
@@ -111,6 +125,7 @@ function StudentSelector({
   setExcludedStudentIds,
   onSelectionCountChange,
   onFilterPayloadChange,
+  initialFilters,
 }: StudentSelectorProps) {
   const navigator = useNavigate();
   const [search, setSearch] = useState("");
@@ -128,6 +143,25 @@ function StudentSelector({
   };
 
   const { years: admissionYearOptions } = useAdmissionYears()
+
+  useEffect(() => {
+    if (!initialFilters) return;
+
+    setSearch(initialFilters.search ?? "");
+    setClassId(initialFilters.classId ?? "");
+    setTransport(initialFilters.transport ?? "");
+    setGender(initialFilters.gender ?? "");
+    setBatch(initialFilters.batch ?? "");
+    setAdmissionYear(initialFilters.admissionYear ?? "");
+    setPage(1);
+  }, [
+    initialFilters?.search,
+    initialFilters?.classId,
+    initialFilters?.transport,
+    initialFilters?.gender,
+    initialFilters?.batch,
+    initialFilters?.admissionYear,
+  ]);
 
   const prioritizedIds = useMemo(() => {
     return selectedStudentIds.join(",");
@@ -699,6 +733,8 @@ export function FeeStructureBuilder({
   compPageSize,
   compLoading,
   onCompPageChange,
+  initialSelectedStudentIds = [],
+  initialStudentSelection = null,
 }: Props) {
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [selectionMode, setSelectionMode] = useState<"IDS" | "FILTER">("IDS");
@@ -715,9 +751,41 @@ export function FeeStructureBuilder({
 
   const applicabilityType = form.watch("applicabilityType") as ApplicabilityType;
   const sections = form.watch("sections") as Section[];
+  const initialSelectionKey = useMemo(
+    () => JSON.stringify(initialStudentSelection ?? null),
+    [initialStudentSelection],
+  );
 
   const SECTION_INDEX = 0;
   const currentComponents = sections[SECTION_INDEX]?.components ?? [];
+
+  useEffect(() => {
+    if (applicabilityType !== "STUDENT") return;
+    if (initialStudentSelection?.mode === "FILTER") {
+      const excludedIds = (initialStudentSelection.excludedStudentIds ?? []).map(getStudentId);
+
+      setSelectionMode("FILTER");
+      setExcludedStudentIds(excludedIds);
+      setSelectedStudentIds([]);
+      setSelectedStudentCount(
+        initialStudentSelection.selectedCount ?? Math.max(initialSelectedStudentIds.length - excludedIds.length, 0),
+      );
+      setStudentFilters({
+        search: initialStudentSelection.filters?.search ?? "",
+        classId: initialStudentSelection.filters?.classId ?? "",
+        transport: initialStudentSelection.filters?.transport ?? "",
+        gender: initialStudentSelection.filters?.gender ?? "",
+        batch: initialStudentSelection.filters?.batch ?? "",
+        admissionYear: initialStudentSelection.filters?.admissionYear ?? "",
+      });
+      return;
+    }
+
+    setSelectionMode("IDS");
+    setExcludedStudentIds([]);
+    setSelectedStudentIds(initialSelectedStudentIds);
+    setSelectedStudentCount(initialSelectedStudentIds.length);
+  }, [applicabilityType, initialSelectedStudentIds.join(","), initialSelectionKey]);
 
   // useEffect(() => {
   //   if (selectionMode === "IDS") {
@@ -877,6 +945,11 @@ export function FeeStructureBuilder({
               setExcludedStudentIds={setExcludedStudentIds}
               onSelectionCountChange={setSelectedStudentCount}
               onFilterPayloadChange={setStudentFilters}
+              initialFilters={
+                initialStudentSelection?.mode === "FILTER"
+                  ? initialStudentSelection.filters
+                  : undefined
+              }
             />
           </div>
         )}

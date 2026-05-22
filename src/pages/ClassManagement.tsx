@@ -426,9 +426,9 @@ const ClassManagement: React.FC = () => {
     setDeleteOpen(true);
   }, []);
 
-  const confirmDelete = useCallback(async () => {
+  const confirmDelete = useCallback(async (deletionRemark: string) => {
     if (!deleteTarget) return;
-    await classApi.deleteSection(deleteTarget.classId, deleteTarget.sectionId);
+    await classApi.deleteSection(deleteTarget.classId, deleteTarget.sectionId, deletionRemark);
     refetch();
   }, [deleteTarget, refetch]);
 

@@ -77,6 +77,7 @@ const UserManagement: React.FC = () => {
 
   // Delete confirmation
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
+  const [deleteRemark, setDeleteRemark] = useState('');
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   // Toast
@@ -157,11 +158,18 @@ const UserManagement: React.FC = () => {
   // Delete user
   // --------------------------
   const handleDelete = async (userId: string) => {
+    const deletionRemark = deleteRemark.trim();
+    if (!deletionRemark) {
+      showToast('Deletion remark is required.', 'error');
+      return;
+    }
+
     setDeleteLoading(true);
     try {
-      await deleteUser(userId);
+      await deleteUser(userId, deletionRemark);
       showToast('User deleted successfully');
       setDeletingUserId(null);
+      setDeleteRemark('');
       await fetchUsers();
     } catch {
       showToast('Failed to delete user.', 'error');
@@ -350,7 +358,10 @@ const UserManagement: React.FC = () => {
 
                     {canDelete && (
                       <button
-                        onClick={() => setDeletingUserId(user._id)}
+                        onClick={() => {
+                          setDeletingUserId(user._id);
+                          setDeleteRemark('');
+                        }}
                         aria-label={`Delete ${user.fullName}`}
                         className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                       >
@@ -379,16 +390,30 @@ const UserManagement: React.FC = () => {
             <p className="text-sm text-gray-500 mb-6">
               Are you sure you want to delete this user? This action cannot be undone.
             </p>
+            <label className="block text-xs font-medium text-gray-600 mb-1">
+              Deletion Remark
+            </label>
+            <textarea
+              value={deleteRemark}
+              onChange={(event) => setDeleteRemark(event.target.value)}
+              maxLength={500}
+              disabled={deleteLoading}
+              className="mb-5 min-h-[88px] w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100 disabled:opacity-60"
+              placeholder="Reason for deleting this user"
+            />
             <div className="flex gap-3">
               <button
-                onClick={() => setDeletingUserId(null)}
+                onClick={() => {
+                  setDeletingUserId(null);
+                  setDeleteRemark('');
+                }}
                 className="flex-1 px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={() => handleDelete(deletingUserId)}
-                disabled={deleteLoading}
+                disabled={deleteLoading || !deleteRemark.trim()}
                 className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-red-500 rounded-lg hover:bg-red-600 disabled:opacity-60 transition-colors"
               >
                 {deleteLoading ? 'Deleting...' : 'Delete'}

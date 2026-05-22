@@ -131,6 +131,8 @@ export interface TrashReportItem {
     email?: string
   } | null
   deletedAt: string
+  deletionRemark?: string
+  restoredAt?: string | null
   snapshot?: unknown
   relatedSnapshots?: unknown
 }

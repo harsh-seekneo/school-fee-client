@@ -141,8 +141,11 @@ export function useStudentOptions({
         // -------------------------------
         // 🔹 3. Remove duplicates
         // -------------------------------
+        const prioritizedSet = new Set(
+          prioritizedIds.split(",").filter(Boolean)
+        )
         const filteredStudents: StudentOption[] = mappedStudents.filter(
-          (s) => !prioritizedIds.includes(s.value)
+          (s) => !prioritizedSet.has(s.value)
         )
 
         // -------------------------------
@@ -189,7 +192,8 @@ export function useStudentOptions({
     batch,
     page,
     limit, // dependency fix
-    admissionYear
+    admissionYear,
+    prioritizedIds
   ])
 
   return { data, isLoading, error }

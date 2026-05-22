@@ -65,10 +65,10 @@ export function useFeeComponents() {
     fetchData().finally(() => setIsLoading(false))
   }, [query])
 
-  const deleteComponent = async (componentId: string) => {
+  const deleteComponent = async (componentId: string, deletionRemark: string) => {
     try {
       setIsDeleting(true)
-      await deleteFeeComponent(componentId)
+      await deleteFeeComponent(componentId, deletionRemark)
       await fetchData()
     } finally {
       setIsDeleting(false)

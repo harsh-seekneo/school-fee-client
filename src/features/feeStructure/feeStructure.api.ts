@@ -87,8 +87,10 @@ export async function updateFeeStructure(
   return response.data.data
 }
 
-export async function deleteFeeStructure(feeStructureId: string) {
-  await axiosInstance.delete(`/fee-structures/${feeStructureId}`)
+export async function deleteFeeStructure(feeStructureId: string, deletionRemark: string) {
+  await axiosInstance.delete(`/fee-structures/${feeStructureId}`, {
+    data: { deletionRemark },
+  })
   return { success: true }
 }
 

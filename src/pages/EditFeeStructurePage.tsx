@@ -87,6 +87,8 @@ export default function EditFeeStructurePage() {
         compPageSize={compPageSize}
         compLoading={isFeeComponentsLoading}
         onCompPageChange={setCompPage}
+        initialSelectedStudentIds={feeStructure.selectedStudentIds ?? []}
+        initialStudentSelection={feeStructure.studentSelection ?? null}
       />
     </DashboardLayout>
   )

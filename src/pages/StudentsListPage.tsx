@@ -8,6 +8,7 @@ import { useStudentsList } from '../features/students/useStudentsList'
 import type { StudentListItem } from '../features/students/student.types'
 import { permissions } from '../features/auth/permissions'
 import { useCan } from '../features/auth/useCan'
+import { requestDeletionRemark } from '../utils/deletionRemark'
  
 function StudentsErrorState({ onRetry }: { onRetry: () => void }) {
   return (
@@ -150,7 +151,9 @@ export default function StudentsListPage() {
   const handleDeleteStudent = async (student: StudentListItem): Promise<void> => {
     const confirmed = window.confirm(`Are you sure you want to delete ${student.fullName}?`)
     if (!confirmed) return
-    await deleteStudent(student.id)
+    const deletionRemark = requestDeletionRemark(student.fullName)
+    if (!deletionRemark) return
+    await deleteStudent(student.id, deletionRemark)
     await handleRetry()
   }
  

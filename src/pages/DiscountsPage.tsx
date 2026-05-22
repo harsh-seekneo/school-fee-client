@@ -14,6 +14,7 @@ import { useCurrentSession } from '../features/discount/useStudentsAndClasses';
 import { permissions } from '../features/auth/permissions';
 import { useCan } from '../features/auth/useCan';
 import { useClassOptions } from '../features/feeStructure/useClassOptions';
+import { requestDeletionRemark } from '../utils/deletionRemark';
 
 
 // ─── Pagination Controls ──────────────────────────────────────────
@@ -131,10 +132,13 @@ const { data:classOptions }= useClassOptions();
 
     if (!confirmed) return;
 
+    const deletionRemark = requestDeletionRemark(discount.name);
+    if (!deletionRemark) return;
+
     setDeletingId(discount._id);
 
     try {
-      await deleteMutation.mutateAsync(discount._id);
+      await deleteMutation.mutateAsync(discount._id, deletionRemark);
     } finally {
       setDeletingId(null);
     }

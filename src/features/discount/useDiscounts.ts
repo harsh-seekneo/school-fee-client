@@ -227,11 +227,11 @@ export function useDeleteDiscount(onSuccess?: () => void) {
     errorMessage: '',
   });
 
-  const mutateAsync = useCallback(async (discountId: string): Promise<void> => {
+  const mutateAsync = useCallback(async (discountId: string, deletionRemark: string): Promise<void> => {
     setState({ data: null, isPending: true, isError: false, errorMessage: '' });
 
     try {
-      await deleteDiscount(discountId);
+      await deleteDiscount(discountId, deletionRemark);
       setState({ data: null, isPending: false, isError: false, errorMessage: '' });
       onSuccess?.(); // ✅ success pe callback fire karo
     } catch (err) {

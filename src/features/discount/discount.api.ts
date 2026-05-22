@@ -96,8 +96,10 @@ export async function updateDiscount(
 }
 
 // ─── DELETE /discounts/:id ────────────────────────────────────────
-export async function deleteDiscount(discountId: string): Promise<void> {
-  await axiosInstance.delete(`/discounts/${discountId}`);
+export async function deleteDiscount(discountId: string, deletionRemark: string): Promise<void> {
+  await axiosInstance.delete(`/discounts/${discountId}`, {
+    data: { deletionRemark },
+  });
 }
 
 // ─── POST /discounts/apply ────────────────────────────────────────

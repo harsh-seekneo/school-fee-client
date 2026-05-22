@@ -71,6 +71,8 @@ export const updateUser = async (
 // 🗑️ DELETE USER
 // DELETE /users/:userId
 // --------------------------
-export const deleteUser = async (userId: string): Promise<void> => {
-  await axiosInstance.delete(`/users/${userId}`);
+export const deleteUser = async (userId: string, deletionRemark: string): Promise<void> => {
+  await axiosInstance.delete(`/users/${userId}`, {
+    data: { deletionRemark },
+  });
 };
