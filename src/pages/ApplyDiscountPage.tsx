@@ -7,7 +7,6 @@ import type {
   WizardStep2State,
 } from "../features/discount/discount.types";
 import {
-  useApplyDiscount,
   useCreateDiscount,
 } from "../features/discount/useDiscounts";
 import type { IClass, IStudent, IStudentFeeAssignment } from "../features/discount/models";
@@ -723,10 +722,11 @@ export default function ApplyDiscountPage({
   const [availableStudents, setAvailableStudents] = useState<IStudent[]>([]);
 
   const createDiscountMutation = useCreateDiscount();
-  const applyDiscountMutation = useApplyDiscount();
+  // const applyDiscountMutation = useApplyDiscount();
 
   const isSubmitting =
-    createDiscountMutation.isPending || applyDiscountMutation.isPending;
+    createDiscountMutation.isPending;
+    //  || applyDiscountMutation.isPending;
 
   function goBack() {
     if (onSuccess) onSuccess();
@@ -798,7 +798,7 @@ export default function ApplyDiscountPage({
           ...(form.step2.remark ? { remark: form.step2.remark.trim() } : {}),
         });
       } else {
-        const created = await createDiscountMutation.mutateAsync({
+        await createDiscountMutation.mutateAsync({
           name: form.step2.name.trim(),
           academicSessionId: sessionId,
           targetType: form.step1.targetMode,
@@ -826,11 +826,11 @@ export default function ApplyDiscountPage({
           );
           if (!assignment) continue;
 
-          await applyDiscountMutation.mutateAsync({
-            assignmentId: assignment._id,
-            discountId: created._id,
-            remarks: form.step2.remark.trim(),
-          });
+          // await applyDiscountMutation.mutateAsync({
+          //   assignmentId: assignment._id,
+          //   discountId: created._id,
+          //   remarks: form.step2.remark.trim(),
+          // });
         }
       }
 
