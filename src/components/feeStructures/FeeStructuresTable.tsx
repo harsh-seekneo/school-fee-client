@@ -1,4 +1,4 @@
-import { Pencil, Trash2 } from "lucide-react";
+import { Loader2, Pencil, Trash2 } from "lucide-react";
 import type {
   FeeStructureListItem,
   FeeStructureListQuery,
@@ -13,10 +13,11 @@ type Props = {
   onSort: (sortBy: FeeStructureListQuery["sortBy"]) => void;
   // onView: (id: string) => void;
   onEdit: (id: string) => void;
-  onDelete: (id: string) => void;
+  onDelete: (id: string) => void | Promise<void>;
   onCreate: () => void;
   isLoading?: boolean;
   isDeleting?: boolean;
+  deletingId?: string | null;
   canCreate?: boolean;
   canUpdate?: boolean;
   canDelete?: boolean;
@@ -43,6 +44,7 @@ export function FeeStructuresTable({
   onCreate,
   isLoading = false,
   isDeleting = false,
+  deletingId = null,
   canCreate = false,
   canUpdate = false,
   canDelete = false,
@@ -51,7 +53,23 @@ export function FeeStructuresTable({
   const canNext = query.page < totalPages;
 
   return (
-    <section className="rounded-2xl border border-black/10 bg-white shadow-sm">
+    <section className="relative overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm">
+      {isDeleting && (
+        <div className="border-b border-blue-100 bg-blue-50 px-4 py-3">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-sm font-medium text-blue-700">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Deleting fee structure...
+            </div>
+            <span className="text-xs text-blue-600">
+              Updating student fee assignments
+            </span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-blue-100">
+            <div className="h-full w-1/2 animate-pulse rounded-full bg-blue-600" />
+          </div>
+        </div>
+      )}
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-black/10">
           <thead className="bg-slate-50/70">
@@ -93,9 +111,16 @@ export function FeeStructuresTable({
                 const allComponents = item.components || []; // ✅ direct use
                 const displayComponents = allComponents.slice(0, 3);
                 const remainingCount = Math.max(0, allComponents.length - 3);
+                const isCurrentlyDeleting = isDeleting && deletingId === item._id;
 
                 return (
-                  <tr key={item._id} className="hover:bg-slate-50/70 ">
+                  <tr
+                    key={item._id}
+                    className={[
+                      "hover:bg-slate-50/70",
+                      isCurrentlyDeleting ? "bg-blue-50/60" : "",
+                    ].join(" ")}
+                  >
                     <td className="px-4 py-4">
                       <div className="space-y-1">
                         <p className="font-medium text-slate-900 ">
@@ -145,7 +170,8 @@ export function FeeStructuresTable({
                           <button
                             type="button"
                             onClick={() => onEdit(item._id)}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-black/10 text-blue-600 transition hover:bg-blue-50"
+                            disabled={isDeleting}
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-black/10 text-blue-600 transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
                             aria-label="Edit fee structure"
                           >
                             <Pencil className="h-4 w-4" />
@@ -160,7 +186,11 @@ export function FeeStructuresTable({
                             className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-black/10 text-red-600 transition hover:bg-red-50 disabled:opacity-50"
                             aria-label="Delete fee structure"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            {isCurrentlyDeleting ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Trash2 className="h-4 w-4" />
+                            )}
                           </button>
                         )}
                       </div>
@@ -204,7 +234,7 @@ export function FeeStructuresTable({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            disabled={!canPrevious}
+            disabled={!canPrevious || isDeleting}
             onClick={() => onPageChange(query.page - 1)}
             className="h-9 rounded-lg border border-black/10 px-3 text-sm disabled:cursor-not-allowed disabled:opacity-50 "
           >
@@ -217,7 +247,7 @@ export function FeeStructuresTable({
 
           <button
             type="button"
-            disabled={!canNext}
+            disabled={!canNext || isDeleting}
             onClick={() => onPageChange(query.page + 1)}
             className="h-9 rounded-lg border border-black/10 px-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"
           >

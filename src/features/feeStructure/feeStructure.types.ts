@@ -38,6 +38,14 @@ export type StudentSelectionPayload =
   | {
       mode: "IDS";
       studentIds: string[];
+      filters?: {
+        search: string;
+        classId: string;
+        transport: string;
+        gender: string;
+        batch: string;
+        admissionYear: string;
+      };
     }
   | {
       mode: "FILTER";

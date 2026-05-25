@@ -18,6 +18,7 @@ export default function FeeStructuresPage() {
     meta,
     isLoading,
     isDeleting,
+    deletingId,
     setPage,
     setSort,
     deleteFeeStructure,
@@ -33,7 +34,15 @@ export default function FeeStructuresPage() {
     const deletionRemark = requestDeletionRemark('this fee structure')
     if (!deletionRemark) return
 
-    await deleteFeeStructure(feeStructureId, deletionRemark)
+    try {
+      await deleteFeeStructure(feeStructureId, deletionRemark)
+    } catch (error) {
+      window.alert(
+        error instanceof Error
+          ? error.message
+          : 'Unable to delete fee structure.'
+      )
+    }
   }
 
 
@@ -78,6 +87,7 @@ export default function FeeStructuresPage() {
         onCreate={() => navigate('/fee-structures/new')}
         isLoading={isLoading}
         isDeleting={isDeleting}
+        deletingId={deletingId}
         canCreate={canCreate}
         canUpdate={canUpdate}
         canDelete={canDelete}

@@ -6,7 +6,7 @@ import type {
   UseFormGetValues,
   UseFormSetValue,
 } from "react-hook-form";
-import { useStudentOptions } from "../../features/feeStructure/useStudentOptions";
+import { fetchAllStudentIdsByFilters, useStudentOptions } from "../../features/feeStructure/useStudentOptions";
 import type { FeeComponentOption } from "../../features/feeStructure/feeComponent.types";
 import type { ClassOption } from "../../features/feeStructure/useClassOptions";
 import type {
@@ -78,8 +78,6 @@ type StudentSelectorProps = {
   setSelectedStudentIds: React.Dispatch<React.SetStateAction<string[]>>;
   selectionMode: "IDS" | "FILTER";
   setSelectionMode: React.Dispatch<React.SetStateAction<"IDS" | "FILTER">>;
-  excludedStudentIds: string[];
-  setExcludedStudentIds: React.Dispatch<React.SetStateAction<string[]>>;
   onSelectionCountChange: (count: number) => void;
   onFilterPayloadChange: (filters: {
     search: string;
@@ -112,17 +110,12 @@ const GENDER_OPTIONS = [
   { label: "Girls", value: "FEMALE" },
 ];
 
-const getStudentId = (student: string | { _id: string }) =>
-  typeof student === "string" ? student : student._id;
-
 function StudentSelector({
   classOptions,
   selectedStudentIds,
   setSelectedStudentIds,
   selectionMode,
   setSelectionMode,
-  excludedStudentIds,
-  setExcludedStudentIds,
   onSelectionCountChange,
   onFilterPayloadChange,
   initialFilters,
@@ -135,6 +128,7 @@ function StudentSelector({
   const [batch, setBatch] = useState("");
   const [page, setPage] = useState(1);
   const [admissionYear, setAdmissionYear] = useState('')
+  const [isSelectingAllMatching, setIsSelectingAllMatching] = useState(false);
   const pageSize = 10;
 
   const handleFilterChange = (setter: (v: string) => void) => (v: string) => {
@@ -163,10 +157,6 @@ function StudentSelector({
     initialFilters?.admissionYear,
   ]);
 
-  const prioritizedIds = useMemo(() => {
-    return selectedStudentIds.join(",");
-  }, [selectedStudentIds]);
-
   const { data, isLoading } = useStudentOptions({
     enabled: true,
     search,
@@ -177,7 +167,6 @@ function StudentSelector({
     batch,
     page,
     limit: pageSize,
-    prioritizedIds,
   });
 
   const students = data?.students ?? [];
@@ -194,9 +183,6 @@ function StudentSelector({
   }, [currentFilters, onFilterPayloadChange]);
 
   const isStudentChecked = (studentId: string) => {
-    if (selectionMode === "FILTER") {
-      return !excludedStudentIds.includes(studentId);
-    }
     return selectedStudentIds.includes(studentId);
   };
 
@@ -210,9 +196,7 @@ function StudentSelector({
     .length;
 
   const effectiveSelectedCount =
-    selectionMode === "FILTER"
-      ? Math.max(total - excludedStudentIds.length, 0)
-      : selectedStudentIds.length;
+    selectedStudentIds.length;
 
   useEffect(() => {
     onSelectionCountChange(effectiveSelectedCount);
@@ -221,29 +205,20 @@ function StudentSelector({
   const clearAllSelection = () => {
     setSelectionMode("IDS");
     setSelectedStudentIds([]);
-    setExcludedStudentIds([]);
   };
 
-  const selectAllMatching = () => {
-    setSelectionMode("FILTER");
-    setSelectedStudentIds([]);
-    setExcludedStudentIds([]);
+  const selectAllMatching = async () => {
+    try {
+      setIsSelectingAllMatching(true);
+      const ids = await fetchAllStudentIdsByFilters(currentFilters);
+      setSelectionMode("IDS");
+      setSelectedStudentIds(ids);
+    } finally {
+      setIsSelectingAllMatching(false);
+    }
   };
 
   const handleToggleAllOnPage = () => {
-    if (selectionMode === "FILTER") {
-      if (allOnPageSelected) {
-        const idsToAdd = students
-          .map((s) => s.value)
-          .filter((id) => !excludedStudentIds.includes(id));
-        setExcludedStudentIds((prev) => [...new Set([...prev, ...idsToAdd])]);
-      } else {
-        const pageIds = new Set(students.map((s) => s.value));
-        setExcludedStudentIds((prev) => prev.filter((id) => !pageIds.has(id)));
-      }
-      return;
-    }
-
     if (allOnPageSelected) {
       const pageIds = new Set(students.map((s) => s.value));
       setSelectedStudentIds((prev) => prev.filter((id) => !pageIds.has(id)));
@@ -254,16 +229,6 @@ function StudentSelector({
   };
 
   const handleToggleStudent = (studentId: string) => {
-    if (selectionMode === "FILTER") {
-      setExcludedStudentIds((prev) => {
-        if (prev.includes(studentId)) {
-          return prev.filter((id) => id !== studentId);
-        }
-        return [...prev, studentId];
-      });
-      return;
-    }
-
     setSelectedStudentIds((prev) =>
       prev.includes(studentId)
         ? prev.filter((id) => id !== studentId)
@@ -287,26 +252,6 @@ function StudentSelector({
         )}
       </div>
 
-      {selectionMode === "FILTER" && effectiveSelectedCount > 0 && (
-        <div className="flex items-center justify-between rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
-          <div>
-            <p className="text-sm font-medium text-blue-800">
-              All {effectiveSelectedCount} matching students are selected
-            </p>
-            <p className="text-xs text-blue-700">
-              Selection is applied across all pages for the current filters.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={clearAllSelection}
-            className="rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-medium text-blue-700 transition hover:bg-blue-100"
-          >
-            Clear selection
-          </button>
-        </div>
-      )}
-
       {showSelectAllBanner && (
         <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
           <div>
@@ -321,9 +266,10 @@ function StudentSelector({
             <button
               type="button"
               onClick={selectAllMatching}
-              className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700"
+              disabled={isSelectingAllMatching}
+              className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Select all {total}
+              {isSelectingAllMatching ? "Selecting..." : `Select all ${total}`}
             </button>
             <button
               type="button"
@@ -412,7 +358,6 @@ function StudentSelector({
                     setAdmissionYear('') 
                     setBatch("");
                     setPage(1);
-                    clearAllSelection();
                   }}
                   className="text-xs text-blue-600 hover:underline"
                 >
@@ -738,7 +683,6 @@ export function FeeStructureBuilder({
 }: Props) {
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [selectionMode, setSelectionMode] = useState<"IDS" | "FILTER">("IDS");
-  const [excludedStudentIds, setExcludedStudentIds] = useState<string[]>([]);
   const [selectedStudentCount, setSelectedStudentCount] = useState(0);
   const [studentFilters, setStudentFilters] = useState({
     search: "",
@@ -755,34 +699,25 @@ export function FeeStructureBuilder({
     () => JSON.stringify(initialStudentSelection ?? null),
     [initialStudentSelection],
   );
+  const restoredStudentFilters = initialStudentSelection?.filters;
 
   const SECTION_INDEX = 0;
   const currentComponents = sections[SECTION_INDEX]?.components ?? [];
 
   useEffect(() => {
     if (applicabilityType !== "STUDENT") return;
-    if (initialStudentSelection?.mode === "FILTER") {
-      const excludedIds = (initialStudentSelection.excludedStudentIds ?? []).map(getStudentId);
-
-      setSelectionMode("FILTER");
-      setExcludedStudentIds(excludedIds);
-      setSelectedStudentIds([]);
-      setSelectedStudentCount(
-        initialStudentSelection.selectedCount ?? Math.max(initialSelectedStudentIds.length - excludedIds.length, 0),
-      );
+    if (restoredStudentFilters) {
       setStudentFilters({
-        search: initialStudentSelection.filters?.search ?? "",
-        classId: initialStudentSelection.filters?.classId ?? "",
-        transport: initialStudentSelection.filters?.transport ?? "",
-        gender: initialStudentSelection.filters?.gender ?? "",
-        batch: initialStudentSelection.filters?.batch ?? "",
-        admissionYear: initialStudentSelection.filters?.admissionYear ?? "",
+        search: restoredStudentFilters.search ?? "",
+        classId: restoredStudentFilters.classId ?? "",
+        transport: restoredStudentFilters.transport ?? "",
+        gender: restoredStudentFilters.gender ?? "",
+        batch: restoredStudentFilters.batch ?? "",
+        admissionYear: restoredStudentFilters.admissionYear ?? "",
       });
-      return;
     }
 
     setSelectionMode("IDS");
-    setExcludedStudentIds([]);
     setSelectedStudentIds(initialSelectedStudentIds);
     setSelectedStudentCount(initialSelectedStudentIds.length);
   }, [applicabilityType, initialSelectedStudentIds.join(","), initialSelectionKey]);
@@ -824,19 +759,10 @@ export function FeeStructureBuilder({
       return;
     }
 
-    if (selectionMode === "FILTER") {
-      onSave({
-        mode: "FILTER",
-        filters: studentFilters,
-        excludedStudentIds,
-        selectedCount: selectedStudentCount,
-      });
-      return;
-    }
-
     onSave({
       mode: "IDS",
       studentIds: selectedStudentIds,
+      filters: studentFilters,
     });
   };
 
@@ -941,15 +867,9 @@ export function FeeStructureBuilder({
               setSelectedStudentIds={setSelectedStudentIds}
               selectionMode={selectionMode}
               setSelectionMode={setSelectionMode}
-              excludedStudentIds={excludedStudentIds}
-              setExcludedStudentIds={setExcludedStudentIds}
               onSelectionCountChange={setSelectedStudentCount}
               onFilterPayloadChange={setStudentFilters}
-              initialFilters={
-                initialStudentSelection?.mode === "FILTER"
-                  ? initialStudentSelection.filters
-                  : undefined
-              }
+              initialFilters={restoredStudentFilters}
             />
           </div>
         )}

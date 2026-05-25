@@ -33,6 +33,15 @@ export type StudentOption = {
   totalFees?: number
 }
 
+export type StudentFilterParams = {
+  classId?: string
+  search?: string
+  transport?: string
+  gender?: string
+  batch?: string
+  admissionYear?: string
+}
+
 type StudentOptionResult = {
   students: StudentOption[]
   total: number
@@ -64,6 +73,44 @@ const mapStudentToOption = (s: StudentApi): StudentOption => ({
   totalFees: s.totalFees,
   
 })
+
+function buildStudentParams(filters: StudentFilterParams = {}) {
+  const params: Record<string, string> = {
+    isActive: "true",
+  }
+
+  if (filters.classId) params.classId = filters.classId
+  if (filters.search) params.search = filters.search
+  if (filters.transport) params.transport = filters.transport
+  if (filters.gender) params.gender = filters.gender
+  if (filters.batch) params.batch = filters.batch
+  if (filters.admissionYear) params.admissionYear = filters.admissionYear
+
+  return params
+}
+
+export async function fetchAllStudentIdsByFilters(filters: StudentFilterParams = {}) {
+  const limit = 500
+  const selectedIds: string[] = []
+  let page = 1
+  let totalPages = 1
+
+  do {
+    const response = await axiosInstance.get<StudentsApiResponse>("/students", {
+      params: {
+        ...buildStudentParams(filters),
+        page: String(page),
+        limit: String(limit),
+      },
+    })
+
+    selectedIds.push(...response.data.data.map((student) => student._id))
+    totalPages = response.data.meta.totalPages || 1
+    page += 1
+  } while (page <= totalPages)
+
+  return [...new Set(selectedIds)]
+}
 
 // --------------------
 // 🔹 Hook
@@ -118,16 +165,17 @@ export function useStudentOptions({
         // 🔹 2. Fetch paginated students
         // -------------------------------
         const params: Record<string, string> = {
+          ...buildStudentParams({
+            classId,
+            search,
+            transport,
+            gender,
+            batch,
+            admissionYear,
+          }),
           page: String(page),
           limit: String(limit),
         }
-
-        if (classId) params.classId = classId
-        if (search) params.search = search
-        if (transport) params.transport = transport
-        if (gender) params.gender = gender
-        if (batch) params.batch = batch
-         if (admissionYear) params.admissionYear = admissionYear
 
         const res = await axiosInstance.get<StudentsApiResponse>(
           "/students",

@@ -107,8 +107,15 @@ export default function PaymentEntryModal({
   const [remarks, setRemarks] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [fieldError, setFieldError] = useState<string | null>(null)
-
+const [paymentDate, setPaymentDate] = useState(todayISO())
   const firstInputRef = useRef<HTMLInputElement>(null)
+  const [displayDate, setDisplayDate] = useState(() => {
+    const today = new Date()
+    const dd = String(today.getDate()).padStart(2, '0')
+    const mm = String(today.getMonth() + 1).padStart(2, '0')
+    const yyyy = today.getFullYear()
+    return `${dd}/${mm}/${yyyy}`
+  })
 
   useEffect(() => {
     firstInputRef.current?.focus()
@@ -172,7 +179,7 @@ export default function PaymentEntryModal({
       const payload: CreatePaymentPayload = {
         studentId: studentMongoId,
         assignmentId,
-        paymentDate: todayISO(),
+        paymentDate: paymentDate,
         paymentMode,
         amountReceived: netReceived,
         discountAmount,
@@ -381,6 +388,44 @@ export default function PaymentEntryModal({
               </p>
             </div>
           )}
+
+
+          <div>
+  <label
+    htmlFor="pm-date"
+    className="mb-1.5 block text-[12px] font-medium text-[#374151]"
+  >
+    Payment Date <span className="text-[#ef4444]">*</span>
+  </label>
+  <div className="flex items-center rounded-lg border border-[#e5e7eb] bg-white px-3 focus-within:border-[#2f66e0] transition-colors">
+  <input
+  type="text"
+  placeholder="DD/MM/YYYY"
+  maxLength={10}
+  value={displayDate}
+  onChange={(e) => {
+    const val = e.target.value.replace(/\D/g, '') // sirf numbers
+    let formatted = val
+    if (val.length > 2) formatted = val.slice(0,2) + '/' + val.slice(2)
+    if (val.length > 4) formatted = val.slice(0,2) + '/' + val.slice(2,4) + '/' + val.slice(4,8)
+    setDisplayDate(formatted)
+    // Backend ke liye convert: DD/MM/YYYY → YYYY-MM-DD
+    if (val.length === 8) {
+      const iso = `${val.slice(4,8)}-${val.slice(2,4)}-${val.slice(0,2)}`
+      setPaymentDate(iso)
+    }
+  }}
+/>
+  </div>
+  {paymentDate !== todayISO() && (
+    <p className="mt-1 text-[11px] text-[#f59e0b]">
+      ⚠ Backdated payment — {new Date(paymentDate + 'T00:00:00').toLocaleDateString('en-IN', {
+        day: '2-digit', month: 'short', year: 'numeric'
+      })}
+    </p>
+  )}
+</div>
+
 
           {/* Discount */}
           <div>

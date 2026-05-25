@@ -29,6 +29,7 @@ export function useFeeStructures() {
   })
   const [loading, setLoading] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
 
  const fetchData = useCallback(async () => {
   setLoading(true)
@@ -51,10 +52,15 @@ export function useFeeStructures() {
 }, [query])
 
   const deleteItem = async (id: string, deletionRemark: string) => {
-    setIsDeleting(true)
-    await deleteFeeStructure(id, deletionRemark)
-    await fetchData()
-    setIsDeleting(false)
+    try {
+      setIsDeleting(true)
+      setDeletingId(id)
+      await deleteFeeStructure(id, deletionRemark)
+      await fetchData()
+    } finally {
+      setIsDeleting(false)
+      setDeletingId(null)
+    }
   }
 
   return {
@@ -65,6 +71,7 @@ export function useFeeStructures() {
     refetch: fetchData,
     deleteFeeStructure: deleteItem,
     isDeleting,
+    deletingId,
 
     setSearch: (v: string) =>
       setQuery((p) => ({ ...p, search: v, page: 1 })),
