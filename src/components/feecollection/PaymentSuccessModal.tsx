@@ -71,16 +71,25 @@ export default function PaymentSuccessModal({
   }, [onClose])
 
   // Backend-computed status — not frontend guess
-  const isFullyPaid =
-    transaction.paymentStatus === PAYMENT_STATUSES.SUCCESS &&
-    transaction.amountUnallocated === 0
-
   const modeLabel =
     MODE_LABELS[transaction.paymentMode] ?? transaction.paymentMode
+  const receiptSummary = transaction.receiptSummary
+  const discountApplied = receiptSummary?.discountApplied ?? transaction.discountAmount ?? 0
+  const amountSettled =
+    receiptSummary?.amountSettled ?? transaction.amountAllocated + discountApplied
+  const finalRemainingBalance =
+    receiptSummary?.remainingAfterPayment ?? remainingBalance
+  const isFullyPaid =
+    transaction.paymentStatus === PAYMENT_STATUSES.SUCCESS &&
+    transaction.amountUnallocated === 0 &&
+    finalRemainingBalance === 0
 
   // ── Download receipt ──────────────────────────────────────────────────────
 
   const handlePrint = () => {
+  const balanceBeforePayment =
+    receiptSummary?.remainingBeforePayment ?? amountSettled + finalRemainingBalance
+  const totalFee = receiptSummary?.totalFee ?? balanceBeforePayment
   const data: ReceiptData = {
     // School Info — abhi hardcode, baad mein Settings se
     schoolName: 'Akshara Public School',
@@ -113,13 +122,14 @@ export default function PaymentSuccessModal({
 
         return { label, amount: allocation.allocatedAmount }
       }) ?? []),
-      ...(transaction.discountAmount && transaction.discountAmount > 0
-        ? [{ label: 'Discount / Concession', amount: -transaction.discountAmount }]
-        : []),
     ],
-    totalFee: transaction.amountAllocated + (transaction.discountAmount ?? 0) + remainingBalance,
+    totalFee,
+    lastYearBalance: receiptSummary?.lastYearBalance ?? 0,
+    remainingBeforePayment: balanceBeforePayment,
+    discountApplied,
+    amountSettled,
     amountPaid: transaction.amountReceived,
-    remainingBalance: remainingBalance,
+    remainingBalance: finalRemainingBalance,
 
     // Transaction ref
     transactionRef: transaction.transactionId || transaction.referenceNumber || '—',
@@ -183,13 +193,33 @@ export default function PaymentSuccessModal({
 
           <div className="border-t border-[#f0f1f4] pt-3 space-y-2.5">
             <ReceiptRow
-              label="Amount Paid"
+              label="Amount Received"
               value={
                 <span className="text-[18px] font-bold text-[#22c55e]">
                   {toINR(transaction.amountReceived)}
                 </span>
               }
             />
+            {discountApplied > 0 && (
+              <ReceiptRow
+                label="Discount Applied"
+                value={
+                  <span className="font-semibold text-[#dc2626]">
+                    -{toINR(discountApplied)}
+                  </span>
+                }
+              />
+            )}
+            {discountApplied > 0 && (
+              <ReceiptRow
+                label="Total Fee Settled"
+                value={
+                  <span className="font-semibold text-[#2563eb]">
+                    {toINR(amountSettled)}
+                  </span>
+                }
+              />
+            )}
             <ReceiptRow
               label="Payment Mode"
               value={
@@ -250,7 +280,7 @@ export default function PaymentSuccessModal({
                 isFullyPaid ? 'text-[#15803d]' : 'text-[#ef4444]'
               }`}
             >
-              {toINR(remainingBalance)}
+              {toINR(finalRemainingBalance)}
             </p>
           </div>
         </div>

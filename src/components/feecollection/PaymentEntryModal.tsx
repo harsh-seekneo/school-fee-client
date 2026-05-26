@@ -142,6 +142,7 @@ const [paymentDate, setPaymentDate] = useState(todayISO())
       : Math.min(feeAmountToSettle, discountRaw)
 
   const netReceived = Math.max(0, feeAmountToSettle - discountAmount)
+  const amountSettled = netReceived + discountAmount
   const remainingBalance = Math.max(0, pendingAmount - feeAmountToSettle)
   const isFullyPaid = remainingBalance === 0 && (netReceived > 0 || discountAmount > 0)
 
@@ -484,7 +485,8 @@ const [paymentDate, setPaymentDate] = useState(todayISO())
             )}
             {isAmountValid && isDiscountValid && (
               <p className="mt-1 text-[11px] text-[#6b7280]">
-                Cash to collect after discount: {toINR(netReceived)}
+                Amount to receive after discount: {toINR(netReceived)}
+                {discountAmount > 0 ? ` • Total fee settled: ${toINR(amountSettled)}` : ''}
               </p>
             )}
           </div>
@@ -513,13 +515,13 @@ const [paymentDate, setPaymentDate] = useState(todayISO())
             className={`rounded-xl border px-4 py-3.5 transition-colors
               ${isFullyPaid
                 ? 'border-[#bbf7d0] bg-[#f0fdf4]'
-                : netReceived > 0
+                : amountSettled > 0
                 ? 'border-[#fecaca] bg-[#fef2f2]'
                 : 'border-[#e5e7eb] bg-[#f9fafb]'}`}
           >
             <p
               className={`text-[12px] font-medium ${
-                isFullyPaid ? 'text-[#15803d]' : netReceived > 0 ? 'text-[#ef4444]' : 'text-[#6b7280]'
+                isFullyPaid ? 'text-[#15803d]' : amountSettled > 0 ? 'text-[#ef4444]' : 'text-[#6b7280]'
               }`}
             >
               Remaining Balance After Payment
@@ -527,18 +529,18 @@ const [paymentDate, setPaymentDate] = useState(todayISO())
             <div className="mt-1 flex items-baseline gap-2">
               <p
                 className={`text-[24px] font-bold leading-none ${
-                  isFullyPaid ? 'text-[#15803d]' : netReceived > 0 ? 'text-[#ef4444]' : 'text-[#111827]'
+                  isFullyPaid ? 'text-[#15803d]' : amountSettled > 0 ? 'text-[#ef4444]' : 'text-[#111827]'
                 }`}
               >
                 {toINR(remainingBalance)}
               </p>
-              {netReceived > 0 && (
+              {amountSettled > 0 && (
                 <span
                   className={`text-[11px] font-medium ${
                     isFullyPaid ? 'text-[#15803d]' : 'text-[#ef4444]'
                   }`}
                 >
-                  • {isFullyPaid ? 'Fully Paid' : 'Partial Paid'}
+                  • {isFullyPaid ? 'Fully Settled' : 'Partial Settled'}
                 </span>
               )}
             </div>

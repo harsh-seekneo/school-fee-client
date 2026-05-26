@@ -27,6 +27,10 @@ export interface ReceiptData {
   // Payment Summary
   totalFee: number
   amountPaid: number
+  lastYearBalance?: number
+  discountApplied?: number
+  amountSettled?: number
+  remainingBeforePayment?: number
   remainingBalance: number
 
   // Footer
@@ -35,7 +39,9 @@ export interface ReceiptData {
 
 
 function toINR(value: number): string {
-  return '₹' + value.toLocaleString('en-IN')
+  const amount = Number(value || 0)
+  const sign = amount < 0 ? '-' : ''
+  return `${sign}₹${Math.abs(amount).toLocaleString('en-IN')}`
 }
 
 
@@ -51,6 +57,56 @@ function formatDate(value: string | Date): string {
 // ── Single Receipt Copy HTML ──────────────────────────────────────────────────
 
 function singleCopy(data: ReceiptData, isStaffCopy: boolean): string {
+  const discountApplied = Math.max(0, data.discountApplied ?? 0)
+  const amountSettled = data.amountSettled ?? data.amountPaid + discountApplied
+  const remainingBeforePayment = data.remainingBeforePayment ?? data.totalFee
+  const discountDisplay = discountApplied > 0 ? `-${toINR(discountApplied)}` : toINR(0)
+  const lastYearBalance = Math.max(0, data.lastYearBalance ?? 0)
+  const hasDiscount = discountApplied > 0
+  const summaryRows = [
+    `
+      <div class="summary-row">
+        <span class="summary-label">Total Fee</span>
+        <span class="summary-value">${toINR(data.totalFee)}</span>
+      </div>`,
+    ...(lastYearBalance > 0
+      ? [`
+      <div class="summary-row">
+        <span class="summary-label">Last Year Balance</span>
+        <span class="summary-value">${toINR(lastYearBalance)}</span>
+      </div>`]
+      : []),
+    `
+      <div class="summary-row">
+        <span class="summary-label">Balance Before Payment</span>
+        <span class="summary-value">${toINR(remainingBeforePayment)}</span>
+      </div>`,
+    ...(hasDiscount
+      ? [`
+      <div class="summary-row">
+        <span class="summary-label">Discount Applied</span>
+        <span class="summary-value red">${discountDisplay}</span>
+      </div>`]
+      : []),
+    `
+      <div class="summary-row">
+        <span class="summary-label">${hasDiscount ? 'Amount Received' : 'Amount Paid'}</span>
+        <span class="summary-value green">${toINR(data.amountPaid)}</span>
+      </div>`,
+    ...(hasDiscount
+      ? [`
+      <div class="summary-row">
+        <span class="summary-label">Total Fee Settled</span>
+        <span class="summary-value blue">${toINR(amountSettled)}</span>
+      </div>`]
+      : []),
+    `
+      <div class="summary-row">
+        <span class="summary-label">Remaining Balance After Payment</span>
+        <span class="summary-value green">${toINR(data.remainingBalance)}</span>
+      </div>`,
+  ].join('')
+
   const breakdownRows = data.feeBreakdown
     .map(
       (item) => `
@@ -137,18 +193,7 @@ function singleCopy(data: ReceiptData, isStaffCopy: boolean): string {
     <!-- Payment Summary -->
     <div class="summary-box">
       <p class="section-heading">Payment Summary</p>
-      <div class="summary-row">
-        <span class="summary-label">Total Fee</span>
-        <span class="summary-value">${toINR(data.totalFee)}</span>
-      </div>
-      <div class="summary-row">
-        <span class="summary-label">Amount Paid</span>
-        <span class="summary-value green">${toINR(data.amountPaid)}</span>
-      </div>
-      <div class="summary-row">
-        <span class="summary-label">Remaining Balance</span>
-        <span class="summary-value green">${toINR(data.remainingBalance)}</span>
-      </div>
+      ${summaryRows}
     </div>
 
     <!-- Footer Info -->
@@ -406,6 +451,14 @@ body {
 
     .summary-value.green {
       color: #16a34a;
+    }
+
+    .summary-value.red {
+      color: #dc2626;
+    }
+
+    .summary-value.blue {
+      color: #2563eb;
     }
 
     /* ── Footer Row ── */

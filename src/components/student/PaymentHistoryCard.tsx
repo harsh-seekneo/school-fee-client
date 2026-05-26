@@ -57,7 +57,15 @@ export default function PaymentHistoryCard({
     const handlePrint = async (id:string) => {
   
         const transaction=await fetchTransactionData(id);
-        const remainingBalance = transaction?.remainingAmount
+        const receiptSummary = transaction.receiptSummary
+        const remainingBalance =
+          receiptSummary?.remainingAfterPayment ?? transaction?.remainingAmount ?? 0
+        const discountApplied = receiptSummary?.discountApplied ?? transaction.discountAmount ?? 0
+        const amountSettled =
+          receiptSummary?.amountSettled ?? transaction.amountAllocated + discountApplied
+        const balanceBeforePayment =
+          receiptSummary?.remainingBeforePayment ?? amountSettled + remainingBalance
+        const totalFee = receiptSummary?.totalFee ?? balanceBeforePayment
   
       const data: ReceiptData = {
         // School Info — abhi hardcode, baad mein Settings se
@@ -91,11 +99,12 @@ export default function PaymentHistoryCard({
     
             return { label, amount: allocation.allocatedAmount }
           }) ?? []),
-          ...(transaction.discountAmount && transaction.discountAmount > 0
-            ? [{ label: 'Discount / Concession', amount: -transaction.discountAmount }]
-            : []),
         ],
-        totalFee: transaction?.amountAllocated + (transaction.discountAmount ?? 0) + remainingBalance,
+        totalFee,
+        lastYearBalance: receiptSummary?.lastYearBalance ?? 0,
+        remainingBeforePayment: balanceBeforePayment,
+        discountApplied,
+        amountSettled,
         amountPaid: transaction.amountReceived,
         remainingBalance: remainingBalance,
     

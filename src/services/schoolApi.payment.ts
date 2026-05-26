@@ -69,6 +69,17 @@ export interface PaymentTransactionRecord {
   reversalReason?: string
   reversedAt?: string | null
   createdAt: string
+  receiptSummary?: {
+    totalFee: number
+    lastYearBalance: number
+    totalDiscount: number
+    netFee: number
+    remainingBeforePayment: number
+    amountReceived: number
+    discountApplied: number
+    amountSettled: number
+    remainingAfterPayment: number
+  }
   allocations?: {
     _id: string
     assignmentComponentId:

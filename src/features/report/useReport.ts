@@ -155,6 +155,17 @@ export interface TransactionData {
   amountReceived: number
   remainingAmount: number
   discountAmount?: number
+  receiptSummary?: {
+    totalFee: number
+    lastYearBalance: number
+    totalDiscount: number
+    netFee: number
+    remainingBeforePayment: number
+    amountReceived: number
+    discountApplied: number
+    amountSettled: number
+    remainingAfterPayment: number
+  }
 
   transactionId?: string
   referenceNumber?: string
