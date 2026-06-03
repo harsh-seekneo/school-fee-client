@@ -126,8 +126,8 @@ function singleCopy(data: ReceiptData, isStaffCopy: boolean): string {
     <div class="header">
       ${
         data.schoolLogoUrl
-          ? `<img src="${"./akahsara-logo.png"}" class="logo" alt="School Logo" />`
-          : ''
+          ? `<img src="${"/akahsara-logo.png"}" class="logo" alt="School Logo" />`
+          : `<img src="${"/akahsara-logo.png"}" class="logo" alt="School Logo" />`
       }
       <div class="school-info">
         <h1 class="school-name">${data.schoolName}</h1>

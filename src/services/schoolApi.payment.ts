@@ -82,8 +82,10 @@ export interface PaymentTransactionRecord {
   }
   allocations?: {
     _id: string
+    allocationHead?: 'COMPONENT' | 'LAST_YEAR_BALANCE'
     assignmentComponentId:
       | string
+      | null
       | { _id: string; componentName?: string; feeComponentId?: { name?: string } | string }
     allocatedAmount: number
   }[]

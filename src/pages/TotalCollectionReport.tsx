@@ -124,16 +124,25 @@ export default function TotalCollectionReport() {
       // Student
       receiptNumber: transaction.receiptNumber,
       paymentMode: transaction.paymentMode,
-      classSection: `${transaction.studentId?.className}  ${transaction.studentId?.section}`|| 'N/A',
+      classSection:
+        transaction.studentId?.className || transaction.studentId?.section
+          ? `${transaction.studentId?.className ?? ''} ${transaction.studentId?.section ?? ''}`.trim()
+          : 'N/A',
       studentName: transaction.studentId?.fullName,
       fatherName: transaction.studentId?.parentName || 'N/A',
       paymentDate: transaction?.paymentDate,
   
       feeBreakdown: [
         ...(transaction.allocations?.filter((allocation) => allocation.allocatedAmount > 0).map((allocation) => {
+          if (allocation.allocationHead === 'LAST_YEAR_BALANCE') {
+            return { label: 'Last Year Balance', amount: allocation.allocatedAmount }
+          }
+
           const component = allocation.assignmentComponentId
           const label =
-            typeof component === 'string'
+            !component
+              ? 'Fee Component'
+              : typeof component === 'string'
               ? 'Fee Component'
               : component.componentName ||
                 (typeof component.feeComponentId === 'object'

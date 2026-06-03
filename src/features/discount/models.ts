@@ -283,7 +283,8 @@ export interface IPaymentAllocation {
   _id: string;
   paymentTransactionId: IPaymentTransaction | string;
   assignmentId: IStudentFeeAssignment | string;
-  assignmentComponentId: IStudentFeeAssignmentComponent | string;
+  assignmentComponentId?: IStudentFeeAssignmentComponent | string | null;
+  allocationHead?: "COMPONENT" | "LAST_YEAR_BALANCE";
   allocatedAmount: number;
   allocationType: AllocationType;
   allocatedOn: string;

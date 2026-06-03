@@ -87,9 +87,15 @@ export default function PaymentHistoryCard({
     
         feeBreakdown: [
           ...(transaction.allocations?.filter((allocation) => allocation.allocatedAmount > 0).map((allocation) => {
+            if (allocation.allocationHead === 'LAST_YEAR_BALANCE') {
+              return { label: 'Last Year Balance', amount: allocation.allocatedAmount }
+            }
+
             const component = allocation.assignmentComponentId
             const label =
-              typeof component === 'string'
+              !component
+                ? 'Fee Component'
+                : typeof component === 'string'
                 ? 'Fee Component'
                 : component.componentName ||
                   (typeof component.feeComponentId === 'object'

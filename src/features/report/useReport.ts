@@ -179,9 +179,11 @@ export interface TransactionData {
 
   allocations?: {
     allocatedAmount: number
+    allocationHead?: 'COMPONENT' | 'LAST_YEAR_BALANCE'
 
     assignmentComponentId:
       | string
+      | null
       | {
           componentName?: string
 
