@@ -2,6 +2,7 @@
 // PaymentEntryModal.tsx
 // ─────────────────────────────────────────────────────────────────────────────
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { X, CreditCard, CheckCircle2 } from 'lucide-react'
 import {
   PAYMENT_MODES,
@@ -10,6 +11,9 @@ import {
   type CreatePaymentPayload,
   type PaymentTransactionRecord,
 } from '../../services/schoolApi.payment'
+import { fetchStudentDetails } from '../../features/students/student.details.api'
+import type { StudentPaymentHistoryItem } from '../../features/students/student.details.types'
+import { formateDate } from '../../utils/formateDate'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -99,6 +103,7 @@ export default function PaymentEntryModal({
   onSuccess,
   onClose,
 }: Props) {
+  const navigate = useNavigate()
   const [amountStr, setAmountStr] = useState(String(pendingAmount))
   const [paymentMode, setPaymentMode] = useState<PaymentMode>(PAYMENT_MODES.CASH)
   const [modeFieldValue, setModeFieldValue] = useState('')   // chequeNumber / transactionId / UTR
@@ -108,6 +113,7 @@ export default function PaymentEntryModal({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [fieldError, setFieldError] = useState<string | null>(null)
 const [paymentDate, setPaymentDate] = useState(todayISO())
+  const [previousPayments, setPreviousPayments] = useState<StudentPaymentHistoryItem[]>([])
   const firstInputRef = useRef<HTMLInputElement>(null)
   const [displayDate, setDisplayDate] = useState(() => {
     const today = new Date()
@@ -120,6 +126,26 @@ const [paymentDate, setPaymentDate] = useState(todayISO())
   useEffect(() => {
     firstInputRef.current?.focus()
   }, [])
+
+  useEffect(() => {
+    let isMounted = true
+
+    fetchStudentDetails(studentMongoId)
+      .then((details) => {
+        if (isMounted) {
+          setPreviousPayments(details.paymentHistory)
+        }
+      })
+      .catch(() => {
+        if (isMounted) {
+          setPreviousPayments([])
+        }
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [studentMongoId])
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -226,7 +252,7 @@ const [paymentDate, setPaymentDate] = useState(todayISO())
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <div className="relative w-full max-w-[480px] rounded-2xl bg-white shadow-[0_20px_60px_rgba(0,0,0,0.15)] max-h-[90vh] overflow-y-auto">
+      <div className="relative w-full max-w-[560px] rounded-2xl bg-white shadow-[0_20px_60px_rgba(0,0,0,0.15)] max-h-[90vh] overflow-y-auto">
 
         {/* Header */}
         <div className="flex items-start justify-between px-6 pt-6 pb-5">
@@ -279,6 +305,11 @@ const [paymentDate, setPaymentDate] = useState(todayISO())
             </div>
           </div>
         </div>
+
+        <CompactPreviousPayments
+          items={previousPayments}
+          onViewAll={() => navigate(`/students/${studentMongoId}`)}
+        />
 
         {/* Form */}
         <div className="px-6 pb-6 space-y-4">
@@ -586,6 +617,72 @@ const [paymentDate, setPaymentDate] = useState(todayISO())
             </button>
           </div>
         </div>
+      </div>
+    </div>
+  )
+}
+
+function CompactPreviousPayments({
+  items,
+  onViewAll,
+}: {
+  items: StudentPaymentHistoryItem[]
+  onViewAll: () => void
+}) {
+  if (items.length === 0) {
+    return null
+  }
+
+  const visibleItems = items.slice(0, 5)
+  const hasMore = items.length > 5
+
+  return (
+    <div className="mx-6 mb-5 rounded-xl border border-[#e5e7eb] bg-white">
+      <div className="flex items-center justify-between border-b border-[#eef0f4] px-4 py-3">
+        <div>
+          <p className="text-[13px] font-semibold text-[#111827]">Previous Payments</p>
+          <p className="mt-0.5 text-[11px] text-[#9ca3af]">Latest {visibleItems.length} transactions</p>
+        </div>
+        {hasMore && (
+          <button
+            type="button"
+            onClick={onViewAll}
+            className="h-8 rounded-md border border-[#dbe4ff] px-3 text-[11px] font-medium text-[#2563eb] hover:bg-[#eff6ff] transition-colors"
+          >
+            View all
+          </button>
+        )}
+      </div>
+
+      <div className="divide-y divide-[#f3f4f6]">
+        {visibleItems.map((item) => {
+          const isReversed = item.paymentStatus === 'REVERSED'
+
+          return (
+            <div key={item.id || item.receiptNumber} className="grid grid-cols-[1fr_auto] gap-3 px-4 py-3">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-[12px] font-semibold text-[#111827]">{toINR(item.amount)}</p>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      isReversed
+                        ? 'bg-[#fef2f2] text-[#dc2626]'
+                        : 'bg-[#f0fdf4] text-[#15803d]'
+                    }`}
+                  >
+                    {isReversed ? 'Reversed' : 'Active'}
+                  </span>
+                </div>
+                <p className="mt-1 truncate text-[11px] text-[#6b7280]">
+                  {formateDate(item.date)} - {item.mode || 'Mode N/A'}
+                </p>
+              </div>
+              <p className="max-w-[150px] truncate text-right text-[11px] font-medium text-[#2563eb]">
+                {item.receiptNumber || '-'}
+              </p>
+            </div>
+          )
+        })}
       </div>
     </div>
   )

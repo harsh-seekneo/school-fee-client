@@ -1,16 +1,37 @@
 export function escapeCsv(value: string | number | null | undefined): string {
-  const text = String(value ?? '')
+  const text = sanitizeCsvValue(value)
   return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
+export function sanitizeCsvValue(value: string | number | null | undefined): string {
+  return String(value ?? '')
+    .replace(/\u00e2\u201a\u00b9/g, '')
+    .replace(/\u20b9/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 export function downloadTextFile(filename: string, content: string, mimeType: string): void {
-  const blob = new Blob([content], { type: mimeType })
+  const blob = new Blob([`\uFEFF${content}`], { type: mimeType })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
   link.download = filename
   link.click()
   URL.revokeObjectURL(url)
+}
+
+export function exportRowsToCsv(
+  filename: string,
+  headers: Array<string | number>,
+  rows: Array<Array<string | number | null | undefined>>,
+): void {
+  const lines = [
+    headers.map(escapeCsv).join(','),
+    ...rows.map((row) => row.map(escapeCsv).join(',')),
+  ]
+
+  downloadTextFile(filename, lines.join('\r\n'), 'text/csv;charset=utf-8;')
 }
 
 export function exportTablesToCsv(container: HTMLElement, filename: string): void {
@@ -25,13 +46,13 @@ export function exportTablesToCsv(container: HTMLElement, filename: string): voi
     if (tableIndex > 0) lines.push('')
     Array.from(table.querySelectorAll('tr')).forEach((row) => {
       const cells = Array.from(row.querySelectorAll('th,td')).map((cell) =>
-        escapeCsv(cell.textContent?.replace(/\s+/g, ' ').trim() ?? ''),
+        escapeCsv(cell.textContent ?? ''),
       )
       lines.push(cells.join(','))
     })
   })
 
-  downloadTextFile(filename, lines.join('\n'), 'text/csv;charset=utf-8;')
+  downloadTextFile(filename, lines.join('\r\n'), 'text/csv;charset=utf-8;')
 }
 
 export function exportElementToPdf(container: HTMLElement, title: string): void {

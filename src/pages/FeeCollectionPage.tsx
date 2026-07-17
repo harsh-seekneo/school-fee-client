@@ -22,7 +22,7 @@ import {
 } from '../services/schoolApi.payment'
 import PaymentEntryModal from '../components/feecollection/PaymentEntryModal'
 import PaymentSuccessModal from '../components/feecollection/PaymentSuccessModal'
-import { exportElementToPdf } from '../utils/exportUtils'
+import { exportElementToPdf, exportRowsToCsv } from '../utils/exportUtils'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -39,11 +39,6 @@ const FEE_STATUS_LABELS: Record<FeeStatusFilter, string> = {
 
 function todayISO(): string {
   return new Date().toISOString().split('T')[0] ?? ''
-}
-
-function escapeCsv(value: string | number): string {
-  const text = String(value ?? '')
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
 // studentId populated object se string id nikalo
@@ -209,32 +204,23 @@ useEffect(() => {
       'Due Date',
     ]
 
-    const csv = [
-      headers.map(escapeCsv).join(','),
-      ...rows.map((row) =>
-        [
-          row.studentId,
-          row.studentName,
-          row.classSection,
-          row.parentContact,
-          row.status,
-          row.grossAmount,
-          row.discountAmount,
-          row.netAmount,
-          row.amountPaid,
-          row.amountDue,
-          row.dueDate,
-        ].map(escapeCsv).join(','),
-      ),
-    ].join('\n')
-
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `fee-collection-${todayISO()}.csv`
-    link.click()
-    URL.revokeObjectURL(url)
+    exportRowsToCsv(
+      `fee-collection-${todayISO()}.csv`,
+      headers,
+      rows.map((row) => [
+        row.studentId,
+        row.studentName,
+        row.classSection,
+        row.parentContact,
+        row.status,
+        row.grossAmount,
+        row.discountAmount,
+        row.netAmount,
+        row.amountPaid,
+        row.amountDue,
+        row.dueDate,
+      ]),
+    )
   }
 
   const handleExportPdf = () => {

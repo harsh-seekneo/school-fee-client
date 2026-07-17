@@ -9,6 +9,7 @@ import type { StudentListItem } from '../features/students/student.types'
 import { permissions } from '../features/auth/permissions'
 import { useCan } from '../features/auth/useCan'
 import { requestDeletionRemark } from '../utils/deletionRemark'
+import { exportRowsToCsv } from '../utils/exportUtils'
  
 function StudentsErrorState({ onRetry }: { onRetry: () => void }) {
   return (
@@ -117,35 +118,20 @@ export default function StudentsListPage() {
       'Amount Paid',
       'Amount Due',
     ]
-    const escapeCsv = (value: string | number | undefined) => {
-      const text = String(value ?? '')
-      return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
-    }
-    const csv = [
-      headers.map(escapeCsv).join(','),
-      ...students.map((student) =>
-        [
-          student.studentId,
-          student.fullName,
-          student.className,
-          student.parentName,
-          student.parentContact,
-          student.feeStatus,
-          student.amountPaid,
-          student.amountDue,
-        ]
-          .map(escapeCsv)
-          .join(','),
-      ),
-    ].join('\n')
- 
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'students.csv'
-    link.click()
-    URL.revokeObjectURL(url)
+    exportRowsToCsv(
+      'students.csv',
+      headers,
+      students.map((student) => [
+        student.studentId,
+        student.fullName,
+        student.className,
+        student.parentName,
+        student.parentContact,
+        student.feeStatus,
+        student.amountPaid,
+        student.amountDue,
+      ]),
+    )
   }
  
   const handleDeleteStudent = async (student: StudentListItem): Promise<void> => {
