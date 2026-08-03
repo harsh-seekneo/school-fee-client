@@ -22,7 +22,7 @@ import {
 } from '../services/schoolApi.payment'
 import PaymentEntryModal from '../components/feecollection/PaymentEntryModal'
 import PaymentSuccessModal from '../components/feecollection/PaymentSuccessModal'
-import { exportElementToPdf, exportRowsToCsv } from '../utils/exportUtils'
+import { exportRowsToCsv } from '../utils/exportUtils'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -173,65 +173,46 @@ useEffect(() => {
   }
 
   const handleExport = () => {
-    const rows = filteredAssignments.map((assignment) => ({
-      studentId: resolveStudentDisplayId(assignment.studentId),
-      studentName: resolveStudentName(assignment.studentId),
-      classSection: resolveClassName(assignment),
-      parentContact:
-        typeof assignment.studentId === 'string'
-          ? ''
-          : assignment.studentId.parentContact ?? '',
-      status: assignment.status,
-      grossAmount: assignment.grossAmount,
-      discountAmount: assignment.discountAmount ?? 0,
-      netAmount: assignment.netAmount,
-      amountPaid: assignment.amountPaid,
-      amountDue: assignment.amountDue,
-      dueDate: assignment.dueDate ?? '',
-    }))
-
-    const headers = [
-      'Student ID',
-      'Student Name',
-      'Class',
-      'Parent Contact',
-      'Status',
-      'Gross Amount',
-      'Discount Amount',
-      'Net Amount',
-      'Amount Paid',
-      'Amount Due',
-      'Due Date',
+    const columns: Array<{
+      heading: string
+      value: (
+        assignment: FeeAssignmentRecord,
+        index: number,
+      ) => string | number | null | undefined
+    }> = [
+      { heading: 'S.No.', value: (_assignment, index) => index + 1 },
+      { heading: 'Student ID', value: (assignment) => resolveStudentDisplayId(assignment.studentId) },
+      { heading: 'Student Name', value: (assignment) => resolveStudentName(assignment.studentId) },
+      { heading: 'Class', value: (assignment) => resolveClassName(assignment) },
+      {
+        heading: 'Parent Name',
+        value: (assignment) =>
+          typeof assignment.studentId === 'string'
+            ? ''
+            : assignment.studentId.parentName ?? '',
+      },
+      {
+        heading: 'Parent Contact',
+        value: (assignment) =>
+          typeof assignment.studentId === 'string'
+            ? ''
+            : assignment.studentId.parentContact ?? '',
+      },
+      { heading: 'Status', value: (assignment) => assignment.status },
+      { heading: 'Gross Amount', value: (assignment) => assignment.grossAmount },
+      { heading: 'Discount Amount', value: (assignment) => assignment.discountAmount ?? 0 },
+      { heading: 'Net Amount', value: (assignment) => assignment.netAmount },
+      { heading: 'Amount Paid', value: (assignment) => assignment.amountPaid },
+      { heading: 'Amount Due', value: (assignment) => assignment.amountDue },
     ]
 
     exportRowsToCsv(
       `fee-collection-${todayISO()}.csv`,
-      headers,
-      rows.map((row) => [
-        row.studentId,
-        row.studentName,
-        row.classSection,
-        row.parentContact,
-        row.status,
-        row.grossAmount,
-        row.discountAmount,
-        row.netAmount,
-        row.amountPaid,
-        row.amountDue,
-        row.dueDate,
-      ]),
+      columns.map((column) => column.heading),
+      filteredAssignments.map((assignment, index) =>
+        columns.map((column) => column.value(assignment, index)),
+      ),
     )
-  }
-
-  const handleExportPdf = () => {
-    const container = document.getElementById('fee-collection-export-area')
-    if (!container) return
-
-    try {
-      exportElementToPdf(container, 'Fee Collection')
-    } catch (err) {
-      window.alert(err instanceof Error ? err.message : 'Unable to export PDF.')
-    }
   }
 
   const handleCollect = (assignment: FeeAssignmentRecord) => {
@@ -329,14 +310,6 @@ useEffect(() => {
                 className="inline-flex h-9 items-center gap-2 rounded-md border border-[#e5e7eb] bg-white px-3 text-[11px] font-medium text-[#6b7280] hover:bg-[#f9fafb] transition-colors"
               >
                 Export CSV
-                <Download className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={handleExportPdf}
-                className="inline-flex h-9 items-center gap-2 rounded-md border border-[#e5e7eb] bg-white px-3 text-[11px] font-medium text-[#6b7280] hover:bg-[#f9fafb] transition-colors"
-              >
-                Export PDF
                 <Download className="h-3.5 w-3.5" />
               </button>
             </div>
