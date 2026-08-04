@@ -123,6 +123,8 @@ export interface FeeAssignmentFilters {
   classId?: string
   status?: string  | string[]      // 'PENDING' | 'PARTIAL' | 'OVERDUE' | 'all'
   transport?: string
+  page?: number
+  limit?: number
 }
 
 interface CreatePaymentApiData {
@@ -134,6 +136,9 @@ export interface PendingFeeAssignmentsResult {
   items: FeeAssignmentRecord[]
   availableClasses: AvailableClass[]
   total: number
+  page: number
+  limit: number
+  totalPages: number
 }
 
 // ── API calls ─────────────────────────────────────────────────────────────────
@@ -211,7 +216,7 @@ lastYearBalance?: number
 export async function getPendingFeeAssignments(
   filters: FeeAssignmentFilters = {},
 ): Promise<PendingFeeAssignmentsResult> {
-  const { search, classId, status, transport } = filters
+  const { search, classId, status, transport, page = 1, limit = 100 } = filters
 
   const statusParam =
     !status || status === 'all'
@@ -227,8 +232,9 @@ export async function getPendingFeeAssignments(
         ...(search && { search }),
         ...(classId && { classId }),
         ...(transport && { transport }),
-        status: statusParam,
-        limit: 100,
+        status: statusParam.join(','),
+        page,
+        limit,
       },
       // optional if needed in your axios setup
       // paramsSerializer: (params) => qs.stringify(params, { arrayFormat: 'repeat' }),
@@ -239,5 +245,8 @@ export async function getPendingFeeAssignments(
     items: Array.isArray(data.data) ? data.data : [],
     availableClasses: data.meta?.availableClasses ?? [],
     total: data.meta?.total ?? 0,
+    page: data.meta?.page ?? page,
+    limit: data.meta?.limit ?? limit,
+    totalPages: data.meta?.totalPages ?? 1,
   }
 }

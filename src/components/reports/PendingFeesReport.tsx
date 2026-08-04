@@ -54,7 +54,7 @@ function MetricCard({ label, value, icon, iconBg }: MetricCardProps) {
 function SkeletonRow() {
   return (
     <tr className="border-b border-gray-100">
-      {Array.from({ length: 8 }).map((_, i) => (
+      {Array.from({ length: 10 }).map((_, i) => (
         <td key={i} className="px-4 py-3">
           <div className="h-4 bg-gray-100 rounded animate-pulse" />
         </td>
@@ -170,7 +170,7 @@ export default function PendingFeesReport({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-gray-200 bg-gray-50">
-                {['Student Name', 'Class', 'Total Fee', 'Paid Amount', 'Pending Amount', 'Due Date', 'Status', 'Action'].map((col) => (
+                {['Student Name', 'Parent Name', 'Parent Contact', 'Class', 'Total Fee', 'Paid Amount', 'Pending Amount', 'Due Date', 'Status', 'Action'].map((col) => (
                   <th key={col} className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">
                     {col}
                   </th>
@@ -182,7 +182,7 @@ export default function PendingFeesReport({
 
               {!loading && items.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-4 py-16 text-center">
+                  <td colSpan={10} className="px-4 py-16 text-center">
                     <div className="flex flex-col items-center gap-2 text-gray-400">
                       <Users className="w-10 h-10" />
                       <p className="text-base font-medium text-gray-500">No pending fees found</p>
@@ -202,6 +202,8 @@ export default function PendingFeesReport({
                     }`}
                   >
                     <td className="px-4 py-3 font-medium text-gray-900 whitespace-nowrap">{item.studentName}</td>
+                    <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{item.parentName || '—'}</td>
+                    <td className="px-4 py-3 text-gray-600 tabular-nums whitespace-nowrap">{item.parentContact || '—'}</td>
                     <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{item.className}-{item.section}</td>
                     <td className="px-4 py-3 text-gray-700 tabular-nums whitespace-nowrap">{formatINR(item.netAmount)}</td>
                     <td className="px-4 py-3 text-gray-700 tabular-nums whitespace-nowrap">{formatINR(item.amountPaid)}</td>

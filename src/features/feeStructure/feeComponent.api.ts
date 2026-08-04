@@ -16,6 +16,14 @@ type ApiListResponse<T> = {
   data: T
 }
 
+type PaginationMetaResponse = {
+  page?: number
+  limit?: number
+  total?: number
+  totalItems?: number
+  totalPages?: number
+}
+
 type FeeComponentStudentsQuery = {
   search?: string
   classId?: string
@@ -48,6 +56,20 @@ export function buildFeeComponentStudentsQueryParams(query: FeeComponentStudents
   return params;
 }
 
+function normalizePaginationMeta(meta?: PaginationMetaResponse) {
+  const page = Number(meta?.page) || 1
+  const limit = Number(meta?.limit) || 10
+  const totalItems = Number(meta?.totalItems ?? meta?.total ?? 0)
+  const totalPages = Number(meta?.totalPages) || Math.max(1, Math.ceil(totalItems / limit))
+
+  return {
+    page,
+    limit,
+    totalItems,
+    totalPages,
+  }
+}
+
 export async function getFeeComponentStudents(
   componentId: string,
   query: FeeComponentStudentsQuery
@@ -73,7 +95,7 @@ export async function getFeeComponents(
 
   return {
     items: response.data.data,
-    meta: response.data.meta,
+    meta: normalizePaginationMeta(response.data.meta),
   }
 }
 

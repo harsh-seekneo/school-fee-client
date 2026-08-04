@@ -20,6 +20,7 @@ export default function FeeStructuresPage() {
     isDeleting,
     deletingId,
     setPage,
+    setLimit,
     setSort,
     deleteFeeStructure,
   } = useFeeStructures()
@@ -80,6 +81,7 @@ export default function FeeStructuresPage() {
         totalItems={meta.totalItems}
         totalPages={meta.totalPages}
         onPageChange={setPage}
+        onLimitChange={setLimit}
         onSort={setSort}
         // onView={(id) => navigate(`/fee-structures/${id}`)}
         onEdit={(id) => navigate(`/fee-structures/${id}/edit`)}

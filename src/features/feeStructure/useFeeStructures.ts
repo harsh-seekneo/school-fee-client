@@ -25,7 +25,7 @@ export function useFeeStructures() {
     page: 1,
     limit: 10,
     totalItems: 0,
-    totalPages: 0,
+    totalPages: 1,
   })
   const [loading, setLoading] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -35,7 +35,14 @@ export function useFeeStructures() {
   setLoading(true)
   const res = await getFeeStructures(query)
   setItems(res?.items ?? [])
-  setMeta(res?.meta ?? {})
+  setMeta(
+    res?.meta ?? {
+      page: 1,
+      limit: 10,
+      totalItems: 0,
+      totalPages: 1,
+    },
+  )
   setLoading(false)
 }, [query])
 
@@ -44,7 +51,14 @@ export function useFeeStructures() {
     setLoading(true)
     const res = await getFeeStructures(query)
     setItems(res?.items ?? [])
-    setMeta(res?.meta ?? {})
+    setMeta(
+      res?.meta ?? {
+        page: 1,
+        limit: 10,
+        totalItems: 0,
+        totalPages: 1,
+      },
+    )
     setLoading(false)
   }
 

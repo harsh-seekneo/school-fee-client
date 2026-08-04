@@ -12,6 +12,14 @@ type ApiResponse<T> = {
   data: T
 }
 
+type PaginationMetaResponse = {
+  page?: number
+  limit?: number
+  total?: number
+  totalItems?: number
+  totalPages?: number
+}
+
 
 export type FeeStructureOption = {
   label: string
@@ -37,6 +45,20 @@ function buildFeeStructureListParams(query: FeeStructureListQuery) {
   }
 }
 
+function normalizePaginationMeta(meta?: PaginationMetaResponse) {
+  const page = Number(meta?.page) || 1
+  const limit = Number(meta?.limit) || 10
+  const totalItems = Number(meta?.totalItems ?? meta?.total ?? 0)
+  const totalPages = Number(meta?.totalPages) || Math.max(1, Math.ceil(totalItems / limit))
+
+  return {
+    page,
+    limit,
+    totalItems,
+    totalPages,
+  }
+}
+
 export async function getFeeStructures(
   query: FeeStructureListQuery
 ): Promise<FeeStructureListResponse> {
@@ -52,7 +74,7 @@ export async function getFeeStructures(
 
   return {
     items: response.data.data,
-    meta: response.data.meta,
+    meta: normalizePaginationMeta(response.data.meta),
   }
 }
 

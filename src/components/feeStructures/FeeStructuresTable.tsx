@@ -10,6 +10,7 @@ type Props = {
   totalItems: number;
   totalPages: number;
   onPageChange: (page: number) => void;
+  onLimitChange: (limit: number) => void;
   onSort: (sortBy: FeeStructureListQuery["sortBy"]) => void;
   // onView: (id: string) => void;
   onEdit: (id: string) => void;
@@ -31,12 +32,15 @@ function formatCurrency(amount: number) {
   }).format(amount);
 }
 
+const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
+
 export function FeeStructuresTable({
   items,
   query,
   totalItems,
   totalPages,
   onPageChange,
+  onLimitChange,
   onSort,
   // onView,
   onEdit,
@@ -49,8 +53,22 @@ export function FeeStructuresTable({
   canUpdate = false,
   canDelete = false,
 }: Props) {
-  const canPrevious = query.page > 1;
-  const canNext = query.page < totalPages;
+  const safeTotalPages = Math.max(totalPages || 1, 1);
+  const currentPage = Math.min(Math.max(query.page, 1), safeTotalPages);
+  const windowSize = 5;
+
+  let startPage = Math.max(1, currentPage - Math.floor(windowSize / 2));
+  let endPage = startPage + windowSize - 1;
+
+  if (endPage > safeTotalPages) {
+    endPage = safeTotalPages;
+    startPage = Math.max(1, endPage - windowSize + 1);
+  }
+
+  const pageNumbers = Array.from(
+    { length: endPage - startPage + 1 },
+    (_, index) => startPage + index,
+  );
 
   return (
     <section className="relative overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm">
@@ -226,32 +244,104 @@ export function FeeStructuresTable({
       </div>
 
       <div className="flex flex-col gap-3 border-t border-black/10 p-4 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between ">
-        <p>
-          Showing <span className="font-medium">{items.length}</span> of{" "}
-          <span className="font-medium">{totalItems}</span> results
-        </p>
+        <div className="flex items-center gap-3">
+          <p>
+            Showing{" "}
+            <span className="font-medium">
+              {(currentPage - 1) * query.limit + (items.length ? 1 : 0)}
+            </span>{" "}
+            to{" "}
+            <span className="font-medium">
+              {(currentPage - 1) * query.limit + items.length}
+            </span>{" "}
+            of <span className="font-medium">{totalItems}</span> results
+          </p>
 
-        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            <label className="text-[12px] text-slate-600" htmlFor="fee-structures-page-size">
+              Rows:
+            </label>
+            <select
+              id="fee-structures-page-size"
+              value={query.limit}
+              onChange={(event) => onLimitChange(Number(event.target.value))}
+              disabled={isDeleting}
+              className="h-8 rounded-lg border border-black/10 bg-white px-2 text-[12px] text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {PAGE_SIZE_OPTIONS.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
-            disabled={!canPrevious || isDeleting}
-            onClick={() => onPageChange(query.page - 1)}
-            className="h-9 rounded-lg border border-black/10 px-3 text-sm disabled:cursor-not-allowed disabled:opacity-50 "
+            disabled={currentPage <= 1 || isDeleting}
+            onClick={() => onPageChange(1)}
+            className="inline-flex h-9 items-center justify-center rounded-lg border border-black/10 bg-white px-3 text-[12px] font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            title="First page"
+          >
+            «
+          </button>
+
+          <button
+            type="button"
+            disabled={currentPage <= 1 || isDeleting}
+            onClick={() => onPageChange(currentPage - 1)}
+            className="inline-flex h-9 items-center justify-center rounded-lg border border-black/10 bg-white px-4 text-[12px] font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Previous
           </button>
 
-          <span className="inline-flex h-9 min-w-9 items-center justify-center rounded-lg bg-blue-600 px-3 text-sm font-medium text-white">
-            {query.page}
-          </span>
+          {startPage > 1 && (
+            <span className="inline-flex h-9 w-9 items-center justify-center text-[12px] text-slate-400">
+              …
+            </span>
+          )}
+
+          {pageNumbers.map((pageNumber) => (
+            <button
+              key={pageNumber}
+              type="button"
+              disabled={isDeleting}
+              onClick={() => onPageChange(pageNumber)}
+              className={`inline-flex h-9 w-9 items-center justify-center rounded-lg text-[12px] font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                pageNumber === currentPage
+                  ? "bg-blue-600 text-white"
+                  : "border border-black/10 bg-white text-slate-600 hover:bg-slate-50"
+              }`}
+            >
+              {pageNumber}
+            </button>
+          ))}
+
+          {endPage < safeTotalPages && (
+            <span className="inline-flex h-9 w-9 items-center justify-center text-[12px] text-slate-400">
+              …
+            </span>
+          )}
 
           <button
             type="button"
-            disabled={!canNext || isDeleting}
-            onClick={() => onPageChange(query.page + 1)}
-            className="h-9 rounded-lg border border-black/10 px-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={currentPage >= safeTotalPages || isDeleting}
+            onClick={() => onPageChange(currentPage + 1)}
+            className="inline-flex h-9 items-center justify-center rounded-lg border border-black/10 bg-white px-4 text-[12px] font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Next
+          </button>
+
+          <button
+            type="button"
+            disabled={currentPage >= safeTotalPages || isDeleting}
+            onClick={() => onPageChange(safeTotalPages)}
+            className="inline-flex h-9 items-center justify-center rounded-lg border border-black/10 bg-white px-3 text-[12px] font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            title="Last page"
+          >
+            »
           </button>
         </div>
       </div>

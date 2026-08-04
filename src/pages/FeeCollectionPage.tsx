@@ -27,6 +27,12 @@ import { exportRowsToCsv } from '../utils/exportUtils'
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 type FeeStatusFilter = 'all' | 'PENDING' | 'PARTIAL' | 'OVERDUE'
+type ExportFilters = {
+  search: string
+  classId: string
+  status: FeeStatusFilter
+  transport: string
+}
 
 const FEE_STATUS_LABELS: Record<FeeStatusFilter, string> = {
   all: 'All Pending',
@@ -72,6 +78,64 @@ function resolveClassName(assignment: FeeAssignmentRecord): string {
   return sec ? `${cls}-${sec}` : cls
 }
 
+const FEE_COLLECTION_EXPORT_COLUMNS: Array<{
+  heading: string
+  value: (
+    assignment: FeeAssignmentRecord,
+    index: number,
+  ) => string | number | null | undefined
+}> = [
+  { heading: 'S.No.', value: (_assignment, index) => index + 1 },
+  { heading: 'Student ID', value: (assignment) => resolveStudentDisplayId(assignment.studentId) },
+  { heading: 'Student Name', value: (assignment) => resolveStudentName(assignment.studentId) },
+  { heading: 'Class', value: (assignment) => resolveClassName(assignment) },
+  {
+    heading: 'Parent Name',
+    value: (assignment) =>
+      typeof assignment.studentId === 'string'
+        ? ''
+        : assignment.studentId.parentName ?? '',
+  },
+  {
+    heading: 'Parent Contact',
+    value: (assignment) =>
+      typeof assignment.studentId === 'string'
+        ? ''
+        : assignment.studentId.parentContact ?? '',
+  },
+  { heading: 'Status', value: (assignment) => assignment.status },
+  { heading: 'Gross Amount', value: (assignment) => assignment.grossAmount },
+  { heading: 'Discount Amount', value: (assignment) => assignment.discountAmount ?? 0 },
+  { heading: 'Net Amount', value: (assignment) => assignment.netAmount },
+  { heading: 'Amount Paid', value: (assignment) => assignment.amountPaid },
+  { heading: 'Amount Due', value: (assignment) => assignment.amountDue },
+]
+
+async function fetchAllFeeAssignmentsForExport(
+  filters: ExportFilters,
+): Promise<FeeAssignmentRecord[]> {
+  const allItems: FeeAssignmentRecord[] = []
+  let page = 1
+  let totalPages = 1
+
+  do {
+    const result = await getPendingFeeAssignments({
+      search: filters.search.trim() || undefined,
+      classId: filters.classId || undefined,
+      status: filters.status,
+      transport: filters.transport || undefined,
+      page,
+      limit: 100,
+    })
+
+    allItems.push(...result.items)
+    totalPages = result.totalPages
+    page += 1
+  } while (page <= totalPages)
+
+  return allItems
+}
+
 function useDebounce<T>(value: T, delay = 400): T {
   const [debounced, setDebounced] = useState(value)
   useEffect(() => {
@@ -89,6 +153,14 @@ export default function FeeCollectionPage() {
   const [collectionsToday, setCollectionsToday] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false)
+  const [isExporting, setIsExporting] = useState(false)
+  const [exportFilters, setExportFilters] = useState<ExportFilters>({
+    search: '',
+    classId: '',
+    status: 'all',
+    transport: '',
+  })
   
 
   const [searchTerm, setSearchTerm] = useState('')
@@ -172,47 +244,39 @@ useEffect(() => {
     setTransportFilter('')
   }
 
-  const handleExport = () => {
-    const columns: Array<{
-      heading: string
-      value: (
-        assignment: FeeAssignmentRecord,
-        index: number,
-      ) => string | number | null | undefined
-    }> = [
-      { heading: 'S.No.', value: (_assignment, index) => index + 1 },
-      { heading: 'Student ID', value: (assignment) => resolveStudentDisplayId(assignment.studentId) },
-      { heading: 'Student Name', value: (assignment) => resolveStudentName(assignment.studentId) },
-      { heading: 'Class', value: (assignment) => resolveClassName(assignment) },
-      {
-        heading: 'Parent Name',
-        value: (assignment) =>
-          typeof assignment.studentId === 'string'
-            ? ''
-            : assignment.studentId.parentName ?? '',
-      },
-      {
-        heading: 'Parent Contact',
-        value: (assignment) =>
-          typeof assignment.studentId === 'string'
-            ? ''
-            : assignment.studentId.parentContact ?? '',
-      },
-      { heading: 'Status', value: (assignment) => assignment.status },
-      { heading: 'Gross Amount', value: (assignment) => assignment.grossAmount },
-      { heading: 'Discount Amount', value: (assignment) => assignment.discountAmount ?? 0 },
-      { heading: 'Net Amount', value: (assignment) => assignment.netAmount },
-      { heading: 'Amount Paid', value: (assignment) => assignment.amountPaid },
-      { heading: 'Amount Due', value: (assignment) => assignment.amountDue },
-    ]
+  const openExportModal = () => {
+    setExportFilters({
+      search: searchTerm,
+      classId: classFilter,
+      status: feeStatusFilter,
+      transport: transportFilter,
+    })
+    setIsExportModalOpen(true)
+  }
 
-    exportRowsToCsv(
-      `fee-collection-${todayISO()}.csv`,
-      columns.map((column) => column.heading),
-      filteredAssignments.map((assignment, index) =>
-        columns.map((column) => column.value(assignment, index)),
-      ),
-    )
+  const handleExport = async () => {
+    try {
+      setIsExporting(true)
+      const exportRows = await fetchAllFeeAssignmentsForExport(exportFilters)
+
+      if (exportRows.length === 0) {
+        window.alert('No students found for selected export filters.')
+        return
+      }
+
+      exportRowsToCsv(
+        `fee-collection-${todayISO()}.csv`,
+        FEE_COLLECTION_EXPORT_COLUMNS.map((column) => column.heading),
+        exportRows.map((assignment, index) =>
+          FEE_COLLECTION_EXPORT_COLUMNS.map((column) => column.value(assignment, index)),
+        ),
+      )
+      setIsExportModalOpen(false)
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : 'Unable to export fee collection data.')
+    } finally {
+      setIsExporting(false)
+    }
   }
 
   const handleCollect = (assignment: FeeAssignmentRecord) => {
@@ -306,7 +370,7 @@ useEffect(() => {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={handleExport}
+                onClick={openExportModal}
                 className="inline-flex h-9 items-center gap-2 rounded-md border border-[#e5e7eb] bg-white px-3 text-[11px] font-medium text-[#6b7280] hover:bg-[#f9fafb] transition-colors"
               >
                 Export CSV
@@ -410,6 +474,19 @@ useEffect(() => {
         </div>
       </div>
 
+      {isExportModalOpen && (
+        <ExportFiltersModal
+          filters={exportFilters}
+          availableClasses={availableClasses}
+          isExporting={isExporting}
+          onChange={setExportFilters}
+          onClose={() => {
+            if (!isExporting) setIsExportModalOpen(false)
+          }}
+          onExport={handleExport}
+        />
+      )}
+
       {/* Payment Entry Modal */}
       {selectedAssignment !== null && (
         <PaymentEntryModal
@@ -442,6 +519,157 @@ useEffect(() => {
 }
 
 // ── Assignment Row ─────────────────────────────────────────────────────────────
+
+function ExportFiltersModal({
+  filters,
+  availableClasses,
+  isExporting,
+  onChange,
+  onClose,
+  onExport,
+}: {
+  filters: ExportFilters
+  availableClasses: AvailableClass[]
+  isExporting: boolean
+  onChange: (filters: ExportFilters) => void
+  onClose: () => void
+  onExport: () => void
+}) {
+  const updateFilter = <K extends keyof ExportFilters>(
+    key: K,
+    value: ExportFilters[K],
+  ) => {
+    onChange({ ...filters, [key]: value })
+  }
+
+  const resetFilters = () => {
+    onChange({
+      search: '',
+      classId: '',
+      status: 'all',
+      transport: '',
+    })
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+      <div className="w-full max-w-lg rounded-lg bg-white shadow-xl">
+        <div className="border-b border-[#eef0f3] px-5 py-4">
+          <h3 className="text-[16px] font-semibold text-[#111827]">
+            Export Fee Collection
+          </h3>
+          <p className="mt-1 text-[12px] text-[#6b7280]">
+            Do you need a specific type of students?
+          </p>
+        </div>
+
+        <div className="space-y-4 px-5 py-5">
+          <div>
+            <label className="mb-1.5 block text-[12px] font-medium text-[#374151]">
+              Search
+            </label>
+            <input
+              type="text"
+              value={filters.search}
+              onChange={(event) => updateFilter('search', event.target.value)}
+              placeholder="Search by name or ID..."
+              className="h-10 w-full rounded-md border border-[#e5e7eb] px-3 text-[13px] text-[#111827] outline-none placeholder:text-[#9ca3af] focus:border-[#2f66e0]"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-[12px] font-medium text-[#374151]">
+                Fee Status
+              </label>
+              <select
+                value={filters.status}
+                onChange={(event) =>
+                  updateFilter('status', event.target.value as FeeStatusFilter)
+                }
+                className="h-10 w-full rounded-md border border-[#e5e7eb] bg-white px-3 text-[13px] text-[#374151] outline-none focus:border-[#2f66e0]"
+              >
+                {(
+                  Object.entries(FEE_STATUS_LABELS) as [
+                    FeeStatusFilter,
+                    string,
+                  ][]
+                ).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-[12px] font-medium text-[#374151]">
+                Class
+              </label>
+              <select
+                value={filters.classId}
+                onChange={(event) => updateFilter('classId', event.target.value)}
+                className="h-10 w-full rounded-md border border-[#e5e7eb] bg-white px-3 text-[13px] text-[#374151] outline-none focus:border-[#2f66e0]"
+              >
+                <option value="">All Classes</option>
+                {availableClasses.map((cls) => (
+                  <option key={cls._id} value={cls._id}>
+                    {cls.name ?? cls._id}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-[12px] font-medium text-[#374151]">
+              Transport
+            </label>
+            <select
+              value={filters.transport}
+              onChange={(event) => updateFilter('transport', event.target.value)}
+              className="h-10 w-full rounded-md border border-[#e5e7eb] bg-white px-3 text-[13px] text-[#374151] outline-none focus:border-[#2f66e0]"
+            >
+              <option value="">All Students</option>
+              <option value="Yes">Transport Yes</option>
+              <option value="No">Transport No</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between border-t border-[#eef0f3] px-5 py-4">
+          <button
+            type="button"
+            onClick={resetFilters}
+            disabled={isExporting}
+            className="text-[12px] font-medium text-[#6b7280] hover:text-[#111827] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Clear Filters
+          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isExporting}
+              className="h-9 rounded-md border border-[#e5e7eb] bg-white px-4 text-[12px] font-medium text-[#6b7280] hover:bg-[#f9fafb] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={onExport}
+              disabled={isExporting}
+              className="inline-flex h-9 items-center gap-2 rounded-md bg-[#2f66e0] px-4 text-[12px] font-medium text-white hover:bg-[#2558c8] disabled:cursor-not-allowed disabled:opacity-70"
+            >
+              {isExporting ? 'Exporting...' : 'Export CSV'}
+              <Download className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 const STATUS_BADGE: Record<
   FeeAssignmentRecord['status'],

@@ -26,6 +26,8 @@ export interface DefaulterItem {
   assignmentId: string
   studentId: string
   studentName: string
+  parentName?: string
+  parentContact?: string
   admissionNumber: string
   className: string
   section: string
@@ -70,6 +72,8 @@ export interface CollectionOverviewPoint {
 export interface RecentTransaction {
   id: string
   studentName: string
+  parentName?: string
+  parentContact?: string
   amount: number
   className: string 
   paymentMode: string
