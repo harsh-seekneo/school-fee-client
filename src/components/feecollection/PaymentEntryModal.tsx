@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // PaymentEntryModal.tsx
 // ─────────────────────────────────────────────────────────────────────────────
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type WheelEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { X, CreditCard, CheckCircle2 } from 'lucide-react'
 import {
@@ -88,6 +88,11 @@ function toINR(value: number): string {
 
 function todayISO(): string {
   return new Date().toISOString().split('T')[0] ?? ''
+}
+
+function preventNumberInputWheel(event: WheelEvent<HTMLInputElement>) {
+  event.preventDefault()
+  event.currentTarget.blur()
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -338,6 +343,7 @@ const [paymentDate, setPaymentDate] = useState(todayISO())
                 max={pendingAmount}
                 value={amountStr}
                 onChange={(e) => setAmountStr(e.target.value)}
+                onWheel={preventNumberInputWheel}
                 className="h-10 w-full bg-transparent text-[13px] text-[#111827] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               />
             </div>
@@ -506,6 +512,7 @@ const [paymentDate, setPaymentDate] = useState(todayISO())
                 max={discountType === 'percentage' ? 100 : feeAmountToSettle}
                 value={discountStr}
                 onChange={(e) => setDiscountStr(e.target.value)}
+                onWheel={preventNumberInputWheel}
                 className="h-10 w-full bg-transparent text-[13px] text-[#111827] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               />
             </div>
